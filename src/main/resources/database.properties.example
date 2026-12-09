@@ -1,0 +1,5 @@
+# Copy to database.properties locally and configure your own MySQL account.
+# The real database.properties file is ignored by Git.
+db.url=jdbc:mysql://localhost:3306/food_management?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
+db.username=CHANGE_ME
+db.password=CHANGE_ME
