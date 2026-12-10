@@ -28,3 +28,9 @@
 - **Hậu điều kiện:** duy nhất một hóa đơn cho đơn, trạng thái và lịch sử nhất quán.
 
 Các Use Case sẽ được tinh chỉnh cùng triển khai nghiệp vụ ở những ngày tương ứng.
+
+## Luồng Ngày 3 đã triển khai
+
+- **UC-01 Đăng nhập / đăng xuất:** tài khoản đang hoạt động xác thực BCrypt; lỗi sai username/password không tiết lộ username có tồn tại hay không. Đăng xuất xóa session và thay root về màn hình đăng nhập.
+- **UC-02 Đổi mật khẩu:** ADMIN/STAFF xác thực mật khẩu hiện tại, nhập và xác nhận mật khẩu mới; mật khẩu mới cần ít nhất 8 Unicode code point, không quá 72 byte UTF-8 và được lưu bằng BCrypt. Session không chứa credential; service xóa session cũ nếu tài khoản bị khóa, không còn tồn tại hoặc vai trò không còn khớp.
+- **UC-03 Quản lý tài khoản:** ADMIN tìm kiếm, lọc, tạo, sửa tên/vai trò, đặt lại mật khẩu và kích hoạt/vô hiệu hóa. STAFF bị từ chối tại service. Không xóa cứng; không tự vô hiệu hóa hoặc tự đổi vai trò; không thể loại bỏ ADMIN hoạt động cuối cùng.

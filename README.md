@@ -4,16 +4,16 @@
 
 ## Trạng thái
 
-Ngày 2 xây dựng nền tảng schema, seed demo, cấu hình JDBC và DAO đọc cơ sở dữ liệu. Giao diện JavaFX hiện vẫn là màn hình kiểm tra khởi động; các luồng nghiệp vụ UI chưa được triển khai. Xem [PROGRESS.md](PROGRESS.md).
+Ngày 3 đã được nghiệm thu **PASS WITH WARNINGS**: ứng dụng hỗ trợ đăng nhập/đăng xuất BCrypt, session, phân quyền ADMIN/STAFF, tự đổi mật khẩu và quản lý tài khoản trên MySQL. Giao diện gồm màn hình đăng nhập, khung điều hướng và màn hình quản lý tài khoản. Các module nghiệp vụ tiếp theo thực hiện theo [PLAN.md](PLAN.md); không có chức năng Ngày 4 trong bản này. Xem [PROGRESS.md](PROGRESS.md) và [docs/ui-backlog.md](docs/ui-backlog.md) để biết các cảnh báo và hạng mục UI được hoãn.
 
 ## Yêu cầu môi trường
 
 - Windows 10/11 64-bit
 - JDK 21
 - Apache Maven 3.9 trở lên
-- MySQL Server 8.0 (sẽ được dùng từ giai đoạn tích hợp cơ sở dữ liệu)
+- MySQL Server 8.0
 
-Java 21 đã được xác nhận trên máy hiện tại. Maven có trong cache của máy phát triển nhưng chưa có trong PATH; có thể mở project bằng IntelliJ IDEA hoặc cài Maven theo hướng dẫn chính thức mà không cần chỉnh sửa mã nguồn.
+Java 21, JavaFX 21.0.6, Maven 3.9.12 và MySQL 8 đã được xác nhận trên máy phát triển. Nếu Maven chưa có trong PATH, có thể chạy Maven goal trong IntelliJ IDEA hoặc dùng Maven 3.9.12 tại cache cục bộ.
 
 ## Chạy bằng Maven
 
@@ -43,13 +43,34 @@ Tài khoản trình diễn: `admin`, `nhanvien1`, `nhanvien2`, `nhanvien3`; mậ
 
 ## Kiểm thử JDBC
 
-Các bài test cấu hình chạy bình thường bằng `mvn test`. Test tích hợp MySQL mặc định bị skip; sau khi cấu hình DB, chạy:
+Chạy unit test không cần MySQL bằng Maven offline:
 
 ```powershell
-mvn -Dfoodmanagement.integrationTest=true test
+mvn -o test
 ```
 
-Test tích hợp sẽ truy vấn phiên bản/schema và danh mục thông qua DAO. Nó không tạo, sửa hay xóa dữ liệu.
+Test JDBC/MySQL và JavaFX integration mặc định bị skip. Sau khi cấu hình database cục bộ, chạy toàn bộ test tích hợp bằng:
+
+```powershell
+mvn -o '-Dfoodmanagement.integrationTest=true' test
+```
+
+Unit test kiểm tra cấu hình, BCrypt, session, xác thực và chính sách tài khoản bằng repository giả lập. Integration test đăng nhập bằng tài khoản demo, tạo tài khoản kiểm thử ngẫu nhiên có tiền tố `testday3_`, kiểm tra đổi/đặt lại mật khẩu và khóa/mở tài khoản, rồi xóa đúng tài khoản kiểm thử đó. Test không thay đổi bốn tài khoản demo. MySQL chạy cục bộ có thể cần cho phép truy cập ngoài sandbox.
+
+## Đăng nhập và tài khoản
+
+- Tài khoản demo: `admin`, `nhanvien1`, `nhanvien2`, `nhanvien3`; mật khẩu demo là `Demo@123`.
+- ADMIN được tìm kiếm, lọc, thêm, sửa, đặt lại mật khẩu và kích hoạt/vô hiệu hóa tài khoản. STAFF không thể truy cập nghiệp vụ này; service kiểm tra quyền dù giao diện ẩn mục điều hướng.
+- ADMIN và STAFF tự đổi mật khẩu bằng cách xác minh mật khẩu hiện tại. Mật khẩu mới được lưu bằng BCrypt, tối thiểu 8 Unicode code point và tối đa 72 byte UTF-8.
+- Hệ thống không cho vô hiệu hóa tài khoản đang đăng nhập, thay đổi vai trò của chính mình hoặc bỏ quản trị viên hoạt động cuối cùng. Ưu tiên vô hiệu hóa thay vì xóa tài khoản.
+- Session chỉ giữ ID, username, tên hiển thị và vai trò; không giữ mật khẩu hay hash. Service xóa session cũ khi phát hiện tài khoản không còn hoạt động hoặc vai trò đã thay đổi.
+
+## Giao diện và thiết kế
+
+- Màn hình JavaFX/FXML nằm trong `src/main/resources/fxml/`; stylesheet dùng chung ở `src/main/resources/css/app.css`.
+- Đăng nhập và truy vấn tài khoản chạy nền, không chặn JavaFX Application Thread.
+- Quy ước màu sắc, chữ, khoảng cách, thành phần và trạng thái focus được ghi trong [docs/ui-guidelines.md](docs/ui-guidelines.md).
+- Khung chính chỉ bật màn hình đã có; không hiển thị dashboard hoặc số liệu giả.
 
 ## Tài liệu
 

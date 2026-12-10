@@ -63,3 +63,63 @@
 - Ngày 2 đã nghiệm thu hoàn tất; bước tiếp theo là bắt đầu Ngày 3 sau khi người dùng xác nhận phiên làm việc mới.
 - Mục tiêu Ngày 3 theo `PLAN.md`: đăng nhập, đăng xuất, BCrypt và phân quyền/tài khoản.
 - Đã hoàn tất commit và push Ngày 2; các chỉnh sửa có trước của người dùng trong tài liệu được bảo toàn ngoài commit.
+
+## Ngày 3 — Đăng nhập, phân quyền và quản lý tài khoản
+
+**Trạng thái triển khai: HOÀN THÀNH — nghiệm thu PASS WITH WARNINGS ngày 10/12/2026.** Chưa triển khai nghiệp vụ của Ngày 4 trở đi.
+
+### Đã triển khai
+
+- Thêm `UserAccountDao`/`AccountRepository` cho tìm kiếm username, tải vai trò, lọc danh sách, kiểm tra username, tạo/cập nhật hồ sơ, đổi/đặt lại mật khẩu và bật/tắt tài khoản. DAO dùng `PreparedStatement`, try-with-resources và transaction cho thay đổi vai trò/trạng thái.
+- Bổ sung BCrypt với cost 10, kiểm tra hash lỗi an toàn, giới hạn đầu vào theo 72 byte UTF-8 và che hash khỏi `UserAccount.toString()`.
+- Thêm `AuthenticationService`, `AccountManagementService`, `SessionManager` và `UserSession` không lưu password/hash. ADMIN/STAFF đăng nhập, đăng xuất và tự đổi mật khẩu; quyền quản lý được xác minh ở service.
+- Ngăn tài khoản đang đăng nhập tự vô hiệu hóa hoặc tự đổi vai trò; transaction serialize thay đổi ADMIN và giữ ít nhất một ADMIN hoạt động.
+- Tạo màn hình login, khung điều hướng, danh sách/lọc tài khoản, form thêm/sửa, đặt lại và tự đổi mật khẩu bằng FXML; JDBC chạy nền.
+- Tạo JavaFX CSS dùng chung và `docs/ui-guidelines.md` theo hướng ấm, trung tính, thao tác nghiệp vụ rõ; không có dashboard hay số liệu giả.
+- Cải thiện `DatabaseConnection` để giữ exception gốc làm cause, đồng thời giữ thông báo người dùng không chứa thông tin kết nối.
+- Cập nhật README, kiến trúc và Use Case; schema/database không thay đổi.
+
+### Kiểm thử Ngày 3
+
+- **PASS** — `mvn -o clean test`: 18 test, 0 lỗi; 4 test tích hợp bị bỏ qua theo cấu hình mặc định.
+- **PASS** — Bật `foodmanagement.integrationTest=true` ngoài sandbox: 18 test, 0 lỗi, 0 bỏ qua; gồm JDBC login ADMIN/STAFF, tạo/tìm/sửa tài khoản, kiểm quyền STAFF, đổi/đặt lại mật khẩu, khóa/mở và tải các FXML trên JavaFX.
+- Test MySQL chỉ tạo tài khoản ngẫu nhiên `testday3_` và xóa đúng tài khoản tạm; kiểm tra sau test còn 4 tài khoản ban đầu, không còn tài khoản test.
+- **PASS** — Pha compile trong `mvn -o clean test`: biên dịch Java 21 thành công.
+- **PASS** — Ứng dụng JavaFX mở cửa sổ `Đăng nhập | Food Management`; đã xem bố cục login. JavaFX integration smoke tải login, shell, accounts, account form và password form. Chưa thao tác thủ công qua toàn bộ màn hình bằng chuột/bàn phím do cửa sổ không thể được đưa lên foreground an toàn trong phiên desktop này.
+- JavaFX smoke test có cảnh báo runtime về lớp JavaFX trên unnamed module; test vẫn qua. Dự án chưa dùng `module-info.java`.
+
+### Git và bước tiếp theo
+
+- Không commit/push. `REQUIREMENTS.md` và `PROGRESS.md` có thay đổi người dùng từ trước; nội dung cũ được giữ, phần tiến độ Ngày 3 được nối thêm.
+- Ở thời điểm ghi nhận tiến độ triển khai, Ngày 3 chờ review/nghiệm thu riêng; trạng thái nghiệm thu mới nhất được ghi ở phần Review bên dưới.
+
+### Tinh chỉnh UI/UX trước nghiệm thu — 10/12/2026
+
+- Chốt định hướng **Warm Bistro Desktop** và cập nhật quy chuẩn chính thức tại `docs/ui-guidelines.md`: màu, chữ, nhịp khoảng cách, icon, component, CRUD, dialog, focus và resize. Các module tiếp theo cần dùng lại quy chuẩn này.
+- Sửa nguyên nhân layout: thu sidebar về 232px; header dùng vùng co giãn và menu người dùng bên phải; bỏ ScrollPane ngoài danh sách; đặt nút thêm cạnh tiêu đề; để bảng co giãn, ẩn cột ngày tạo khi hẹp và đặt thao tác trong menu theo hàng.
+- Thay FM bằng nhận diện đĩa/nĩa nhất quán trong JavaFX vector và PNG cửa sổ. Thêm icon outline chức năng; đưa trang tổng quan về lời chào và thao tác thật theo vai trò, không có dữ liệu giả hay copy tiến độ.
+- Chuẩn hóa login, trường mật khẩu hiện/ẩn, trạng thái tải, form thêm/sửa và đổi/đặt lại mật khẩu. Dialog theo nội dung, hỗ trợ Escape/Enter, giữ nội dung khi validation lỗi và không cho hủy giữa lúc gửi thay đổi.
+- Bổ sung scene-graph UI smoke/layout audit cho login, shell, CRUD, dialog và điều hướng STAFF/logout. Ảnh QA được tạo trong `target/ui-review/`, không phải tài nguyên phát hành.
+- **PASS** — Maven 3.9.12 offline `clean compile` với Java 21.
+- **PASS** — `mvn -o test`: 18 test, 0 lỗi, 4 integration test bị skip theo cấu hình mặc định.
+- **PASS** — Integration test ngoài sandbox với MySQL: 18 test, 0 lỗi, 0 skip; gồm FXML/layout audit tại 1280×800, 1366×768, 1600×900 và 1920×1080, kiểm tra dialog và ẩn menu ADMIN với STAFF. Tài khoản thử nghiệm được dọn theo test; không đổi tài khoản demo hoặc schema.
+- JavaFX hiện mở ở màn hình đăng nhập; cửa sổ bản mới nhất đang ở foreground để người dùng review. Scene graph snapshots đã được xem trực quan và smoke test đã điều hướng qua ADMIN/STAFF/logout; chưa tự gửi thao tác chuột/bàn phím trên desktop và chưa xác nhận scaling 125%.
+- Tại thời điểm hoàn tất đợt tinh chỉnh UI, chưa commit/push và Ngày 3 còn chờ review; kết quả nghiệm thu mới nhất được ghi ở phần Review bên dưới. Không thay đổi database và chưa bắt đầu Ngày 4.
+
+## Review chức năng Ngày 3 — 10/12/2026
+
+**Kết quả review: PASS WITH WARNINGS — người dùng đã xác nhận nghiệm thu chức năng Ngày 3.**
+
+- Sửa việc giữ session cũ khi ADMIN/STAFF thử đổi mật khẩu sau khi tài khoản bị vô hiệu hóa, không còn tồn tại hoặc đã đổi vai trò. Service xóa session và yêu cầu đăng nhập lại; bổ sung unit/integration test bằng tài khoản tạm.
+- Sửa kiểm tra mật khẩu tối thiểu để đếm Unicode code point thay vì UTF-16 code unit; kiểm thử mật khẩu 4 emoji bị từ chối và giới hạn 72 byte UTF-8 vẫn đúng.
+- Mở rộng JavaFX integration smoke: xác nhận trạng thái tải vai trò ban đầu khóa nút Lưu, sau đó ComboBox tải đủ ADMIN/STAFF và chọn đúng STAFF trong cả form thêm và form sửa; xác nhận getter hai PasswordInput của form tạo đã khởi tạo.
+- “Đang tải vai trò…” là trạng thái bất đồng bộ tạm thời, không phải lỗi tải. Integration test MySQL xác nhận dữ liệu vai trò tải thành công và nút Lưu được bật.
+- **PASS** — Maven 3.9.12 offline `clean compile` với Java 21.
+- **PASS** — `mvn -o test`: 22 test, 0 lỗi, 0 thất bại; 6 test tích hợp bị skip theo cấu hình mặc định.
+- **PASS** — `mvn -o -Dfoodmanagement.integrationTest=true test` ngoài sandbox: 22 test, 0 lỗi, 0 bỏ qua; gồm 3 integration test MySQL và JavaFX/FXML smoke. Kiểm thử chỉ tạo/xóa tài khoản `testday3_`; không sửa 4 tài khoản demo.
+- **PASS** — Truy vấn chỉ đọc sau kiểm thử: `food_management` còn 9 bảng, 2 vai trò, 4/4 tài khoản demo hoạt động với hash BCrypt cost 10; không còn tài khoản test. Dữ liệu Ngày 2 giữ nguyên: 12 bàn, 5 danh mục, 24 món, 31 đơn (30 đã thanh toán, 1 đang mở), 31 chi tiết đơn và 30 hóa đơn. Không chạy schema/seed và không thay đổi database.
+- **PASS** — Đã khởi chạy bản mới nhất bằng `mvn -o javafx:run`; cửa sổ `Đăng nhập | Food Management` đang mở để người dùng review. Không đóng các cửa sổ phiên trước.
+- Chưa thực hiện thao tác chuột/bàn phím thủ công xuyên toàn bộ ứng dụng. Integration test xác nhận service với MySQL, FXML, vai trò, session, bố cục và đăng xuất; không mô phỏng mọi thao tác nhập/lưu trực tiếp từ cửa sổ.
+- Không chạy bài kiểm thử đồng thời thực sự để đưa hệ thống tới tình trạng chỉ còn một ADMIN, vì việc đó đòi hỏi thay đổi vai trò/trạng thái tài khoản demo. DAO đã được review: các cập nhật vai trò/trạng thái serialize bằng khóa dòng role ADMIN trong transaction; unit test xác nhận chính sách chặn bỏ ADMIN cuối cùng.
+- JavaFX phát cảnh báo cấu hình unnamed module và compiler báo API TableView deprecated; không làm thất bại build/test. Không có lỗi thẩm mỹ cụ thể được ghi nhận; đợt polish toàn diện vẫn hoãn theo định hướng mới.
+- Không sửa schema/seed, không reset/revert; `REQUIREMENTS.md` và nội dung tiến độ trước review được giữ nguyên. Chưa bắt đầu Ngày 4.

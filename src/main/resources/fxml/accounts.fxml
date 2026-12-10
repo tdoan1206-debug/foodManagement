@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.AccountsController" spacing="16" styleClass="accounts-view">
+    <HBox alignment="CENTER_LEFT" spacing="16" styleClass="accounts-heading">
+        <VBox spacing="5" HBox.hgrow="ALWAYS">
+            <Label text="Quản lý tài khoản" styleClass="content-title"/>
+            <Label text="Tìm kiếm và cập nhật quyền truy cập của nhân viên." styleClass="content-description"/>
+        </VBox>
+        <Button fx:id="addButton" text="Thêm tài khoản" onAction="#addAccount" styleClass="primary-button">
+            <graphic><Region fx:id="addIconPlaceholder"/></graphic>
+        </Button>
+    </HBox>
+    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="account-toolbar">
+        <HBox alignment="CENTER_LEFT" spacing="7" styleClass="search-box" HBox.hgrow="ALWAYS">
+            <StackPane fx:id="searchIconPlaceholder" styleClass="search-icon-placeholder"/>
+            <TextField fx:id="searchField" promptText="Tìm tên đăng nhập hoặc tên hiển thị" accessibleText="Tìm tài khoản theo tên đăng nhập hoặc tên hiển thị" styleClass="search-field" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <ComboBox fx:id="roleFilter" accessibleText="Lọc theo vai trò" prefWidth="142" minWidth="122" styleClass="combo-box"/>
+        <ComboBox fx:id="statusFilter" accessibleText="Lọc theo trạng thái" prefWidth="156" minWidth="138" styleClass="combo-box"/>
+        <Button fx:id="refreshButton" text="Làm mới" onAction="#refresh" styleClass="secondary-button"/>
+    </HBox>
+    <TableView fx:id="accountTable" VBox.vgrow="ALWAYS" accessibleText="Danh sách tài khoản" styleClass="accounts-table">
+        <columns>
+            <TableColumn fx:id="usernameColumn" text="Tên đăng nhập" prefWidth="170" minWidth="120"/>
+            <TableColumn fx:id="fullNameColumn" text="Tên hiển thị" prefWidth="230" minWidth="140"/>
+            <TableColumn fx:id="roleColumn" text="Vai trò" prefWidth="140" minWidth="112"/>
+            <TableColumn fx:id="statusColumn" text="Trạng thái" prefWidth="170" minWidth="136"/>
+            <TableColumn fx:id="createdColumn" text="Ngày tạo" prefWidth="150" minWidth="120"/>
+            <TableColumn fx:id="actionsColumn" text="" prefWidth="52" minWidth="52" maxWidth="52" sortable="false" resizable="false"/>
+        </columns>
+        <placeholder><Label text="Chưa có tài khoản phù hợp" styleClass="empty-state"/></placeholder>
+    </TableView>
+    <HBox alignment="CENTER_LEFT" styleClass="table-footer">
+        <Label fx:id="resultLabel" text="Đang tải tài khoản…" styleClass="content-description"/>
+    </HBox>
+</VBox>

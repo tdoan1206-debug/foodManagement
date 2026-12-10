@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import com.foodmanagement.ui.component.PasswordInput?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.AccountFormController" fx:id="dialogRoot" spacing="12" styleClass="dialog-content">
+    <Label fx:id="titleLabel" text="Tài khoản" styleClass="dialog-title"/>
+    <Label fx:id="contextLabel" wrapText="true" styleClass="content-description"/>
+    <VBox spacing="5"><Label text="Tên đăng nhập" styleClass="field-label"/><TextField fx:id="usernameField" accessibleText="Tên đăng nhập" styleClass="text-input"/></VBox>
+    <VBox spacing="5"><Label text="Tên hiển thị" styleClass="field-label"/><TextField fx:id="fullNameField" promptText="Tên nhân viên" accessibleText="Tên hiển thị" styleClass="text-input"/></VBox>
+    <VBox spacing="5"><Label text="Vai trò" styleClass="field-label"/><ComboBox fx:id="roleCombo" maxWidth="Infinity" styleClass="combo-box"/></VBox>
+    <VBox fx:id="passwordFields" spacing="10">
+        <VBox spacing="5">
+            <Label text="Mật khẩu ban đầu" styleClass="field-label"/>
+            <PasswordInput fx:id="passwordInput" promptText="Nhập mật khẩu ban đầu" fieldAccessibleText="Mật khẩu ban đầu"/>
+        </VBox>
+        <VBox spacing="5">
+            <Label text="Xác nhận mật khẩu" styleClass="field-label"/>
+            <PasswordInput fx:id="confirmationInput" promptText="Nhập lại mật khẩu" fieldAccessibleText="Xác nhận mật khẩu"/>
+        </VBox>
+        <Label text="Mật khẩu cần có ít nhất 8 ký tự và không quá 72 byte UTF-8." wrapText="true" styleClass="field-hint"/>
+    </VBox>
+    <Label fx:id="messageLabel" minHeight="20" maxHeight="38" wrapText="true" styleClass="form-message"/>
+    <HBox styleClass="dialog-actions">
+        <Button fx:id="cancelButton" text="Hủy" onAction="#cancel" cancelButton="true" styleClass="secondary-button"/>
+        <Button fx:id="saveButton" text="Lưu tài khoản" defaultButton="true" onAction="#save" styleClass="primary-button"/>
+    </HBox>
+</VBox>

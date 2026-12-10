@@ -15,7 +15,8 @@ public final class DatabaseConnection {
             return DriverManager.getConnection(config.url(), config.username(), config.password());
         } catch (SQLException exception) {
             throw new SQLException("Cannot connect to MySQL. Check that MySQL Server is running and that "
-                    + "database.properties has the correct local URL and account.", exception.getSQLState(), exception.getErrorCode());
+                    + "database.properties has the correct local URL and account.",
+                    exception.getSQLState(), exception.getErrorCode(), exception);
         }
     }
 }

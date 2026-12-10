@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.MainController" styleClass="app-shell">
+    <fx:define><ToggleGroup fx:id="navGroup"/></fx:define>
+    <left>
+        <VBox spacing="4" styleClass="sidebar">
+            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="sidebar-brand">
+                <StackPane fx:id="brandMark" styleClass="brand-mark" accessibleText="Biểu tượng Food Management"/>
+                <VBox spacing="2">
+                    <Label text="Food Management" styleClass="brand-name"/>
+                    <Label text="Quản lý cửa hàng" styleClass="brand-caption"/>
+                </VBox>
+            </HBox>
+            <Label text="LÀM VIỆC" styleClass="nav-section-label"/>
+            <ToggleButton fx:id="homeNavButton" toggleGroup="$navGroup" text="Tổng quan" onAction="#showHome" selected="true" maxWidth="Infinity" styleClass="nav-button"/>
+            <ToggleButton fx:id="accountsNavButton" toggleGroup="$navGroup" text="Tài khoản" onAction="#showAccounts" maxWidth="Infinity" styleClass="nav-button"/>
+            <Region VBox.vgrow="ALWAYS"/>
+        </VBox>
+    </left>
+    <center>
+        <BorderPane styleClass="main-area">
+            <top>
+                <HBox alignment="CENTER_LEFT" spacing="16" styleClass="topbar">
+                    <Label fx:id="sectionTitle" text="Tổng quan" styleClass="topbar-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <MenuButton fx:id="accountMenu" accessibleText="Tùy chọn tài khoản" styleClass="account-menu">
+                        <graphic>
+                            <HBox alignment="CENTER_LEFT" spacing="10">
+                                <StackPane styleClass="account-avatar"><Label fx:id="accountInitialLabel" styleClass="account-avatar-text"/></StackPane>
+                                <VBox spacing="2">
+                                    <Label fx:id="fullNameLabel" styleClass="user-name"/>
+                                    <Label fx:id="roleLabel" styleClass="user-role"/>
+                                </VBox>
+                            </HBox>
+                        </graphic>
+                        <items>
+                            <MenuItem fx:id="changePasswordItem" text="Đổi mật khẩu" onAction="#changePassword"/>
+                            <MenuItem fx:id="logoutItem" text="Đăng xuất" onAction="#logout"/>
+                        </items>
+                    </MenuButton>
+                </HBox>
+            </top>
+            <center>
+                <StackPane styleClass="content-viewport">
+                    <VBox fx:id="contentArea" spacing="20" styleClass="content-area"/>
+                </StackPane>
+            </center>
+        </BorderPane>
+    </center>
+</BorderPane>
