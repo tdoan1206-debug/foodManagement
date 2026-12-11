@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.CategoryFormController"
+      fx:id="dialogRoot" spacing="12" styleClass="dialog-content category-dialog">
+    <Label fx:id="titleLabel" text="Thêm danh mục" styleClass="dialog-title"/>
+    <Label fx:id="contextLabel" text="Tạo danh mục để phân loại món ăn và đồ uống."
+           wrapText="true" styleClass="content-description"/>
+    <VBox spacing="5">
+        <Label text="Tên danh mục" styleClass="field-label"/>
+        <TextField fx:id="nameField" promptText="Ví dụ: Đồ uống" accessibleText="Tên danh mục, bắt buộc"
+                   styleClass="text-input"/>
+    </VBox>
+    <VBox spacing="5">
+        <Label text="Mô tả" styleClass="field-label"/>
+        <TextArea fx:id="descriptionField" promptText="Thông tin ngắn về danh mục (không bắt buộc)"
+                  accessibleText="Mô tả danh mục, không bắt buộc" wrapText="true" prefRowCount="3"
+                  styleClass="category-description-input"/>
+    </VBox>
+    <Label fx:id="messageLabel" minHeight="20" maxHeight="48" wrapText="true" styleClass="form-message"/>
+    <HBox styleClass="dialog-actions">
+        <Button fx:id="cancelButton" text="Hủy" onAction="#cancel" cancelButton="true" styleClass="secondary-button"/>
+        <Button fx:id="saveButton" text="Lưu danh mục" onAction="#save" defaultButton="true" styleClass="primary-button"/>
+    </HBox>
+</VBox>

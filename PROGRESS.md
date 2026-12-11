@@ -123,3 +123,30 @@
 - Không chạy bài kiểm thử đồng thời thực sự để đưa hệ thống tới tình trạng chỉ còn một ADMIN, vì việc đó đòi hỏi thay đổi vai trò/trạng thái tài khoản demo. DAO đã được review: các cập nhật vai trò/trạng thái serialize bằng khóa dòng role ADMIN trong transaction; unit test xác nhận chính sách chặn bỏ ADMIN cuối cùng.
 - JavaFX phát cảnh báo cấu hình unnamed module và compiler báo API TableView deprecated; không làm thất bại build/test. Không có lỗi thẩm mỹ cụ thể được ghi nhận; đợt polish toàn diện vẫn hoãn theo định hướng mới.
 - Không sửa schema/seed, không reset/revert; `REQUIREMENTS.md` và nội dung tiến độ trước review được giữ nguyên. Chưa bắt đầu Ngày 4.
+
+## Ngày 4 — Quản lý danh mục và món ăn
+
+**Trạng thái nghiệm thu: PASS — 11/12/2026.**
+
+### Đã triển khai
+
+- Hoàn thiện backend danh mục: tải tất cả/trạng thái hoạt động, tìm theo ID/tên/trạng thái, thêm/sửa, kích hoạt/ngừng sử dụng và xóa có kiểm tra tham chiếu; quyền ADMIN và validation ở service.
+- Ngừng sử dụng danh mục bị từ chối khi còn ít nhất một món đang bán. Không tự sửa món. Xóa cứng chỉ khi không có món tham chiếu, kể cả món đã ngừng bán. DAO dùng transaction/khóa phù hợp khi kiểm tra và cập nhật trạng thái.
+- Hoàn thiện backend món ăn: tìm kiếm/lọc, thêm/sửa, bật/tắt bán, kiểm tra danh mục/khuyến mại và bảo vệ món đã được tham chiếu trong chi tiết đơn hàng. Không xóa món có lịch sử bán.
+- Thêm màn hình danh mục, form danh mục, danh sách món và form món trong FXML; controller được nối qua `AppControllerFactory`, điều hướng theo quyền và CSS hiện hành. Không thay schema, seed hoặc kiến trúc MVC + Service + DAO.
+- Đối ứng nhất quán: tạo hoặc chuyển món sang trạng thái đang bán yêu cầu danh mục đang hoạt động; thao tác món và danh mục không thay đổi chi tiết đơn/hóa đơn lịch sử.
+
+### Kiểm thử và dữ liệu
+
+- `mvn -o clean test`: **39 test**, 25 thành công, 14 integration test được skip theo cấu hình mặc định, 0 thất bại/lỗi.
+- `mvn -o -Dfoodmanagement.integrationTest=true test`: **39/39 thành công**, 0 thất bại, lỗi hoặc bỏ qua; gồm unit/service, DAO/MySQL và JavaFX/FXML integration. Test FXML danh sách món dùng baseline thực tế và fixture theo ID, không phụ thuộc số món demo cố định; tìm kiếm và lọc vẫn được xác minh.
+- Người dùng đã tự chạy ứng dụng và xác nhận kiểm thử thủ công chức năng quản lý danh mục, món ăn và giới hạn quyền STAFF.
+- Theo xác nhận của người dùng, đã sao lưu trước khi dọn đúng Category 166 `TEST_NGAY4`, Food 168 `fdgsgs` và User 71 `tien`; khôi phục Category 3, Food 12 và Food 19 về đúng giá trị seed đã đối chiếu. Xóa món trước danh mục; transaction kiểm tra khóa ngoại và giữ nguyên bảng đơn hàng, chi tiết đơn, hóa đơn.
+- Kiểm tra chỉ đọc sau test: 9 bảng, 5 danh mục, 24 món, 31 đơn, 31 chi tiết đơn, 30 hóa đơn và 4 tài khoản; không còn fixture đã nhận diện, không có danh mục ngừng hoạt động chứa món đang bán. Category 3 và Food 12/19 khớp seed; dữ liệu lịch sử không đổi.
+
+### Cảnh báo và bàn giao
+
+- Còn cảnh báo JavaFX unnamed module và API `TableView` deprecated đã ghi tại [docs/ui-backlog.md](docs/ui-backlog.md); không ảnh hưởng build/test.
+- Hoãn kiểm thử chuột/bàn phím toàn diện và Windows DPI 125%; tiếp tục theo kế hoạch polish cuối dự án. Người dùng đã xác nhận thao tác thủ công trong phạm vi danh mục, món ăn và quyền STAFF.
+- README được bổ sung hướng dẫn chạy `mvn -o javafx:run`, trạng thái, nghiệp vụ và kiểm thử. `REQUIREMENTS.md` được giữ nguyên; thay đổi tiến độ Ngày 1 có trước vẫn được bảo toàn.
+- Theo `PLAN.md`, ngày tiếp theo là quản lý bàn và trạng thái phục vụ. Chưa bắt đầu Ngày 5.

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.FoodFormController"
+      fx:id="dialogRoot" spacing="10" styleClass="dialog-content food-dialog">
+    <Label fx:id="titleLabel" text="Thêm món ăn" styleClass="dialog-title"/>
+    <Label fx:id="contextLabel" text="Giá nhập dùng dấu chấm cho phần thập phân, ví dụ 125000.50."
+           wrapText="true" styleClass="content-description"/>
+    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="food-form-scroll" VBox.vgrow="ALWAYS">
+        <content>
+            <VBox spacing="11" styleClass="food-form-fields">
+                <VBox spacing="5">
+                    <Label text="Tên món ăn" styleClass="field-label"/>
+                    <TextField fx:id="nameField" promptText="Ví dụ: Cà phê sữa đá"
+                               accessibleText="Tên món ăn, bắt buộc" styleClass="text-input"/>
+                </VBox>
+                <VBox spacing="5">
+                    <Label text="Danh mục" styleClass="field-label"/>
+                    <ComboBox fx:id="categoryCombo" promptText="Chọn danh mục"
+                              accessibleText="Danh mục món ăn" maxWidth="Infinity" styleClass="combo-box"/>
+                </VBox>
+                <VBox spacing="5">
+                    <Label text="Giá bán" styleClass="field-label"/>
+                    <HBox alignment="CENTER_LEFT" spacing="8">
+                        <TextField fx:id="priceField" promptText="0.00" accessibleText="Giá bán, số thập phân dùng dấu chấm"
+                                   styleClass="text-input" HBox.hgrow="ALWAYS"/>
+                        <Label text="₫" styleClass="currency-suffix"/>
+                    </HBox>
+                    <Label text="Nhập liền số, không dùng dấu phân cách hàng nghìn; tối đa 2 số thập phân."
+                           wrapText="true" styleClass="field-help"/>
+                </VBox>
+                <VBox spacing="5">
+                    <Label text="Mô tả" styleClass="field-label"/>
+                    <TextArea fx:id="descriptionField" promptText="Thông tin ngắn về món ăn (không bắt buộc)"
+                              accessibleText="Mô tả món ăn, không bắt buộc" wrapText="true" prefRowCount="3"
+                              styleClass="food-description-input"/>
+                </VBox>
+                <VBox spacing="5">
+                    <Label text="Đường dẫn ảnh" styleClass="field-label"/>
+                    <TextField fx:id="imagePathField" promptText="Đường dẫn cục bộ hoặc tương đối (không bắt buộc)"
+                               accessibleText="Đường dẫn ảnh, không bắt buộc" styleClass="text-input"/>
+                </VBox>
+                <VBox spacing="5">
+                    <Label text="Khuyến mại" styleClass="field-label"/>
+                    <ComboBox fx:id="promotionCombo" promptText="Không áp dụng khuyến mại"
+                              accessibleText="Khuyến mại tùy chọn" maxWidth="Infinity" styleClass="combo-box"/>
+                </VBox>
+                <CheckBox fx:id="availableCheckBox" text="Đang bán" accessibleText="Trạng thái kinh doanh đang bán"/>
+            </VBox>
+        </content>
+    </ScrollPane>
+    <Label fx:id="messageLabel" minHeight="20" maxHeight="52" wrapText="true" styleClass="form-message"/>
+    <HBox styleClass="dialog-actions">
+        <Button fx:id="cancelButton" text="Hủy" onAction="#cancel" cancelButton="true" styleClass="secondary-button"/>
+        <Button fx:id="saveButton" text="Lưu món ăn" onAction="#save" defaultButton="true" styleClass="primary-button"/>
+    </HBox>
+</VBox>

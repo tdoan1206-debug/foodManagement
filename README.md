@@ -4,7 +4,17 @@
 
 ## Trạng thái
 
-Ngày 3 đã được nghiệm thu **PASS WITH WARNINGS**: ứng dụng hỗ trợ đăng nhập/đăng xuất BCrypt, session, phân quyền ADMIN/STAFF, tự đổi mật khẩu và quản lý tài khoản trên MySQL. Giao diện gồm màn hình đăng nhập, khung điều hướng và màn hình quản lý tài khoản. Các module nghiệp vụ tiếp theo thực hiện theo [PLAN.md](PLAN.md); không có chức năng Ngày 4 trong bản này. Xem [PROGRESS.md](PROGRESS.md) và [docs/ui-backlog.md](docs/ui-backlog.md) để biết các cảnh báo và hạng mục UI được hoãn.
+Ngày 4 đã hoàn thành **PASS**: quản lý danh mục và món ăn thao tác trực tiếp trên MySQL. Ngày 3 cung cấp đăng nhập BCrypt, session, phân quyền ADMIN/STAFF và quản lý tài khoản. Xem [PROGRESS.md](PROGRESS.md) để biết kết quả kiểm thử, dữ liệu và phạm vi review; các cảnh báo kỹ thuật cùng hạng mục tinh chỉnh UI/UX được hoãn ghi trong [docs/ui-backlog.md](docs/ui-backlog.md).
+
+## Ngày 4 — Quản lý danh mục và món ăn
+
+- ADMIN có thể xem, tìm kiếm, lọc, thêm, sửa, kích hoạt/ngừng sử dụng danh mục; quản lý món ăn, trạng thái bán, giá, danh mục, đường dẫn ảnh và khuyến mại. Quyền được kiểm tra trong service; STAFF không được gọi nghiệp vụ quản lý này.
+- Không thể ngừng sử dụng danh mục còn món đang bán. Món cần được ngừng bán hoặc chuyển danh mục trước; thao tác danh mục không tự đổi trạng thái món. Xóa cứng danh mục chỉ được phép khi không có món nào tham chiếu.
+- Món thuộc danh mục ngừng hoạt động không thể được tạo hoặc chuyển sang trạng thái đang bán. Món đã có chi tiết đơn hàng không thể bị xóa; dùng trạng thái ngừng bán để giữ lịch sử. Khuyến mại mới chỉ được gán khi đang áp dụng được.
+- Backend theo MVC + Service + DAO: `CategoryService`/`FoodService` xử lý quyền và quy tắc; repository/DAO thực hiện JDBC, truy vấn và transaction. Giao diện dùng controller JavaFX, FXML và CSS hiện có theo Warm Bistro Desktop.
+- Kiểm thử cuối: `mvn -o clean test` đạt 39 test (25 thành công, 14 integration test bị bỏ qua theo cấu hình mặc định); bật integration đạt 39/39 (0 thất bại, lỗi hoặc bỏ qua). Người dùng đã tự khởi chạy ứng dụng và xác nhận thủ công luồng quản lý danh mục, món ăn và giới hạn quyền STAFF.
+- Sau kiểm thử, database giữ baseline 9 bảng, 5 danh mục, 24 món, 31 đơn, 31 chi tiết đơn, 30 hóa đơn và 4 tài khoản; fixture đã được dọn. Lịch sử đơn/hóa đơn được giữ nguyên.
+- Hạng mục polish toàn diện, kiểm thử chuột/bàn phím xuyên màn hình và kiểm tra DPI 125% vẫn theo backlog cuối dự án. Ngày tiếp theo theo [PLAN.md](PLAN.md) là quản lý bàn và trạng thái phục vụ.
 
 ## Yêu cầu môi trường
 
@@ -20,8 +30,10 @@ Java 21, JavaFX 21.0.6, Maven 3.9.12 và MySQL 8 đã được xác nhận trên
 Mở PowerShell tại thư mục dự án và chạy:
 
 ```powershell
-mvn clean javafx:run
+mvn -o javafx:run
 ```
+
+Máy phát triển đã cấu hình Maven 3.9.12 trong PATH cấp User; mở PowerShell mới để nhận PATH cập nhật. Cần cấu hình MySQL cục bộ trong `database.properties` trước khi chạy.
 
 Hoặc dùng IntelliJ IDEA: mở thư mục chứa `pom.xml` dưới dạng Maven project, chọn JDK 21, sau đó chạy goal `javafx:run`.
 
@@ -43,10 +55,10 @@ Tài khoản trình diễn: `admin`, `nhanvien1`, `nhanvien2`, `nhanvien3`; mậ
 
 ## Kiểm thử JDBC
 
-Chạy unit test không cần MySQL bằng Maven offline:
+Chạy kiểm thử mặc định bằng Maven offline:
 
 ```powershell
-mvn -o test
+mvn -o clean test
 ```
 
 Test JDBC/MySQL và JavaFX integration mặc định bị skip. Sau khi cấu hình database cục bộ, chạy toàn bộ test tích hợp bằng:
@@ -55,7 +67,7 @@ Test JDBC/MySQL và JavaFX integration mặc định bị skip. Sau khi cấu h�
 mvn -o '-Dfoodmanagement.integrationTest=true' test
 ```
 
-Unit test kiểm tra cấu hình, BCrypt, session, xác thực và chính sách tài khoản bằng repository giả lập. Integration test đăng nhập bằng tài khoản demo, tạo tài khoản kiểm thử ngẫu nhiên có tiền tố `testday3_`, kiểm tra đổi/đặt lại mật khẩu và khóa/mở tài khoản, rồi xóa đúng tài khoản kiểm thử đó. Test không thay đổi bốn tài khoản demo. MySQL chạy cục bộ có thể cần cho phép truy cập ngoài sandbox.
+Unit test kiểm tra cấu hình, BCrypt, session, xác thực và quy tắc service. Integration test dùng MySQL và JavaFX; chúng kiểm tra tài khoản với fixture `testday3_`, danh mục/món/khuyến mại với tiền tố `testday4`, và fixture giao diện `testday4ui_`. Test dọn chính xác fixture đã tạo kể cả khi có lỗi, không dùng dữ liệu demo làm mục tiêu xóa/cập nhật. MySQL chạy cục bộ có thể cần cho phép truy cập ngoài sandbox.
 
 ## Đăng nhập và tài khoản
 
@@ -80,3 +92,4 @@ Unit test kiểm tra cấu hình, BCrypt, session, xác thực và chính sách 
 - [Kiến trúc](docs/architecture.md)
 - [Use Case](docs/usecase.md)
 - [ERD sơ bộ](docs/erd.md)
+- [UI/UX backlog](docs/ui-backlog.md)

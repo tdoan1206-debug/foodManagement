@@ -34,6 +34,8 @@ public final class MainController {
     @FXML private Label accountInitialLabel;
     @FXML private StackPane brandMark;
     @FXML private ToggleButton homeNavButton;
+    @FXML private ToggleButton categoriesNavButton;
+    @FXML private ToggleButton foodsNavButton;
     @FXML private ToggleButton accountsNavButton;
     @FXML private MenuButton accountMenu;
     @FXML private MenuItem changePasswordItem;
@@ -58,10 +60,16 @@ public final class MainController {
 
         brandMark.getChildren().setAll(IconFactory.create(IconFactory.Name.BRAND));
         homeNavButton.setGraphic(IconFactory.create(IconFactory.Name.OVERVIEW));
+        categoriesNavButton.setGraphic(IconFactory.create(IconFactory.Name.CATEGORY));
+        foodsNavButton.setGraphic(IconFactory.create(IconFactory.Name.FOOD));
         accountsNavButton.setGraphic(IconFactory.create(IconFactory.Name.ACCOUNTS));
         changePasswordItem.setGraphic(IconFactory.create(IconFactory.Name.KEY));
         logoutItem.setGraphic(IconFactory.create(IconFactory.Name.LOGOUT));
         boolean isAdmin = session.role() == RoleCode.ADMIN;
+        categoriesNavButton.setVisible(isAdmin);
+        categoriesNavButton.setManaged(isAdmin);
+        foodsNavButton.setVisible(isAdmin);
+        foodsNavButton.setManaged(isAdmin);
         accountsNavButton.setVisible(isAdmin);
         accountsNavButton.setManaged(isAdmin);
         showHome();
@@ -71,6 +79,8 @@ public final class MainController {
     private void showHome() {
         UserSession session = sessions.requireSession();
         homeNavButton.setSelected(true);
+        categoriesNavButton.setSelected(false);
+        foodsNavButton.setSelected(false);
         accountsNavButton.setSelected(false);
         sectionTitle.setText("Tổng quan");
 
@@ -110,6 +120,62 @@ public final class MainController {
     }
 
     @FXML
+    private void showCategories() {
+        UserSession session = sessions.current().orElse(null);
+        if (session == null) {
+            try {
+                navigator.showLogin();
+            } catch (IOException exception) {
+                showError(exception);
+            }
+            return;
+        }
+        if (session.role() != RoleCode.ADMIN) {
+            showHome();
+            return;
+        }
+        try {
+            Parent view = navigator.load("/fxml/categories.fxml");
+            contentArea.getChildren().setAll(view);
+            sectionTitle.setText("Danh mục");
+            homeNavButton.setSelected(false);
+            categoriesNavButton.setSelected(true);
+            accountsNavButton.setSelected(false);
+            foodsNavButton.setSelected(false);
+        } catch (IOException exception) {
+            showError(exception);
+        }
+    }
+
+    @FXML
+    private void showFoods() {
+        UserSession session = sessions.current().orElse(null);
+        if (session == null) {
+            try {
+                navigator.showLogin();
+            } catch (IOException exception) {
+                showError(exception);
+            }
+            return;
+        }
+        if (session.role() != RoleCode.ADMIN) {
+            showHome();
+            return;
+        }
+        try {
+            Parent view = navigator.load("/fxml/foods.fxml");
+            contentArea.getChildren().setAll(view);
+            sectionTitle.setText("Món ăn");
+            homeNavButton.setSelected(false);
+            categoriesNavButton.setSelected(false);
+            foodsNavButton.setSelected(true);
+            accountsNavButton.setSelected(false);
+        } catch (IOException exception) {
+            showError(exception);
+        }
+    }
+
+    @FXML
     private void showAccounts() {
         if (sessions.requireSession().role() != RoleCode.ADMIN) {
             showHome();
@@ -120,6 +186,8 @@ public final class MainController {
             contentArea.getChildren().setAll(view);
             sectionTitle.setText("Tài khoản");
             homeNavButton.setSelected(false);
+            categoriesNavButton.setSelected(false);
+            foodsNavButton.setSelected(false);
             accountsNavButton.setSelected(true);
         } catch (IOException exception) {
             showError(exception);

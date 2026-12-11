@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.CategoriesController"
+      fx:id="viewRoot" spacing="16" styleClass="categories-view">
+    <HBox alignment="CENTER_LEFT" spacing="16" styleClass="categories-heading">
+        <VBox spacing="5" HBox.hgrow="ALWAYS">
+            <Label text="Quản lý danh mục" styleClass="content-title"/>
+            <Label text="Phân loại món ăn và đồ uống trong cửa hàng." styleClass="content-description"/>
+        </VBox>
+        <Button fx:id="addButton" text="Thêm danh mục" onAction="#addCategory" styleClass="primary-button">
+            <graphic><Region/></graphic>
+        </Button>
+    </HBox>
+    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="categories-toolbar">
+        <HBox alignment="CENTER_LEFT" spacing="7" styleClass="search-box" HBox.hgrow="ALWAYS">
+            <StackPane fx:id="searchIconPlaceholder" styleClass="search-icon-placeholder"/>
+            <TextField fx:id="searchField" promptText="Tìm tên danh mục"
+                       accessibleText="Tìm danh mục theo tên" styleClass="search-field" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <ComboBox fx:id="statusFilter" accessibleText="Lọc theo trạng thái danh mục"
+                  prefWidth="176" minWidth="160" styleClass="combo-box"/>
+        <Button fx:id="refreshButton" text="Làm mới" onAction="#refresh" styleClass="secondary-button"/>
+    </HBox>
+    <TableView fx:id="categoryTable" VBox.vgrow="ALWAYS" accessibleText="Danh sách danh mục"
+               styleClass="categories-table">
+        <columns>
+            <TableColumn fx:id="idColumn" text="Mã" prefWidth="84" minWidth="68" maxWidth="92"/>
+            <TableColumn fx:id="nameColumn" text="Tên danh mục" prefWidth="205" minWidth="145"/>
+            <TableColumn fx:id="descriptionColumn" text="Mô tả" prefWidth="300" minWidth="150"/>
+            <TableColumn fx:id="statusColumn" text="Trạng thái" prefWidth="160" minWidth="138"/>
+            <TableColumn fx:id="actionsColumn" text="Thao tác" prefWidth="76" minWidth="64" maxWidth="84"
+                         sortable="false" resizable="false"/>
+        </columns>
+        <placeholder><Label fx:id="tablePlaceholder" text="Đang tải danh mục…" styleClass="empty-state"/></placeholder>
+    </TableView>
+    <HBox alignment="CENTER_LEFT" styleClass="table-footer">
+        <Label fx:id="resultLabel" text="Đang tải danh mục…" styleClass="content-description"/>
+    </HBox>
+</VBox>
