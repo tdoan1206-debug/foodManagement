@@ -18,6 +18,7 @@
 3. Khi thanh toán, hệ thống xác thực số tiền/giảm giá, ghi nhận phương thức, tạo hóa đơn và đóng đơn trong một transaction.
 4. Đơn đã thanh toán là lịch sử bất biến; món/bàn được ngừng kinh doanh thay vì xóa khi có tham chiếu lịch sử.
 5. Doanh thu chỉ tính hóa đơn đã thanh toán; thời gian hiển thị và báo cáo dùng Asia/Ho_Chi_Minh.
+6. Trợ lý AI tiếng Việt được bổ sung vào phạm vi theo quyết định của người dùng, dự kiến ở Ngày 9; hiện **chưa triển khai**. Chatbot chỉ đề xuất từ thực đơn hợp lệ và không ghi món nếu người dùng chưa xác nhận.
 
 ## Yêu cầu phi chức năng
 

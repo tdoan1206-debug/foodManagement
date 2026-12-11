@@ -6,6 +6,8 @@
 
 Ngày 4 đã hoàn thành **PASS**: quản lý danh mục và món ăn thao tác trực tiếp trên MySQL. Ngày 3 cung cấp đăng nhập BCrypt, session, phân quyền ADMIN/STAFF và quản lý tài khoản. Xem [PROGRESS.md](PROGRESS.md) để biết kết quả kiểm thử, dữ liệu và phạm vi review; các cảnh báo kỹ thuật cùng hạng mục tinh chỉnh UI/UX được hoãn ghi trong [docs/ui-backlog.md](docs/ui-backlog.md).
 
+Trợ lý AI gợi ý món ăn đã được bổ sung vào phạm vi đồ án và dự kiến triển khai trong Ngày 9. **AI chưa được triển khai và hiện chưa có chatbot hoạt động.** Nhà cung cấp/model API sẽ được chọn khi bước vào ngày đó.
+
 ## Ngày 4 — Quản lý danh mục và món ăn
 
 - ADMIN có thể xem, tìm kiếm, lọc, thêm, sửa, kích hoạt/ngừng sử dụng danh mục; quản lý món ăn, trạng thái bán, giá, danh mục, đường dẫn ảnh và khuyến mại. Quyền được kiểm tra trong service; STAFF không được gọi nghiệp vụ quản lý này.
@@ -15,6 +17,8 @@ Ngày 4 đã hoàn thành **PASS**: quản lý danh mục và món ăn thao tác
 - Kiểm thử cuối: `mvn -o clean test` đạt 39 test (25 thành công, 14 integration test bị bỏ qua theo cấu hình mặc định); bật integration đạt 39/39 (0 thất bại, lỗi hoặc bỏ qua). Người dùng đã tự khởi chạy ứng dụng và xác nhận thủ công luồng quản lý danh mục, món ăn và giới hạn quyền STAFF.
 - Sau kiểm thử, database giữ baseline 9 bảng, 5 danh mục, 24 món, 31 đơn, 31 chi tiết đơn, 30 hóa đơn và 4 tài khoản; fixture đã được dọn. Lịch sử đơn/hóa đơn được giữ nguyên.
 - Hạng mục polish toàn diện, kiểm thử chuột/bàn phím xuyên màn hình và kiểm tra DPI 125% vẫn theo backlog cuối dự án. Ngày tiếp theo theo [PLAN.md](PLAN.md) là quản lý bàn và trạng thái phục vụ.
+
+CRUD quản lý khuyến mại được chốt triển khai ở đầu Ngày 6; chức năng này hiện **CHƯA TRIỂN KHAI**.
 
 ## Yêu cầu môi trường
 
@@ -86,7 +90,7 @@ Unit test kiểm tra cấu hình, BCrypt, session, xác thực và quy tắc ser
 
 ## Tài liệu
 
-- [Kế hoạch 10 ngày](PLAN.md)
+- [Kế hoạch 11 ngày](PLAN.md)
 - [Tiến độ](PROGRESS.md)
 - [Yêu cầu](docs/requirements.md)
 - [Kiến trúc](docs/architecture.md)

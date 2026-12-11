@@ -150,3 +150,13 @@
 - Hoãn kiểm thử chuột/bàn phím toàn diện và Windows DPI 125%; tiếp tục theo kế hoạch polish cuối dự án. Người dùng đã xác nhận thao tác thủ công trong phạm vi danh mục, món ăn và quyền STAFF.
 - README được bổ sung hướng dẫn chạy `mvn -o javafx:run`, trạng thái, nghiệp vụ và kiểm thử. `REQUIREMENTS.md` được giữ nguyên; thay đổi tiến độ Ngày 1 có trước vẫn được bảo toàn.
 - Theo `PLAN.md`, ngày tiếp theo là quản lý bàn và trạng thái phục vụ. Chưa bắt đầu Ngày 5.
+
+## Quyết định bổ sung phạm vi — Trợ lý AI gợi ý món ăn
+
+- Người dùng chính thức bổ sung trợ lý AI tiếng Việt vào phạm vi đồ án; dự kiến triển khai trong Ngày 9 theo kế hoạch 11 ngày.
+- **Trạng thái: CHƯA TRIỂN KHAI.** Chưa có AI Client, chatbot hay API/model được cấu hình; phiên cập nhật này chỉ thay đổi tài liệu, không gọi API AI và không yêu cầu API key.
+- Phạm vi yêu cầu gồm gợi ý món/combo dựa trên ngân sách, số khách và sở thích; chỉ lấy thực đơn đang bán thuộc danh mục hoạt động; xác minh giá, khuyến mại, quyền và đơn đang mở bằng service trước khi ghi món sau xác nhận của người dùng. Có chế độ gợi ý theo quy tắc khi AI không khả dụng.
+- Unit/integration test mặc định phải chạy không cần API AI thật và không phát sinh chi phí; test API thật chỉ khi có cấu hình và cho phép rõ ràng.
+- Rà soát mã hiện tại: có truy vấn danh sách/khuyến mại còn hiệu lực để phục vụ món ăn, nhưng chưa có CRUD khuyến mại. Theo quyết định chính thức của người dùng, CRUD khuyến mại được đưa vào đầu Ngày 6, trước bán hàng/gọi món; trạng thái vẫn là **CHƯA TRIỂN KHAI**.
+- Phạm vi Ngày 6 gồm quản lý khuyến mại, bán hàng, tạo/mở đơn, thêm món, cập nhật số lượng/ghi chú và tích hợp khuyến mại. Chia thành các prompt nhỏ theo nhóm nghiệp vụ; kiểm thử sau từng nhóm, báo cáo và dừng để người dùng review.
+- Kế hoạch Ngày 5–11 được đồng bộ trong `PLAN.md`; không bắt đầu Ngày 5 hoặc Ngày 9 trong phiên cập nhật tài liệu này.

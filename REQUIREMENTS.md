@@ -206,6 +206,8 @@ Hiển thị dữ liệu thực tế từ MySQL:
 
 \- Quản lý thời gian khuyến mại.
 
+\- CRUD chương trình khuyến mại: thêm, xem, sửa và xóa theo quy tắc dữ liệu đã thống nhất.
+
 \- Không cho phép xóa món đang được đặt.
 
 \- Bảo toàn dữ liệu hóa đơn lịch sử.
@@ -330,6 +332,38 @@ Hiển thị dữ liệu thực tế từ MySQL:
 
 \- Bảo toàn lịch sử giao dịch của nhân viên.
 
+
+
+\## 3.11. Trợ lý AI gợi ý món ăn
+
+Chức năng:
+
+\- Chatbot tiếng Việt tích hợp trực tiếp trong ứng dụng JavaFX.
+\- ADMIN và STAFF được sử dụng sau khi đăng nhập hợp lệ.
+\- Hỗ trợ hội thoại về thực đơn; gợi ý theo ngân sách, số lượng khách và sở thích.
+\- Gợi ý combo gồm món chính, đồ uống và các món phù hợp; có thể nêu món đang có khuyến mại hợp lệ.
+\- Lấy dữ liệu thực tế từ MySQL thông qua Service; chỉ đề xuất món đang bán thuộc danh mục hoạt động.
+\- Hiển thị tên món, số lượng, đơn giá, tổng tiền và giải thích ngắn gọn lý do đề xuất.
+\- Chỉ thêm món/combo vào đơn hàng đang mở sau khi người dùng xác nhận; cho phép bắt đầu hội thoại mới.
+\- Có trạng thái đang xử lý, thông báo lỗi và thử lại.
+
+Quy tắc nghiệp vụ và bảo mật:
+
+\- AI không được tạo món không tồn tại trong database và không có quyền trực tiếp thực thi SQL.
+\- AI không được tự thay đổi giá, khuyến mại hoặc dữ liệu. Mọi đề xuất phải được kiểm tra lại bằng `FoodService` và nghiệp vụ tính giá hiện hành.
+\- Tính tiền bằng `BigDecimal`; trước khi thêm phải kiểm tra lại trạng thái món, giá, quyền người dùng, khuyến mại và trạng thái đơn.
+\- Không tạo đơn, thanh toán hoặc ghi dữ liệu nếu người dùng chưa xác nhận rõ ràng.
+\- Không cam kết món an toàn với dị ứng nếu database không có thông tin thành phần đã xác minh.
+\- Không gửi mật khẩu, hash, thông tin tài khoản, hóa đơn hoặc thông tin cá nhân không cần thiết tới nhà cung cấp AI.
+
+Yêu cầu kỹ thuật:
+
+\- Ưu tiên tích hợp model AI thông qua API; chọn nhà cung cấp và model trong Ngày 9.
+\- Có chế độ gợi ý theo quy tắc khi mất mạng, thiếu API key hoặc API lỗi; phân biệt rõ chế độ AI và chế độ dự phòng.
+\- Không giả lập phản hồi rồi tuyên bố là AI thực; không hardcode hoặc commit API key.
+\- Giới hạn timeout, kích thước yêu cầu và số lượt gọi phù hợp; không chặn JavaFX Application Thread.
+\- Không bắt buộc lưu lịch sử hội thoại vào MySQL.
+\- Không xây dựng web, Spring Boot, microservices hoặc cloud riêng; AI không khả dụng không được làm gián đoạn nghiệp vụ bán hàng.
 
 
 \# 4. THIẾT KẾ CƠ SỞ DỮ LIỆU MYSQL
@@ -620,6 +654,19 @@ Không tuyên bố chức năng đã hoạt động nếu chưa kiểm thử th�
 
 
 
+Kiểm thử trợ lý AI và khuyến mại dự kiến:
+
+\- Phân quyền ADMIN/STAFF và session không hợp lệ.
+\- Từ chối món không tồn tại, món ngừng bán hoặc thuộc danh mục ngừng hoạt động.
+\- Kiểm tra giá, ngân sách, số khách và khuyến mại hết hạn.
+\- Từ chối hoặc làm sạch phản hồi AI sai cấu trúc/không hợp lệ.
+\- Timeout, mất mạng, thiếu API key và chuyển sang chế độ dự phòng.
+\- Chỉ thêm món sau xác nhận; kiểm tra lại đơn đang mở, quyền và giá tại thời điểm thêm.
+\- Hồi quy luồng bán hàng và thanh toán khi API AI lỗi hoặc không khả dụng.
+\- Unit/integration test mặc định không gọi API thật và không phát sinh chi phí; test API thật chỉ chạy khi có cấu hình và sự cho phép rõ ràng.
+\- CRUD khuyến mại và việc áp dụng quy tắc khuyến mại trong đơn hàng.
+
+
 \# 7. SẢN PHẨM BÀN GIAO
 
 
@@ -646,7 +693,7 @@ Không tuyên bố chức năng đã hoạt động nếu chưa kiểm thử th�
 
 \- Hướng dẫn đóng gói ứng dụng Desktop.
 
-\- Hướng dẫn tạo bộ cài Windows bằng jpackage.
+\- Đóng gói EXE/MSI bằng `jpackage` là tùy chọn, không phải tiêu chí bắt buộc.
 
 \- Tài liệu phân tích thiết kế.
 
@@ -662,52 +709,67 @@ Không tuyên bố chức năng đã hoạt động nếu chưa kiểm thử th�
 
 
 
-\# 8. QUY TRÌNH THỰC HIỆN
+\# 8. KẾ HOẠCH THỰC HIỆN — 11 NGÀY
 
 
 
-Bước 1: Đọc và phân tích tài liệu gốc.
+Ngày 1: Khởi tạo dự án và phân tích thiết kế.
 
 
 
-Bước 2: Kiểm tra môi trường lập trình hiện tại.
+Ngày 2: MySQL, schema, JDBC và Model.
 
 
 
-Bước 3: Lập kế hoạch thực hiện trong file PLAN.md.
+Ngày 3: Đăng nhập, phân quyền và quản lý tài khoản.
 
 
 
-Bước 4: Thiết kế kiến trúc và cơ sở dữ liệu.
+Ngày 4: Quản lý danh mục và món ăn.
 
 
 
-Bước 5: Khởi tạo dự án Maven.
+Ngày 5: Quản lý bàn và trạng thái phục vụ.
 
 
 
-Bước 6: Xây dựng kết nối MySQL.
+Ngày 6: Quản lý khuyến mại trước; quản lý bán hàng, tạo/mở đơn, gọi món và chi tiết đơn.
 
 
 
-Bước 7: Xây dựng các lớp Model, DAO và Service.
+Ngày 7: Thanh toán mô phỏng và hóa đơn PDF.
 
 
 
-Bước 8: Xây dựng giao diện JavaFX.
+Ngày 8: Dashboard, lịch sử hóa đơn và thống kê.
 
 
 
-Bước 9: Hoàn thiện toàn bộ chức năng.
+Ngày 9: Tích hợp trợ lý AI gợi ý món ăn.
 
 
 
-Bước 10: Biên dịch, kiểm thử và sửa lỗi.
+Ngày 10: Hoàn thiện UI/UX, kiểm thử tích hợp và xử lý lỗi.
 
 
 
-Bước 11: Viết tài liệu hướng dẫn và đóng gói.
+Ngày 11: Tài liệu, hướng dẫn demo, đóng gói Windows tùy chọn và bàn giao.
 
+
+
+Ghi chú:
+
+
+
+\- CRUD khuyến mại hiện **CHƯA TRIỂN KHAI**. Theo quyết định người dùng, thực hiện ở đầu Ngày 6, trước nghiệp vụ bán hàng và gọi món.
+
+
+
+\- Ngày 6 chia thành các prompt theo nhóm nghiệp vụ: backend CRUD khuyến mại; giao diện quản lý khuyến mại; tạo/mở đơn; gọi món và cập nhật chi tiết; tích hợp quy tắc khuyến mại. Kiểm thử sau mỗi nhóm, báo cáo và dừng chờ người dùng review.
+
+
+
+\- Đóng gói EXE/MSI bằng `jpackage` là tùy chọn, không phải tiêu chí bắt buộc.
 
 
 \# 9. NGUYÊN TẮC LÀM VIỆC

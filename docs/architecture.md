@@ -41,3 +41,33 @@ Ngày 1, `Main` dựng một Stage JavaFX tối thiểu để xác minh môi tr�
 ## Thay đổi kiến trúc
 
 Không thay đổi công nghệ so với yêu cầu tổng thể. JavaFX plugin Maven quản lý khởi chạy; ứng dụng chưa khai báo `module-info.java` ở giai đoạn khung để giảm rào cản plugin/module path, có thể bổ sung khi cần đóng gói.
+
+## Trợ lý AI gợi ý món ăn (kiến trúc dự kiến — Ngày 9)
+
+Sơ đồ sau là định hướng, chưa phản ánh các lớp đã triển khai. Tên lớp sẽ được đối chiếu với mã nguồn bán hàng thực tế vào Ngày 9.
+
+```mermaid
+flowchart LR
+  V[JavaFX View / FXML] --> C[AIChatController]
+  C --> S[AIRecommendationService]
+  S --> F[FoodService]
+  F --> D[Food DAO / Repository]
+  D --> DB[(MySQL: thực đơn và khuyến mại)]
+  S --> AI[AI Client]
+  AI --> EXT[Nhà cung cấp model qua API]
+  S --> R[Rule-based fallback]
+  C -->|chỉ sau xác nhận| O[OrderService / service bán hàng thực tế]
+  O --> OD[Order DAO / Repository]
+  OD --> DB
+```
+
+### Ranh giới và an toàn
+
+- JavaFX View gọi `AIChatController`; controller chuyển yêu cầu tới `AIRecommendationService`, không gọi SQL hoặc API trực tiếp.
+- `AIRecommendationService` lấy danh sách ứng viên qua `FoodService`, gọi AI Client hoặc bộ gợi ý quy tắc dự phòng. AI không có quyền tạo/truy vấn SQL và chỉ nhận dữ liệu món tối thiểu cần cho đề xuất.
+- Không gửi mật khẩu, BCrypt hash, dữ liệu tài khoản, hóa đơn hoặc thông tin cá nhân không cần thiết. Không đưa API key vào mã nguồn, FXML, CSS, Git hay log; cấu hình bí mật phải ở ngoài repository và được cấp lúc chạy.
+- Coi đầu ra model là dữ liệu không tin cậy: giới hạn kích thước/lược đồ phản hồi, chỉ chấp nhận ID món trong tập được FoodService trả về, giới hạn số lượng, tính lại giá và tổng bằng `BigDecimal`, kiểm tra lại trạng thái món/danh mục/khuyến mại và ngân sách ở service.
+- Việc thêm món chỉ được gọi trên service bán hàng thực tế sau thao tác xác nhận của người dùng. Service đó phải kiểm tra lại session/quyền, đơn đang mở, trạng thái món và giá; không tự tạo đơn, thanh toán hoặc ghi dữ liệu từ luồng hội thoại.
+- Đặt timeout kết nối/đọc, giới hạn nội dung prompt/phản hồi và kiểm soát số lần gọi. Chạy lời gọi mạng ngoài JavaFX Application Thread bằng `Task`/`UiTaskRunner`; hỗ trợ hủy hoặc thử lại phù hợp.
+- Khi thiếu key, timeout, mất mạng hoặc API lỗi, hiển thị rõ chế độ AI không khả dụng và chuyển sang gợi ý quy tắc nếu có thể. Nhãn chế độ phải phân biệt rõ; không giả lập nội dung AI.
+- Không cần bảng lịch sử hội thoại mới. Chỉ xem xét lưu dữ liệu nếu sau này phát sinh yêu cầu nghiệp vụ và có quyết định riêng về thời hạn, quyền truy cập và dữ liệu cá nhân.

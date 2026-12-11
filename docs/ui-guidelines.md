@@ -97,3 +97,14 @@ Tham khảo nguyên tắc chrome yên tĩnh, khoảng cách và dấu hiệu s�
 - Tiếp tục dùng skill `$unslop` làm hướng dẫn khi thiết kế giao diện mới, chuyển nguyên tắc sang JavaFX/FXML/CSS thay vì áp dụng hướng dẫn riêng cho React, Tailwind hoặc web.
 - Trong các ngày triển khai, chỉ sửa lỗi UI ảnh hưởng chức năng hoặc khả năng thao tác. Không redesign hay lặp lại các đợt tinh chỉnh thẩm mỹ.
 - Xác minh các hạng mục đã hoãn trong [docs/ui-backlog.md](ui-backlog.md), rồi thực hiện một đợt Final UI/UX Polish sau khi hoàn thành demo.
+
+## Chatbot gợi ý món — định hướng dự kiến Ngày 9
+
+Trợ lý chưa được triển khai. Khi thiết kế giao diện thật, áp dụng skill `$unslop` và giữ hướng Warm Bistro Desktop: chrome yên, màu trung tính ấm, nhấn màu hiện có, icon outline nhất quán và câu chữ ngắn, không dùng emoji, glow, gradient hoặc nhãn trang trí.
+
+- Ưu tiên mở chatbot như panel co giãn trong màn hình bán hàng. Giữ giỏ hàng, tổng tiền, trạng thái bàn/đơn và nút thanh toán luôn nhìn thấy; panel không được che khuất thông tin đơn quan trọng.
+- Bố cục cần có vùng hội thoại, ô nhập, nút gửi, trạng thái đang xử lý, báo lỗi/thử lại và các gợi ý thao tác nhanh như “Gợi ý trong ngân sách”, “Cho 4 khách” hoặc “Tạo combo”.
+- Thẻ đề xuất hiển thị tên món, số lượng, đơn giá, tổng tiền và lý do ngắn. Nút “Thêm vào đơn” phải thể hiện rõ đây là bước xác nhận, không tự ghi món chỉ vì AI đã trả kết quả.
+- Phân biệt rõ trạng thái đang dùng AI với chế độ gợi ý theo quy tắc dự phòng. Không trình bày nội dung dự phòng như phản hồi AI.
+- Khi cửa sổ hẹp, panel có thể thu gọn hoặc chuyển thành vùng riêng có thể đóng; không chồng lên hoặc làm mất điều khiển bán hàng. Bố cục phải co giãn và hỗ trợ focus bàn phím, nhãn trợ năng.
+- Chỉ tinh chỉnh giao diện chatbot trong phạm vi màn hình bán hàng; không redesign các module hiện có. Thực hiện đánh giá UI và áp dụng `$unslop` trong prompt triển khai/review Ngày 9.
