@@ -9,6 +9,9 @@
     -app-success: #28754D;
     -app-danger: #B33D36;
     -app-hover: #F5F0E8;
+}
+
+.root {
     -fx-font-family: "Segoe UI";
     -fx-font-size: 13px;
     -fx-background-color: -app-canvas;
@@ -121,6 +124,7 @@
 .form-message { -fx-text-fill: -app-muted; -fx-padding: 2px 0 10px 0; }
 .status-error { -fx-text-fill: -app-danger; -fx-font-weight: bold; }
 .status-success { -fx-text-fill: -app-success; }
+.field-error { -fx-text-fill: -app-danger; -fx-font-size: 12px; -fx-font-weight: bold; }
 
 .app-shell { -fx-background-color: -app-canvas; }
 .sidebar {
@@ -287,6 +291,85 @@
 .field-help, .currency-suffix { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
 .context-menu .danger-menu-item .label { -fx-text-fill: -app-danger; }
 .context-menu .danger-menu-item .line-icon { -fx-stroke: -app-danger; }
+
+.restaurant-tables-view { -fx-background-color: transparent; }
+.restaurant-tables-heading { -fx-min-height: 52px; }
+.restaurant-tables-toolbar { -fx-alignment: CENTER_LEFT; }
+.restaurant-tables-toolbar .combo-box { -fx-min-height: 38px; -fx-pref-height: 38px; }
+.table-overview {
+    -fx-min-height: 76px;
+    -fx-padding: 12px 16px;
+    -fx-spacing: 16px;
+    -fx-background-color: -app-surface;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.table-overview-item { -fx-min-width: 132px; -fx-padding: 0 8px; }
+.table-overview .separator:vertical .line { -fx-border-color: -app-border; -fx-border-width: 0 0.5px 0 0; }
+.table-overview-value { -fx-text-fill: -app-text; -fx-font-size: 22px; -fx-font-weight: bold; }
+.table-overview-label { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.table-inconsistency-banner {
+    -fx-padding: 10px 12px;
+    -fx-background-color: #FBF4E7;
+    -fx-border-color: #D7B978;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+}
+.table-inconsistency-banner .line-icon { -fx-stroke: #8B5B12; }
+.table-inconsistency-title { -fx-text-fill: #6C470E; -fx-font-weight: bold; }
+.table-inconsistency-copy { -fx-text-fill: #6C470E; }
+.table-results-host, .table-results-scroll { -fx-background-color: transparent; -fx-background: transparent; }
+.table-results-host { -fx-min-height: 220px; }
+.table-results-scroll { -fx-border-color: transparent; -fx-padding: 0; }
+.table-results-scroll > .viewport { -fx-background-color: transparent; }
+.table-results-scroll .scroll-bar:vertical { -fx-background-color: transparent; -fx-padding: 0 0 0 4px; }
+.restaurant-table-tiles { -fx-padding: 2px 10px 10px 2px; }
+.restaurant-table-card {
+    -fx-min-width: 236px;
+    -fx-pref-width: 300px;
+    -fx-max-width: 300px;
+    -fx-min-height: 128px;
+    -fx-max-height: 240px;
+    -fx-padding: 12px;
+    -fx-spacing: 8px;
+    -fx-background-color: -app-surface;
+    -fx-background-radius: 6px;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 6px;
+}
+.restaurant-table-card.table-card-occupied { -fx-border-color: #D1A35C; }
+.restaurant-table-card.table-card-inactive { -fx-border-color: #B8B2A9; }
+.restaurant-table-name { -fx-text-fill: -app-text; -fx-font-size: 16px; -fx-font-weight: bold; }
+.restaurant-table-heading { -fx-alignment: CENTER_LEFT; }
+.table-actions-menu {
+    -fx-min-width: 32px; -fx-pref-width: 32px; -fx-max-width: 32px;
+    -fx-min-height: 32px; -fx-pref-height: 32px; -fx-max-height: 32px;
+    -fx-padding: 0 2px;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.table-actions-menu:hover { -fx-background-color: -app-hover; }
+.table-actions-menu .line-icon { -fx-stroke: -app-muted; }
+.table-actions-menu .arrow-button { -fx-padding: 0 3px 0 0; }
+.table-actions-menu .arrow { -fx-background-color: -app-muted; }
+.table-actions-menu:disabled { -fx-opacity: 0.62; }
+.restaurant-table-status { -fx-alignment: CENTER_LEFT; }
+.table-status-dot { -fx-stroke: transparent; }
+.table-status-dot-available { -fx-fill: -app-success; }
+.table-status-dot-occupied { -fx-fill: #9A5B12; }
+.table-status-dot-inactive { -fx-fill: -app-muted; }
+.table-status-label { -fx-font-size: 13px; -fx-font-weight: bold; }
+.table-status-label-available { -fx-text-fill: -app-success; }
+.table-status-label-occupied { -fx-text-fill: #784508; }
+.table-status-label-inactive { -fx-text-fill: -app-muted; }
+.restaurant-table-meta, .restaurant-table-note { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.restaurant-table-warning { -fx-alignment: CENTER_LEFT; }
+.restaurant-table-warning .line-icon { -fx-stroke: #8B5B12; }
+.restaurant-table-warning .label { -fx-text-fill: #6C470E; -fx-font-size: 12px; -fx-font-weight: bold; }
+.table-message-state { -fx-alignment: CENTER; -fx-padding: 24px; -fx-background-color: -app-surface; -fx-border-color: -app-border; -fx-border-radius: 6px; -fx-background-radius: 6px; }
+.table-message-state .progress-indicator { -fx-progress-color: -app-primary; }
+.table-empty-title { -fx-text-fill: -app-text; -fx-font-size: 16px; -fx-font-weight: bold; }
 
 .dialog-content {
     -fx-background-color: -app-surface;

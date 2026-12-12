@@ -23,6 +23,26 @@ Các mục này được ghi nhận từ ảnh QA. Chưa xác minh rằng mọi 
 - [ ] Kiểm tra bố cục và khả năng đọc ở Windows DPI 125%.
 - [ ] Kiểm thử thao tác chuột và bàn phím xuyên suốt ứng dụng.
 
+## Màn hình Bàn phục vụ — ghi nhận review Ngày 5
+
+Các mục dưới đây được thấy khi review giao diện JavaFX thực tế ở 1000×600 và 1280×800. Chưa sửa trong ngày chức năng; đánh giá lại và xử lý tập trung trong Ngày 10.
+
+### Mức trung bình — mật độ và thao tác
+
+- [ ] Lưới đôi khi chỉ hiện hai cột ở cửa sổ rộng; nghiên cứu bố cục thích ứng 2–4 cột theo chiều rộng khả dụng.
+- [ ] Thẻ bàn chiếm nhiều diện tích so với nội dung; tăng mật độ để giảm cuộn dọc.
+- [ ] Cân chỉnh khoảng đệm trong form thêm/sửa; giảm khoảng trống phía dưới.
+- [ ] Tăng diện tích nhận biết menu thao tác trên thẻ bàn để dễ bấm và thao tác bằng bàn phím.
+
+### Mức thấp — kiểm tra hình thức và khả năng đọc
+
+- [ ] Đo lại tương phản chữ phụ và trạng thái trên các màn hình thực tế; chỉnh theo thiết kế hiện hành nếu chưa đạt.
+
+### Chưa kiểm tra thủ công
+
+- [ ] Thử Tab/Shift+Tab, Enter và Escape bằng bàn phím vật lý trên màn hình bàn, form và hộp thoại xác nhận.
+- [ ] Kiểm tra Windows DPI 125% cùng các kích thước cửa sổ khác; bảo đảm thẻ, menu và hộp thoại không bị cắt.
+
 ## Cảnh báo kỹ thuật và giới hạn kiểm thử
 
 - JavaFX 21 phát cảnh báo runtime khi lớp JavaFX được nạp từ unnamed module; ứng dụng hiện chưa khai báo `module-info.java`. Build và FXML integration test vẫn thành công.

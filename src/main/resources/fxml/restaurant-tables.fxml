@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.RestaurantTablesController"
+      fx:id="viewRoot" spacing="16" styleClass="restaurant-tables-view">
+    <HBox alignment="CENTER_LEFT" spacing="16" styleClass="restaurant-tables-heading">
+        <VBox spacing="5" HBox.hgrow="ALWAYS">
+            <Label text="Quản lý bàn" styleClass="content-title"/>
+            <Label text="Theo dõi trạng thái phục vụ của các bàn trong cửa hàng." styleClass="content-description"/>
+        </VBox>
+        <Button fx:id="addButton" text="Thêm bàn" onAction="#addTable" styleClass="primary-button"
+                accessibleText="Thêm bàn mới"/>
+        <Button fx:id="refreshButton" text="Làm mới" onAction="#refresh" styleClass="secondary-button"
+                accessibleText="Làm mới danh sách và số liệu bàn"/>
+    </HBox>
+
+    <HBox id="table-overview" alignment="CENTER" styleClass="table-overview">
+        <VBox alignment="CENTER_LEFT" spacing="2" styleClass="table-overview-item">
+            <Label fx:id="totalCountLabel" text="—" styleClass="table-overview-value" accessibleText="Tổng số bàn"/>
+            <Label text="Tổng số bàn" styleClass="table-overview-label"/>
+        </VBox>
+        <Separator orientation="VERTICAL"/>
+        <VBox alignment="CENTER_LEFT" spacing="2" styleClass="table-overview-item">
+            <Label fx:id="availableCountLabel" text="—" styleClass="table-overview-value" accessibleText="Số bàn còn trống"/>
+            <Label text="Còn trống" styleClass="table-overview-label"/>
+        </VBox>
+        <Separator orientation="VERTICAL"/>
+        <VBox alignment="CENTER_LEFT" spacing="2" styleClass="table-overview-item">
+            <Label fx:id="occupiedCountLabel" text="—" styleClass="table-overview-value" accessibleText="Số bàn đang phục vụ"/>
+            <Label text="Đang phục vụ" styleClass="table-overview-label"/>
+        </VBox>
+        <Separator orientation="VERTICAL"/>
+        <VBox alignment="CENTER_LEFT" spacing="2" styleClass="table-overview-item">
+            <Label fx:id="inactiveCountLabel" text="—" styleClass="table-overview-value" accessibleText="Số bàn ngừng hoạt động"/>
+            <Label text="Ngừng hoạt động" styleClass="table-overview-label"/>
+        </VBox>
+    </HBox>
+
+    <HBox fx:id="inconsistencyBanner" alignment="CENTER_LEFT" spacing="8" styleClass="table-inconsistency-banner"
+          visible="false" managed="false">
+        <StackPane fx:id="warningIconPlaceholder"/>
+        <Label text="Cần kiểm tra:" styleClass="table-inconsistency-title"/>
+        <Label fx:id="inconsistencyMessageLabel" text="" wrapText="true" styleClass="table-inconsistency-copy"/>
+    </HBox>
+
+    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="restaurant-tables-toolbar">
+        <HBox alignment="CENTER_LEFT" spacing="7" styleClass="search-box" HBox.hgrow="ALWAYS">
+            <StackPane fx:id="searchIconPlaceholder" styleClass="search-icon-placeholder"/>
+            <TextField fx:id="searchField" promptText="Tìm tên bàn" accessibleText="Tìm bàn theo tên"
+                       styleClass="search-field" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <ComboBox fx:id="statusFilter" accessibleText="Lọc theo trạng thái phục vụ"
+                  prefWidth="190" minWidth="170" styleClass="combo-box"/>
+    </HBox>
+
+    <StackPane fx:id="resultsHost" VBox.vgrow="ALWAYS" styleClass="table-results-host">
+        <ScrollPane fx:id="resultsScrollPane" fitToWidth="true" hbarPolicy="NEVER"
+                    accessibleText="Danh sách bàn theo trạng thái phục vụ" styleClass="table-results-scroll">
+            <content>
+                <TilePane fx:id="tableTiles" hgap="12" vgap="12" prefTileWidth="300" tileAlignment="TOP_LEFT"
+                          styleClass="restaurant-table-tiles"/>
+            </content>
+        </ScrollPane>
+    </StackPane>
+    <VBox fx:id="loadingStateBox" VBox.vgrow="ALWAYS" alignment="CENTER" spacing="8" styleClass="table-message-state"
+          visible="false" managed="false">
+        <ProgressIndicator prefWidth="28" prefHeight="28" maxWidth="28" maxHeight="28"/>
+        <Label text="Đang tải danh sách bàn…" styleClass="content-description"/>
+    </VBox>
+    <VBox fx:id="emptyStateBox" VBox.vgrow="ALWAYS" alignment="CENTER" spacing="8" styleClass="table-message-state"
+          visible="false" managed="false">
+        <Label fx:id="emptyStateLabel" text="Không tìm thấy bàn phù hợp" styleClass="table-empty-title"/>
+        <Label text="Thử thay đổi từ khóa hoặc trạng thái lọc." styleClass="content-description"/>
+    </VBox>
+    <VBox fx:id="emptyDataStateBox" VBox.vgrow="ALWAYS" alignment="CENTER" spacing="8" styleClass="table-message-state"
+          visible="false" managed="false">
+        <Label fx:id="emptyDataLabel" text="Chưa có bàn" styleClass="table-empty-title"/>
+        <Label text="Danh sách bàn sẽ hiển thị tại đây khi có dữ liệu." styleClass="content-description"/>
+    </VBox>
+    <VBox fx:id="errorStateBox" VBox.vgrow="ALWAYS" alignment="CENTER" spacing="12" styleClass="table-message-state"
+          visible="false" managed="false">
+        <Label text="Không thể tải danh sách bàn" styleClass="table-empty-title"/>
+        <Label fx:id="errorMessageLabel" text="Đã xảy ra lỗi. Vui lòng thử lại." wrapText="true"
+               styleClass="content-description"/>
+        <Button fx:id="retryButton" text="Thử lại" onAction="#refresh" styleClass="secondary-button"/>
+    </VBox>
+
+    <HBox alignment="CENTER_LEFT" styleClass="table-footer">
+        <Label fx:id="resultLabel" text="Đang tải danh sách bàn…" styleClass="content-description"/>
+    </HBox>
+</VBox>

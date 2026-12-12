@@ -38,6 +38,13 @@ Ngày 1, `Main` dựng một Stage JavaFX tối thiểu để xác minh môi tr�
 - `UiTaskRunner` chạy JDBC ngoài JavaFX Application Thread; controller chỉ cập nhật giao diện trên JavaFX thread.
 - `DatabaseConnection` giữ exception JDBC gốc làm cause nhưng thông báo bề mặt không chứa URL/tài khoản/mật khẩu.
 
+## Quản lý bàn và trạng thái phục vụ (Ngày 5)
+
+- `RestaurantTableDao` lấy bàn cùng số đơn OPEN bằng một truy vấn tổng hợp, tránh truy vấn N+1. `RestaurantTable` giữ trạng thái hoạt động và sự kiện có đơn OPEN; `RestaurantTableStatus` suy ra `AVAILABLE`, `OCCUPIED` hoặc `INACTIVE`. Không lưu trạng thái phục vụ dư thừa vào MySQL; PAID/CANCELLED không được tính là đơn đang phục vụ.
+- `RestaurantTableService` kiểm tra session còn hoạt động, vai trò ADMIN cho thao tác ghi, tên duy nhất, sức chứa 1–100 và giới hạn trường văn bản. Controller chỉ điều phối giao diện và gọi Service.
+- Thao tác ngừng sử dụng, kích hoạt và xóa khóa dòng bàn trong transaction trước khi kiểm tra đơn. Bàn có đơn OPEN không thể ngừng/xóa; bàn có bất kỳ lịch sử đơn nào không thể xóa cứng. Khóa ngoại tiếp tục bảo vệ tham chiếu đơn/hóa đơn. Bàn inactive có đơn OPEN được báo rõ, không tự sửa.
+- **Hợp đồng tạo đơn cho Ngày 6:** trên cùng `Connection` và trong cùng transaction, khóa bàn bằng `SELECT ... FOR UPDATE`, xác nhận bàn tồn tại và đang hoạt động, kiểm tra chưa có đơn OPEN rồi tạo đơn OPEN. Phải giữ khóa đến commit/rollback. UNIQUE trên `orders.active_table_id` là ràng buộc cuối cùng bảo đảm tối đa một đơn OPEN trên mỗi bàn; không tách kiểm tra và insert thành hai transaction. Tái sử dụng `RestaurantTableService`/DAO khi phù hợp; không triển khai nghiệp vụ tạo đơn trong Ngày 5.
+
 ## Thay đổi kiến trúc
 
 Không thay đổi công nghệ so với yêu cầu tổng thể. JavaFX plugin Maven quản lý khởi chạy; ứng dụng chưa khai báo `module-info.java` ở giai đoạn khung để giảm rào cản plugin/module path, có thể bổ sung khi cần đóng gói.

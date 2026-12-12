@@ -166,6 +166,12 @@ Hiển thị dữ liệu thực tế từ MySQL:
 
 \- Tự động cập nhật trạng thái bàn khi gọi món và thanh toán.
 
+\- **Nghiệm thu Ngày 5 — PASS WITH WARNINGS:** DAO/repository, Service, CRUD bàn, tìm kiếm/lọc, giao diện và phân quyền ADMIN/STAFF đã hoàn thành; người dùng xác nhận nghiệm thu thủ công.
+
+\- Trạng thái phục vụ được suy ra, không lưu cột riêng: AVAILABLE khi bàn hoạt động và không có đơn OPEN; OCCUPIED khi bàn hoạt động và có đơn OPEN; INACTIVE khi bàn ngừng hoạt động. PAID/CANCELLED không tính là đang phục vụ.
+
+\- Bàn có đơn OPEN không thể ngừng sử dụng hoặc xóa; bàn có lịch sử đơn hàng không thể xóa cứng. Giữ nguyên liên kết lịch sử đơn/hóa đơn.
+
 
 
 \## 3.4. Quản lý danh mục

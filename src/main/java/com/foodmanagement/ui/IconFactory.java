@@ -33,7 +33,8 @@ public final class IconFactory {
         ERROR("M5 5l14 14M19 5L5 19"),
         DELETE("M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"),
         CATEGORY("M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"),
-        FOOD("M4 8h16l-1.5 12h-13L4 8ZM3 8l2-4h14l2 4M9 12v4M15 12v4");
+        FOOD("M4 8h16l-1.5 12h-13L4 8ZM3 8l2-4h14l2 4M9 12v4M15 12v4"),
+        TABLES("M3 7h18M5 7v13M19 7v13M3 12h18M3 17h18");
 
         private final String path;
         Name(String path) { this.path = path; }

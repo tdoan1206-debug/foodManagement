@@ -3,10 +3,21 @@ package com.foodmanagement.ui;
 import com.foodmanagement.dao.UserAccountDao;
 import com.foodmanagement.dao.CategoryDao;
 import com.foodmanagement.dao.CategoryDeactivationResult;
+import com.foodmanagement.dao.AccountRepository;
 import com.foodmanagement.dao.FoodDao;
 import com.foodmanagement.dao.PromotionDao;
+import com.foodmanagement.dao.RestaurantTableDeleteResult;
+import com.foodmanagement.dao.RestaurantTableDao;
+import com.foodmanagement.dao.RestaurantTableRepository;
+import com.foodmanagement.dao.RestaurantTableStateChangeResult;
+import com.foodmanagement.dao.RestaurantTableUpdateResult;
 import com.foodmanagement.config.DatabaseConnection;
+import com.foodmanagement.model.AccountSummary;
+import com.foodmanagement.model.RestaurantTable;
+import com.foodmanagement.model.RestaurantTableStatus;
 import com.foodmanagement.model.Role;
+import com.foodmanagement.model.UserAccount;
+import com.foodmanagement.model.UserAccountDetails;
 import com.foodmanagement.security.PasswordHasher;
 import com.foodmanagement.security.RoleCode;
 import com.foodmanagement.security.SessionManager;
@@ -15,7 +26,10 @@ import com.foodmanagement.service.AccountManagementService;
 import com.foodmanagement.service.AuthenticationService;
 import com.foodmanagement.service.CategoryService;
 import com.foodmanagement.service.FoodService;
+import com.foodmanagement.service.RestaurantTableService;
 import com.foodmanagement.ui.component.PasswordInput;
+import com.foodmanagement.ui.controller.RestaurantTablesController;
+import com.foodmanagement.ui.controller.RestaurantTableFormController;
 import com.foodmanagement.ui.controller.AccountFormController;
 import com.foodmanagement.ui.controller.CategoryFormController;
 import com.foodmanagement.ui.controller.FoodFormController;
@@ -26,23 +40,35 @@ import javafx.animation.PauseTransition;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.TableView;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.TilePane;
+import javafx.scene.layout.StackPane;
+import javafx.fxml.FXMLLoader;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.MethodOrderer;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -53,18 +79,25 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.Optional;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class FxmlSmokeIntegrationTest {
     private UiFixture uiFixture;
 
@@ -79,7 +112,249 @@ class FxmlSmokeIntegrationTest {
         return uiFixture;
     }
 
+    @AfterAll
+    static void stopJavaFxToolkit() {
+        Platform.exit();
+    }
+
     @Test
+    @Order(1)
+    void restaurantTableBoardLoadsFiltersSummarizesAndHandlesFailures() throws Exception {
+        startJavaFxToolkit();
+        String longTableNote = "Ghi chú phục vụ cần đọc đầy đủ — ".repeat(7);
+        List<RestaurantTable> sample = List.of(
+                new RestaurantTable(101, "Bàn Lá", 2, "Gần cửa sổ", true, false, null),
+                new RestaurantTable(102, "Bàn Đỏ", 4, null, true, true, null),
+                new RestaurantTable(103, "Bàn Sân Vườn", 8, "Ngoài hiên", false, false, null),
+                new RestaurantTable(104, "Bàn Lệch", 3, longTableNote, false, true, null));
+
+        TableBoardFixture admin = loadTableBoard(RoleCode.ADMIN, new FakeRestaurantTableRepository(sample));
+        try {
+            awaitFxCondition(() -> "4".equals(text(admin.root(), "#totalCountLabel")), "ADMIN table board did not load");
+            assertEquals("1", fx(() -> text(admin.root(), "#availableCountLabel")));
+            assertEquals("1", fx(() -> text(admin.root(), "#occupiedCountLabel")));
+            assertEquals("2", fx(() -> text(admin.root(), "#inactiveCountLabel")));
+            assertTrue(fx(() -> ((HBox) admin.root().lookup("#inconsistencyBanner")).isVisible()));
+            assertEquals("1 bàn ngừng hoạt động vẫn có đơn OPEN",
+                    fx(() -> text(admin.root(), "#inconsistencyMessageLabel")));
+            TilePane tiles = (TilePane) admin.root().lookup("#tableTiles");
+            assertTrue(fx(() -> ((Button) admin.root().lookup("#addButton")).isVisible()));
+            assertEquals(4, fx(() -> tiles.getChildren().size()));
+            assertTrue(fx(() -> tiles.lookup("#restaurant-table-101").getStyleClass().contains("table-card-available")));
+            assertTrue(fx(() -> tiles.lookup("#restaurant-table-102").getStyleClass().contains("table-card-occupied")));
+            assertTrue(fx(() -> tiles.lookup("#restaurant-table-103").getStyleClass().contains("table-card-inactive")));
+            assertTrue(fx(() -> tiles.lookup("#restaurant-table-104").getAccessibleText().contains("Ngừng hoạt động")));
+            MenuButton occupiedActions = (MenuButton) admin.root().lookup("#table-actions-102");
+            assertTrue(fx(() -> occupiedActions.getItems().stream()
+                    .filter(item -> item.getText() != null && item.getText().startsWith("Ngừng sử dụng"))
+                    .findFirst().orElseThrow().isDisable()), "An OPEN table cannot be deactivated from the UI");
+            assertTrue(fx(() -> occupiedActions.getItems().stream()
+                    .filter(item -> item.getText() != null && item.getText().startsWith("Xóa"))
+                    .findFirst().orElseThrow().isDisable()), "An OPEN table cannot be deleted from the UI");
+            assertTrue(fx(() -> ((MenuButton) admin.root().lookup("#table-actions-104")).isDisable()),
+                    "An inconsistent inactive table must remain visible but its actions must be blocked");
+            fx(() -> layoutAt(admin.root(), 1280, 800));
+            Parent inconsistentCard = (Parent) tiles.lookup("#restaurant-table-104");
+            Label fullNote = (Label) inconsistentCard.lookup(".restaurant-table-note");
+            Tooltip noteTooltip = fx(() -> fullNote.getTooltip());
+            assertNotNull(noteTooltip, "Long table notes should remain available without clipping the card");
+            assertEquals(longTableNote, fx(() -> noteTooltip.getText()));
+            Bounds cardBounds = fx(() -> inconsistentCard.localToScene(inconsistentCard.getBoundsInLocal()));
+            Bounds noteBounds = fx(() -> fullNote.localToScene(fullNote.getBoundsInLocal()));
+            assertTrue(noteBounds.getMaxY() <= cardBounds.getMaxY() + 1,
+                    "A long note should remain inside its table card");
+
+            fx(() -> ((TextField) admin.root().lookup("#searchField")).setText("san"));
+            assertEquals(1, fx(() -> tiles.getChildren().size()), "Name search should ignore Vietnamese accents");
+            fx(() -> statusFilter(admin.root()).setValue("Ngừng hoạt động"));
+            assertEquals(1, fx(() -> tiles.getChildren().size()), "Search and status filter should combine");
+            fx(() -> ((TextField) admin.root().lookup("#searchField")).setText("khong-co"));
+            assertTrue(fx(() -> ((VBox) admin.root().lookup("#emptyStateBox")).isVisible()));
+            assertEquals("4", fx(() -> text(admin.root(), "#totalCountLabel")),
+                    "Overview counts must remain based on the full dataset");
+
+            fx(() -> {
+                ((TextField) admin.root().lookup("#searchField")).clear();
+                statusFilter(admin.root()).setValue("Còn trống");
+            });
+            assertEquals(1, fx(() -> tiles.getChildren().size()));
+            fx(() -> statusFilter(admin.root()).setValue("Đang phục vụ"));
+            assertEquals(1, fx(() -> tiles.getChildren().size()));
+            fx(() -> statusFilter(admin.root()).setValue("Ngừng hoạt động"));
+            assertEquals(2, fx(() -> tiles.getChildren().size()));
+
+            FakeRestaurantTableRepository refreshed = admin.repository();
+            refreshed.setRows(sample.subList(0, 3));
+            fx(() -> {
+                ((TextField) admin.root().lookup("#searchField")).clear();
+                statusFilter(admin.root()).getSelectionModel().selectFirst();
+                ((Button) admin.root().lookup("#refreshButton")).fire();
+            });
+            awaitFxCondition(() -> "3".equals(text(admin.root(), "#totalCountLabel")), "Refresh did not reload counts");
+            assertEquals(3, fx(() -> tiles.getChildren().size()));
+        } finally {
+            closeTableBoard(admin);
+        }
+
+        TableBoardFixture empty = loadTableBoard(RoleCode.STAFF, new FakeRestaurantTableRepository(List.of()));
+        try {
+            awaitFxCondition(() -> ((VBox) empty.root().lookup("#emptyDataStateBox")).isVisible(),
+                    "Empty table list state was not shown");
+            assertEquals("0", fx(() -> text(empty.root(), "#totalCountLabel")));
+        } finally {
+            closeTableBoard(empty);
+        }
+
+        FakeRestaurantTableRepository retryRepo = new FakeRestaurantTableRepository(sample);
+        retryRepo.failNext(new SQLException("private database details", "08001"));
+        TableBoardFixture retry = loadTableBoard(RoleCode.ADMIN, retryRepo);
+        try {
+            awaitFxCondition(() -> ((VBox) retry.root().lookup("#errorStateBox")).isVisible(),
+                    "Service failure state was not shown");
+            String safeMessage = fx(() -> text(retry.root(), "#errorMessageLabel"));
+            assertTrue(safeMessage.contains("Không thể kết nối cơ sở dữ liệu"));
+            assertFalse(safeMessage.contains("private database details"));
+            fx(() -> ((Button) retry.root().lookup("#retryButton")).fire());
+            awaitFxCondition(() -> "4".equals(text(retry.root(), "#totalCountLabel")),
+                    "Retry did not recover the table list");
+        } finally {
+            closeTableBoard(retry);
+        }
+
+        TableBoardFixture staff = loadTableBoard(RoleCode.STAFF, new FakeRestaurantTableRepository(sample));
+        try {
+            awaitFxCondition(() -> "4".equals(text(staff.root(), "#totalCountLabel")),
+                    "STAFF should be allowed to view table status through the Service");
+            assertEquals(4, fx(() -> ((TilePane) staff.root().lookup("#tableTiles")).getChildren().size()));
+            assertFalse(fx(() -> ((Button) staff.root().lookup("#addButton")).isVisible()),
+                    "STAFF must not see the create action");
+            assertNull(fx(() -> staff.root().lookup("#table-actions-101")),
+                    "STAFF must not see per-table CRUD actions");
+        } finally {
+            closeTableBoard(staff);
+        }
+
+        verifyStaleTableRefreshIsIgnored(sample);
+    }
+
+    @Test
+    @Order(2)
+    void restaurantTableFormValidatesCreatesEditsAndPreservesInputOnFailure() throws Exception {
+        startJavaFxToolkit();
+        List<RestaurantTable> initial = List.of(
+                new RestaurantTable(41, "Bàn Mẫu", 4, "Gần cửa", true, false, null));
+        FakeRestaurantTableRepository repository = new FakeRestaurantTableRepository(initial);
+        SessionManager sessions = new SessionManager();
+        sessions.start(new UserSession(1, "admin_test", "Quản trị kiểm thử", RoleCode.ADMIN));
+        RestaurantTableService service = new RestaurantTableService(repository,
+                new FakeAccountRepository(RoleCode.ADMIN), sessions);
+        AtomicInteger savedCallbacks = new AtomicInteger();
+
+        TableFormFixture create = loadTableForm(service, sessions, "Thêm bàn",
+                controller -> controller.configureCreate(savedCallbacks::incrementAndGet));
+        try {
+            Button save = (Button) create.root().lookup("#saveButton");
+            TextField name = (TextField) create.root().lookup("#nameField");
+            TextField capacity = (TextField) create.root().lookup("#capacityField");
+            TextArea note = (TextArea) create.root().lookup("#noteField");
+            fx(() -> save.fire());
+            awaitFxCondition(() -> ((Label) create.root().lookup("#nameErrorLabel")).isVisible(),
+                    "Required table name should show inline validation");
+            assertEquals("1", Integer.toString(repository.findAll().size()), "Validation must not write data");
+
+            fx(() -> {
+                name.setText("Bàn Mới");
+                save.fire();
+            });
+            awaitFxCondition(() -> ((Label) create.root().lookup("#capacityErrorLabel")).isVisible(),
+                    "Required capacity should show inline validation");
+            fx(() -> capacity.setText("0"));
+            fx(() -> save.fire());
+            awaitFxCondition(() -> text(create.root(), "#capacityErrorLabel").contains("1 đến 100"),
+                    "Out-of-range capacity should show an inline validation message");
+
+            fx(() -> {
+                name.setText("Bàn Mẫu");
+                capacity.setText("4");
+                note.setText("Nội dung cần được giữ lại");
+                save.fire();
+            });
+            awaitFxCondition(() -> text(create.root(), "#nameErrorLabel").contains("đã tồn tại"),
+                    "Duplicate name errors should be shown at the name field");
+            assertEquals("Bàn Mẫu", fx(() -> { return name.getText(); }));
+            assertEquals("Nội dung cần được giữ lại", fx(() -> { return note.getText(); }));
+
+            repository.blockNextCreate();
+            fx(() -> {
+                name.setText("Bàn Prompt 2.4");
+                capacity.setText("6");
+                note.setText("Chỗ cạnh cửa sổ");
+                save.fire();
+            });
+            assertTrue(repository.createStarted().await(5, TimeUnit.SECONDS), "The create fixture did not start");
+            assertTrue(fx(() -> { return save.isDisabled(); }),
+                    "The save control must be disabled while a write is running");
+            fx(() -> save.fire());
+            repository.releaseCreate().countDown();
+            awaitFxCondition(() -> !create.stage().isShowing() && savedCallbacks.get() == 1,
+                    "Successful create should close once and notify its caller");
+            RestaurantTable created = repository.findAll().stream()
+                    .filter(table -> "Bàn Prompt 2.4".equals(table.name())).findFirst().orElseThrow();
+            assertEquals(6, created.capacity());
+            assertEquals("Chỗ cạnh cửa sổ", created.note());
+            assertTrue(created.active(), "New tables should default to active");
+        } finally {
+            closeTableForm(create);
+        }
+
+        int countBeforeCancel = repository.findAll().size();
+        TableFormFixture cancel = loadTableForm(service, sessions, "Thêm bàn",
+                controller -> controller.configureCreate(savedCallbacks::incrementAndGet));
+        try {
+            fx(() -> ((Button) cancel.root().lookup("#cancelButton")).fire());
+            assertFalse(fx(() -> { return cancel.stage().isShowing(); }));
+            assertEquals(countBeforeCancel, repository.findAll().size(), "Cancelling a form must not write data");
+            assertEquals(1, savedCallbacks.get(), "Cancelling must not report a successful save");
+        } finally {
+            closeTableForm(cancel);
+        }
+
+        RestaurantTable createdBeforeEdit = createdTable(repository);
+        TableFormFixture edit = loadTableForm(service, sessions, "Chỉnh sửa bàn", controller ->
+                controller.configureEdit(createdBeforeEdit, savedCallbacks::incrementAndGet));
+        try {
+            TextField name = (TextField) edit.root().lookup("#nameField");
+            TextField capacity = (TextField) edit.root().lookup("#capacityField");
+            TextArea note = (TextArea) edit.root().lookup("#noteField");
+            assertEquals("Bàn Prompt 2.4", fx(() -> { return name.getText(); }));
+            assertEquals("6", fx(() -> { return capacity.getText(); }));
+            assertEquals("Chỗ cạnh cửa sổ", fx(() -> { return note.getText(); }));
+            fx(() -> {
+                name.setText("Bàn Prompt 2.4 đã sửa");
+                capacity.setText("8");
+                note.setText("Ghi chú đã cập nhật");
+                ((Button) edit.root().lookup("#saveButton")).fire();
+            });
+            awaitFxCondition(() -> !edit.stage().isShowing() && savedCallbacks.get() == 2,
+                    "Successful update should close once and notify its caller");
+            RestaurantTable updated = repository.findAll().stream()
+                    .filter(table -> table.id() == createdBeforeEdit.id()).findFirst().orElseThrow();
+            assertEquals("Bàn Prompt 2.4 đã sửa", updated.name());
+            assertEquals(8, updated.capacity());
+            assertEquals("Ghi chú đã cập nhật", updated.note());
+            assertTrue(updated.active(), "Editing details must preserve the service state");
+        } finally {
+            closeTableForm(edit);
+        }
+    }
+
+    private static RestaurantTable createdTable(FakeRestaurantTableRepository repository) throws SQLException {
+        return repository.findAll().stream().filter(table -> table.name().startsWith("Bàn Prompt 2.4"))
+                .findFirst().orElseThrow();
+    }
+
+    @Test
+    @Order(3)
     void loginShellAccountAndPasswordViewsLoadOnJavaFx() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
                         && Files.isRegularFile(Path.of("database.properties")),
@@ -87,12 +362,7 @@ class FxmlSmokeIntegrationTest {
 
         UiFixture fixture = createUiFixture();
 
-        CountDownLatch toolkitReady = new CountDownLatch(1);
-        Platform.startup(() -> {
-            Platform.setImplicitExit(false);
-            toolkitReady.countDown();
-        });
-        assertTrue(toolkitReady.await(10, TimeUnit.SECONDS), "JavaFX toolkit did not start");
+        startJavaFxToolkit();
         CountDownLatch viewsLoaded = new CountDownLatch(1);
         AtomicReference<Throwable> failure = new AtomicReference<>();
         AtomicReference<Stage> stageReference = new AtomicReference<>();
@@ -116,8 +386,10 @@ class FxmlSmokeIntegrationTest {
                 AccountManagementService accountManagement = new AccountManagementService(dao, sessions, passwords);
                 CategoryService categoryManagement = fixture.categoryManagement;
                 FoodService foodManagement = fixture.foodManagement;
+                RestaurantTableService restaurantTableManagement = new RestaurantTableService(
+                        new RestaurantTableDao(), dao, sessions);
                 navigator.setControllerFactory(new AppControllerFactory(authentication, accountManagement,
-                        categoryManagement, foodManagement, sessions, navigator));
+                        categoryManagement, foodManagement, restaurantTableManagement, sessions, navigator));
                 navigator.showLogin();
                 Parent loginRoot = stage.getScene().getRoot();
                 layoutAt(loginRoot, stage.getScene().getWidth(), stage.getScene().getHeight());
@@ -211,15 +483,712 @@ class FxmlSmokeIntegrationTest {
                 completeReview(reviewComplete);
             }
         });
-        assertTrue(reviewComplete.await(20, TimeUnit.SECONDS), "JavaFX layout review did not finish");
+        assertTrue(reviewComplete.await(45, TimeUnit.SECONDS), "JavaFX layout review did not finish");
         if (failure.get() != null) fail("FXML/JavaFX layout review failed", failure.get());
         CountDownLatch stageClosed = new CountDownLatch(1);
         Platform.runLater(() -> {
             stageClosed.countDown();
         });
         assertTrue(stageClosed.await(10, TimeUnit.SECONDS), "JavaFX stage did not close");
-        Platform.exit();
         if (failure.get() != null) fail("FXML/JavaFX view failed to load", failure.get());
+    }
+
+    @Test
+    @Order(4)
+    void restaurantTableCrudFlowsThroughJavaFxServiceDaoAndMySql() throws Exception {
+        Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
+                        && Files.isRegularFile(Path.of("database.properties")),
+                "NOT TESTED: full table UI integration requires the local MySQL environment");
+
+        String fixtureName = "testday5ui_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+        String editedName = fixtureName + "_edit";
+        UserAccountDao accounts = new UserAccountDao();
+        RestaurantTableDao tableDao = new RestaurantTableDao();
+        SessionManager sessions = new SessionManager();
+        PasswordHasher passwords = new PasswordHasher();
+        AuthenticationService authentication = new AuthenticationService(accounts, sessions, passwords);
+        authentication.login("admin", "Demo@123");
+        int initialTableCount = tableDao.findAll().size();
+        ApplicationFixture app = null;
+        Long tableId = null;
+        Long fixtureOrderId = null;
+        startJavaFxToolkit();
+        try {
+            app = loadAdminApplication(accounts, sessions, passwords, authentication);
+            ApplicationFixture activeApp = app;
+            fx(() -> ((ToggleButton) activeApp.shell().lookup("#tablesNavButton")).fire());
+            awaitFxCondition(() -> Integer.toString(initialTableCount).equals(
+                    text(currentTableBoard(activeApp), "#totalCountLabel")),
+                    "The real application table route did not finish loading");
+
+            fx(() -> ((Button) currentTableBoard(activeApp).lookup("#addButton")).fire());
+            Stage createDialog = awaitDialog("Thêm bàn");
+            scheduleDialogButtonClick("Quản lý bàn", "OK");
+            fx(() -> {
+                ((TextField) createDialog.getScene().getRoot().lookup("#nameField")).setText(fixtureName);
+                ((TextField) createDialog.getScene().getRoot().lookup("#capacityField")).setText("4");
+                ((TextArea) createDialog.getScene().getRoot().lookup("#noteField")).setText("Fixture UI MySQL");
+                ((Button) createDialog.getScene().getRoot().lookup("#saveButton")).fire();
+            });
+            RestaurantTable created = awaitTableByName(tableDao, fixtureName);
+            tableId = created.id();
+            assertTrue(created.active());
+            awaitFxCondition(() -> Integer.toString(initialTableCount + 1).equals(
+                    text(currentTableBoard(activeApp), "#totalCountLabel"))
+                    && currentTableBoard(activeApp).lookup("#table-actions-" + created.id()) != null,
+                    "The table count and action card were not refreshed after create");
+
+            fx(() -> ((Button) currentTableBoard(activeApp).lookup("#addButton")).fire());
+            Stage duplicateDialog = awaitDialog("Thêm bàn");
+            fx(() -> {
+                ((TextField) duplicateDialog.getScene().getRoot().lookup("#nameField")).setText(fixtureName);
+                ((TextField) duplicateDialog.getScene().getRoot().lookup("#capacityField")).setText("4");
+                ((Button) duplicateDialog.getScene().getRoot().lookup("#saveButton")).fire();
+            });
+            awaitFxCondition(() -> text(duplicateDialog.getScene().getRoot(), "#nameErrorLabel")
+                    .contains("đã tồn tại"), "A duplicate database name should be shown on the form");
+            fx(() -> ((Button) duplicateDialog.getScene().getRoot().lookup("#cancelButton")).fire());
+
+            Parent board = currentTableBoard(activeApp);
+            MenuButton editActions = (MenuButton) board.lookup("#table-actions-" + created.id());
+            fx(() -> editActions.getItems().stream().filter(item -> "Chỉnh sửa thông tin".equals(item.getText()))
+                    .findFirst().orElseThrow().fire());
+            Stage editDialog = awaitDialog("Chỉnh sửa bàn");
+            scheduleDialogButtonClick("Quản lý bàn", "OK");
+            fx(() -> {
+                ((TextField) editDialog.getScene().getRoot().lookup("#nameField")).setText(editedName);
+                ((TextField) editDialog.getScene().getRoot().lookup("#capacityField")).setText("6");
+                ((TextArea) editDialog.getScene().getRoot().lookup("#noteField")).setText("Updated by UI fixture");
+                ((Button) editDialog.getScene().getRoot().lookup("#saveButton")).fire();
+            });
+            RestaurantTable updated = awaitTableByName(tableDao, editedName);
+            assertEquals(created.id(), updated.id(), "Editing must preserve the table-to-order identity");
+            assertEquals(6, updated.capacity());
+            assertEquals("Updated by UI fixture", updated.note());
+            awaitFxCondition(() -> currentTableBoard(activeApp).lookup("#restaurant-table-" + created.id()) != null,
+                    "The updated table card was not reloaded");
+
+            fx(() -> {
+                Parent currentBoard = currentTableBoard(activeApp);
+                ((TextField) currentBoard.lookup("#searchField")).setText(editedName);
+                statusFilter(currentBoard).getSelectionModel().select("Còn trống");
+                ((Button) currentBoard.lookup("#refreshButton")).fire();
+            });
+            awaitFxCondition(() -> text(currentTableBoard(activeApp), "#resultLabel")
+                    .equals("Hiển thị 1 trên " + (initialTableCount + 1) + " bàn"),
+                    "Search and status filters did not survive refresh");
+            assertEquals(editedName, fx(() -> ((TextField) currentTableBoard(activeApp)
+                    .lookup("#searchField")).getText()));
+            assertEquals("Còn trống", fx(() -> statusFilter(currentTableBoard(activeApp)).getValue()));
+
+            long adminId = sessions.requireSession().accountId();
+            fixtureOrderId = insertTableOrder(created.id(), adminId, "OPEN");
+            fx(() -> {
+                Parent currentBoard = currentTableBoard(activeApp);
+                statusFilter(currentBoard).getSelectionModel().selectFirst();
+                ((Button) currentBoard.lookup("#refreshButton")).fire();
+            });
+            awaitFxCondition(() -> currentTableBoard(activeApp).lookup("#restaurant-table-" + created.id()) != null
+                    && currentTableBoard(activeApp).lookup("#restaurant-table-" + created.id()).getStyleClass()
+                    .contains("table-card-occupied"), "An OPEN fixture order did not mark the real UI card occupied");
+            MenuButton occupiedActions = (MenuButton) currentTableBoard(activeApp)
+                    .lookup("#table-actions-" + created.id());
+            assertTrue(fx(() -> occupiedActions.getItems().stream()
+                    .filter(item -> item.getText() != null && item.getText().startsWith("Ngừng sử dụng"))
+                    .findFirst().orElseThrow().isDisable()), "An OPEN table must not be deactivated from the UI");
+            assertTrue(fx(() -> occupiedActions.getItems().stream()
+                    .filter(item -> item.getText() != null && item.getText().startsWith("Xóa"))
+                    .findFirst().orElseThrow().isDisable()), "An OPEN table must not be deleted from the UI");
+
+            deleteTableOrder(fixtureOrderId);
+            fixtureOrderId = null;
+            fx(() -> ((Button) currentTableBoard(activeApp).lookup("#refreshButton")).fire());
+            awaitFxCondition(() -> currentTableBoard(activeApp).lookup("#restaurant-table-" + created.id()) != null
+                    && currentTableBoard(activeApp).lookup("#restaurant-table-" + created.id()).getStyleClass()
+                    .contains("table-card-available"), "Removing the OPEN fixture did not refresh service status");
+
+            runConfirmedTableAction(activeApp, created.id(), "Ngừng sử dụng", "Xác nhận ngừng sử dụng bàn",
+                    "Quản lý bàn");
+            assertFalse(awaitTableActivity(tableDao, created.id(), false).active());
+            awaitFxCondition(() -> currentTableBoard(activeApp).lookup("#restaurant-table-" + created.id()) != null
+                    && currentTableBoard(activeApp).lookup("#restaurant-table-" + created.id()).getStyleClass()
+                    .contains("table-card-inactive"), "The inactive state was not refreshed in the board");
+
+            runConfirmedTableAction(activeApp, created.id(), "Kích hoạt lại", "Xác nhận kích hoạt lại bàn",
+                    "Quản lý bàn");
+            assertTrue(awaitTableActivity(tableDao, created.id(), true).active());
+            awaitFxCondition(() -> currentTableBoard(activeApp).lookup("#restaurant-table-" + created.id()) != null
+                    && currentTableBoard(activeApp).lookup("#restaurant-table-" + created.id()).getStyleClass()
+                    .contains("table-card-available"), "The active state was not refreshed in the board");
+
+            fixtureOrderId = insertTableOrder(created.id(), adminId, "CANCELLED");
+            runConfirmedTableAction(activeApp, created.id(), "Xóa bàn", "Xác nhận xóa bàn",
+                    "Không thể cập nhật bàn");
+            assertEquals(created.id(), awaitTableById(tableDao, created.id()).id(),
+                    "A historical order must prevent the UI from deleting its table");
+
+            deleteTableOrder(fixtureOrderId);
+            fixtureOrderId = null;
+            fx(() -> ((Button) currentTableBoard(activeApp).lookup("#refreshButton")).fire());
+            awaitFxCondition(() -> currentTableBoard(activeApp).lookup("#table-actions-" + created.id()) != null,
+                    "The board did not refresh after removing the isolated history fixture");
+            runConfirmedTableAction(activeApp, created.id(), "Xóa bàn", "Xác nhận xóa bàn", "Quản lý bàn");
+            assertTrue(awaitTableByIdOptional(tableDao, created.id()).isEmpty());
+            awaitFxCondition(() -> Integer.toString(initialTableCount).equals(
+                    text(currentTableBoard(activeApp), "#totalCountLabel")),
+                    "The total table count did not return to its baseline after delete");
+        } finally {
+            if (app != null) closeApplication(app);
+            if (fixtureOrderId != null && tableId != null) deleteTableOrder(fixtureOrderId);
+            cleanupTableFixture(fixtureName, editedName);
+            sessions.end();
+        }
+    }
+
+    private static ApplicationFixture loadAdminApplication(UserAccountDao accounts, SessionManager sessions,
+                                                             PasswordHasher passwords,
+                                                             AuthenticationService authentication) throws Exception {
+        return fx(() -> {
+            Stage stage = new Stage();
+            AppNavigator navigator = new AppNavigator(stage);
+            CategoryDao categoryDao = new CategoryDao();
+            AccountManagementService accountService = new AccountManagementService(accounts, sessions, passwords);
+            CategoryService categoryService = new CategoryService(categoryDao, accounts, sessions);
+            FoodService foodService = new FoodService(new FoodDao(), categoryDao, new PromotionDao(), accounts, sessions);
+            RestaurantTableService tableService = new RestaurantTableService(new RestaurantTableDao(), accounts, sessions);
+            navigator.setControllerFactory(new AppControllerFactory(authentication, accountService, categoryService,
+                    foodService, tableService, sessions, navigator));
+            navigator.showApplication();
+            Parent shell = stage.getScene().getRoot();
+            layoutAt(shell, stage.getScene().getWidth(), stage.getScene().getHeight());
+            return new ApplicationFixture(stage, shell, navigator);
+        });
+    }
+
+    private static Parent currentTableBoard(ApplicationFixture app) {
+        VBox contentArea = (VBox) app.shell().lookup("#contentArea");
+        if (contentArea.getChildren().isEmpty()) throw new IllegalStateException("The application content is empty.");
+        return (Parent) contentArea.getChildren().getFirst();
+    }
+
+    private static void closeApplication(ApplicationFixture app) throws Exception {
+        fx(() -> {
+            if (app.stage().getScene() != null) app.stage().getScene().setRoot(new StackPane());
+            app.stage().close();
+            return null;
+        });
+    }
+
+    private static Stage awaitDialog(String title) throws Exception {
+        awaitFxCondition(() -> findShowingDialog(title) != null, "Dialog did not open: " + title);
+        return fx(() -> findShowingDialog(title));
+    }
+
+    private static RestaurantTable awaitTableByName(RestaurantTableDao dao, String name) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline) {
+            var match = dao.findAll().stream().filter(table -> name.equals(table.name())).findFirst();
+            if (match.isPresent()) return match.get();
+            Thread.sleep(40);
+        }
+        return fail("MySQL table fixture was not persisted: " + name);
+    }
+
+    private static RestaurantTable awaitTableById(RestaurantTableDao dao, long id) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline) {
+            var match = dao.findById(id);
+            if (match.isPresent()) return match.get();
+            Thread.sleep(40);
+        }
+        return fail("MySQL table fixture was not found: " + id);
+    }
+
+    private static RestaurantTable awaitTableActivity(RestaurantTableDao dao, long id, boolean active)
+            throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline) {
+            Optional<RestaurantTable> match = dao.findById(id);
+            if (match.isPresent() && match.get().active() == active) return match.get();
+            Thread.sleep(40);
+        }
+        return fail("MySQL table did not reach expected active state " + active + ": " + id);
+    }
+
+    private static Optional<RestaurantTable> awaitTableByIdOptional(RestaurantTableDao dao, long id)
+            throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        do {
+            Optional<RestaurantTable> match = dao.findById(id);
+            if (match.isEmpty()) return Optional.empty();
+            Thread.sleep(40);
+        } while (System.nanoTime() < deadline);
+        return dao.findById(id);
+    }
+
+    private static void runConfirmedTableAction(ApplicationFixture app, long id, String itemText,
+                                                String confirmationTitle, String resultTitle) throws Exception {
+        fx(() -> {
+            MenuButton actions = (MenuButton) currentTableBoard(app).lookup("#table-actions-" + id);
+            MenuItem action = actions.getItems().stream()
+                    .filter(item -> item.getText() != null && item.getText().startsWith(itemText))
+                    .findFirst().orElseThrow();
+            scheduleDialogButtonClick(confirmationTitle, "OK");
+            scheduleDialogButtonClick(resultTitle, "OK");
+            action.fire();
+            return null;
+        });
+    }
+
+    private static void scheduleDialogButtonClick(String title, String buttonText) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        Runnable[] poll = new Runnable[1];
+        poll[0] = () -> {
+            Stage target = findShowingDialog(title);
+            if (target != null && target.getScene() != null) {
+                Button button = target.getScene().getRoot().lookupAll(".button").stream()
+                        .filter(Button.class::isInstance)
+                        .map(Button.class::cast)
+                        .filter(candidate -> buttonText.equals(candidate.getText()))
+                        .findFirst().orElse(null);
+                if (button != null) {
+                    button.fire();
+                    return;
+                }
+            }
+            if (System.nanoTime() < deadline) {
+                PauseTransition pause = new PauseTransition(Duration.millis(30));
+                pause.setOnFinished(event -> poll[0].run());
+                pause.play();
+            }
+        };
+        Platform.runLater(poll[0]);
+    }
+
+    private static long insertTableOrder(long tableId, long createdBy, String status) throws SQLException {
+        try (Connection connection = DatabaseConnection.open()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO orders(table_id, created_by, status, opened_at, closed_at) " +
+                            "VALUES(?, ?, ?, CURRENT_TIMESTAMP, CASE WHEN ? = 'OPEN' THEN NULL " +
+                            "ELSE CURRENT_TIMESTAMP END)", Statement.RETURN_GENERATED_KEYS)) {
+                statement.setLong(1, tableId);
+                statement.setLong(2, createdBy);
+                statement.setString(3, status);
+                statement.setString(4, status);
+                statement.executeUpdate();
+                try (ResultSet keys = statement.getGeneratedKeys()) {
+                    if (!keys.next()) throw new SQLException("MySQL did not return the fixture order ID.");
+                    long id = keys.getLong(1);
+                    connection.commit();
+                    return id;
+                }
+            } catch (SQLException | RuntimeException exception) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    exception.addSuppressed(rollbackFailure);
+                }
+                throw exception;
+            }
+        }
+    }
+
+    private static void deleteTableOrder(long orderId) throws SQLException {
+        try (Connection connection = DatabaseConnection.open()) {
+            connection.setAutoCommit(false);
+            try {
+                deleteFixtureById(connection, "DELETE FROM invoices WHERE order_id = ?", orderId);
+                deleteFixtureById(connection, "DELETE FROM order_details WHERE order_id = ?", orderId);
+                deleteFixtureById(connection, "DELETE FROM orders WHERE id = ?", orderId);
+                connection.commit();
+            } catch (SQLException | RuntimeException exception) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    exception.addSuppressed(rollbackFailure);
+                }
+                throw exception;
+            }
+        }
+    }
+
+    private static void cleanupTableFixture(String originalName, String editedName) throws SQLException {
+        try (Connection connection = DatabaseConnection.open()) {
+            connection.setAutoCommit(false);
+            try {
+                List<Long> ids = new ArrayList<>();
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT id FROM restaurant_tables WHERE table_name IN (?, ?)")) {
+                    statement.setString(1, originalName);
+                    statement.setString(2, editedName);
+                    try (ResultSet result = statement.executeQuery()) {
+                        while (result.next()) ids.add(result.getLong(1));
+                    }
+                }
+                for (long id : ids) {
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "DELETE FROM invoices WHERE order_id IN (SELECT id FROM orders WHERE table_id = ?)")) {
+                        statement.setLong(1, id);
+                        statement.executeUpdate();
+                    }
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "DELETE FROM order_details WHERE order_id IN (SELECT id FROM orders WHERE table_id = ?)")) {
+                        statement.setLong(1, id);
+                        statement.executeUpdate();
+                    }
+                    deleteFixtureById(connection, "DELETE FROM orders WHERE table_id = ?", id);
+                    deleteFixtureById(connection, "DELETE FROM restaurant_tables WHERE id = ?", id);
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException exception) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    exception.addSuppressed(rollbackFailure);
+                }
+                throw exception;
+            }
+        }
+    }
+
+    private static void deleteFixtureById(Connection connection, String sql, long id) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, id);
+            statement.executeUpdate();
+        }
+    }
+
+    private static void startJavaFxToolkit() throws Exception {
+        CountDownLatch toolkitReady = new CountDownLatch(1);
+        try {
+            Platform.startup(() -> {
+                Platform.setImplicitExit(false);
+                toolkitReady.countDown();
+            });
+        } catch (IllegalStateException alreadyStarted) {
+            Platform.runLater(() -> {
+                Platform.setImplicitExit(false);
+                toolkitReady.countDown();
+            });
+        }
+        assertTrue(toolkitReady.await(10, TimeUnit.SECONDS), "JavaFX toolkit did not start");
+    }
+
+    private static TableBoardFixture loadTableBoard(RoleCode role, FakeRestaurantTableRepository repository)
+            throws Exception {
+        return fx(() -> {
+            SessionManager sessions = new SessionManager();
+            sessions.start(new UserSession(1, "view_test", "Nhân viên kiểm thử", role));
+            RestaurantTableService service = new RestaurantTableService(repository,
+                    new FakeAccountRepository(role), sessions);
+            Stage stage = new Stage();
+            AppNavigator navigator = new AppNavigator(stage);
+            FXMLLoader loader = new FXMLLoader(FxmlSmokeIntegrationTest.class.getResource("/fxml/restaurant-tables.fxml"));
+            loader.setControllerFactory(type -> {
+                if (type == RestaurantTablesController.class) {
+                    return new RestaurantTablesController(service, sessions, navigator);
+                }
+                throw new IllegalArgumentException("Unexpected controller in table view test: " + type.getName());
+            });
+            Parent root = loader.load();
+            root.getStylesheets().add(FxmlSmokeIntegrationTest.class.getResource("/css/app.css").toExternalForm());
+            stage.setScene(new Scene(root, 1280, 800));
+            stage.show();
+            layoutAt(root, 1280, 800);
+            return new TableBoardFixture(stage, root, repository);
+        });
+    }
+
+    private static TableFormFixture loadTableForm(RestaurantTableService service, SessionManager sessions,
+                                                   String title,
+                                                   Consumer<RestaurantTableFormController> configure)
+            throws Exception {
+        return fx(() -> {
+            Stage stage = new Stage();
+            AppNavigator navigator = new AppNavigator(stage);
+            FXMLLoader loader = new FXMLLoader(FxmlSmokeIntegrationTest.class.getResource(
+                    "/fxml/restaurant-table-form.fxml"));
+            loader.setControllerFactory(type -> {
+                if (type == RestaurantTableFormController.class) {
+                    return new RestaurantTableFormController(service, sessions, navigator);
+                }
+                throw new IllegalArgumentException("Unexpected controller in table form: " + type.getName());
+            });
+            Parent root = loader.load();
+            root.getStylesheets().add(FxmlSmokeIntegrationTest.class.getResource("/css/app.css").toExternalForm());
+            RestaurantTableFormController controller = loader.getController();
+            configure.accept(controller);
+            stage.setTitle(title);
+            stage.setScene(new Scene(root));
+            stage.show();
+            root.applyCss();
+            stage.sizeToScene();
+            layoutAt(root, stage.getScene().getWidth(), stage.getScene().getHeight());
+            return new TableFormFixture(stage, root);
+        });
+    }
+
+    private static void closeTableBoard(TableBoardFixture fixture) throws Exception {
+        fx(() -> {
+            if (fixture.stage().getScene() != null) fixture.stage().getScene().setRoot(new StackPane());
+            fixture.stage().close();
+            return null;
+        });
+    }
+
+    private static void closeTableForm(TableFormFixture fixture) throws Exception {
+        fx(() -> {
+            fixture.stage().close();
+            return null;
+        });
+    }
+
+    private static String text(Parent root, String selector) {
+        return ((Label) root.lookup(selector)).getText();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ComboBox<String> statusFilter(Parent root) {
+        return (ComboBox<String>) root.lookup("#statusFilter");
+    }
+
+    private static void awaitFxCondition(Callable<Boolean> condition, String failureMessage) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+        while (System.nanoTime() < deadline) {
+            if (fx(condition)) return;
+            Thread.sleep(25);
+        }
+        fail(failureMessage);
+    }
+
+    private static <T> T fx(Callable<T> operation) throws Exception {
+        if (Platform.isFxApplicationThread()) return operation.call();
+        CountDownLatch complete = new CountDownLatch(1);
+        AtomicReference<T> value = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                value.set(operation.call());
+            } catch (Throwable exception) {
+                failure.set(exception);
+            } finally {
+                complete.countDown();
+            }
+        });
+        assertTrue(complete.await(10, TimeUnit.SECONDS), "JavaFX task did not finish");
+        if (failure.get() != null) {
+            if (failure.get() instanceof Exception exception) throw exception;
+            if (failure.get() instanceof Error error) throw error;
+            throw new RuntimeException(failure.get());
+        }
+        return value.get();
+    }
+
+    private static void fx(Runnable operation) throws Exception {
+        fx(() -> {
+            operation.run();
+            return null;
+        });
+    }
+
+    private static void verifyStaleTableRefreshIsIgnored(List<RestaurantTable> initialRows) throws Exception {
+        List<RestaurantTable> newerRows = List.of(
+                new RestaurantTable(301, "Bàn Mới 1", 2, null, true, false, null),
+                new RestaurantTable(302, "Bàn Mới 2", 5, null, true, true, null));
+        FakeRestaurantTableRepository repository = FakeRestaurantTableRepository.withBlockedFirstRead(
+                initialRows, newerRows);
+        TableBoardFixture fixture = loadTableBoard(RoleCode.ADMIN, repository);
+        try {
+            assertTrue(repository.firstReadStarted().await(5, TimeUnit.SECONDS),
+                    "The initial background read did not start");
+            fx(() -> ((Button) fixture.root().lookup("#refreshButton")).fire());
+            repository.releaseFirstRead().countDown();
+            awaitFxCondition(() -> "2".equals(text(fixture.root(), "#totalCountLabel")),
+                    "An older refresh result replaced the latest data");
+            assertNotNull(fx(() -> fixture.root().lookup("#restaurant-table-302")));
+            assertNull(fx(() -> fixture.root().lookup("#restaurant-table-101")));
+        } finally {
+            repository.releaseFirstRead().countDown();
+            closeTableBoard(fixture);
+        }
+    }
+
+    private record ApplicationFixture(Stage stage, Parent shell, AppNavigator navigator) { }
+    private record TableBoardFixture(Stage stage, Parent root, FakeRestaurantTableRepository repository) { }
+    private record TableFormFixture(Stage stage, Parent root) { }
+
+    private static final class FakeAccountRepository implements AccountRepository {
+        private final RoleCode role;
+
+        private FakeAccountRepository(RoleCode role) { this.role = role; }
+
+        @Override public Optional<UserAccountDetails> findByUsername(String username) { return account(); }
+        @Override public Optional<UserAccountDetails> findById(long id) { return id == 1 ? account() : Optional.empty(); }
+        private Optional<UserAccountDetails> account() {
+            return Optional.of(new UserAccountDetails(
+                    new UserAccount(1, 1, "view_test", "hash", "Nhân viên kiểm thử", true, null),
+                    new Role(1, role.name(), role == RoleCode.ADMIN ? "Quản trị viên" : "Nhân viên")));
+        }
+        @Override public List<AccountSummary> search(String text, String roleCode, Boolean active) { return List.of(); }
+        @Override public List<Role> findRoles() { return List.of(); }
+        @Override public boolean usernameExists(String username, Long exceptId) { return false; }
+        @Override public void create(String username, String passwordHash, String fullName, long roleId) { throw new UnsupportedOperationException(); }
+        @Override public void updateProfile(long id, String fullName, long roleId, long actorId) { throw new UnsupportedOperationException(); }
+        @Override public boolean replacePassword(long id, String expectedHash, String newHash) { throw new UnsupportedOperationException(); }
+        @Override public void resetPassword(long id, String passwordHash) { throw new UnsupportedOperationException(); }
+        @Override public boolean setActive(long id, boolean active, long actorId) { throw new UnsupportedOperationException(); }
+    }
+
+    private static final class FakeRestaurantTableRepository implements RestaurantTableRepository {
+        private volatile List<RestaurantTable> rows;
+        private final AtomicInteger calls = new AtomicInteger();
+        private final AtomicLong nextTableId = new AtomicLong(1000);
+        private volatile SQLException nextFailure;
+        private volatile CountDownLatch createStarted;
+        private volatile CountDownLatch allowCreate;
+        private final CountDownLatch firstReadStarted;
+        private final CountDownLatch allowFirstRead;
+        private final List<RestaurantTable> firstResponse;
+        private final List<RestaurantTable> secondResponse;
+
+        private FakeRestaurantTableRepository(List<RestaurantTable> rows) {
+            this(rows, null, null, null, null);
+        }
+
+        private FakeRestaurantTableRepository(List<RestaurantTable> rows, CountDownLatch firstReadStarted,
+                                              CountDownLatch allowFirstRead, List<RestaurantTable> firstResponse,
+                                              List<RestaurantTable> secondResponse) {
+            this.rows = List.copyOf(rows);
+            this.firstReadStarted = firstReadStarted;
+            this.allowFirstRead = allowFirstRead;
+            this.firstResponse = firstResponse;
+            this.secondResponse = secondResponse;
+        }
+
+        private static FakeRestaurantTableRepository withBlockedFirstRead(List<RestaurantTable> first,
+                                                                          List<RestaurantTable> second) {
+            return new FakeRestaurantTableRepository(first, new CountDownLatch(1), new CountDownLatch(1),
+                    List.copyOf(first), List.copyOf(second));
+        }
+
+        private CountDownLatch firstReadStarted() { return firstReadStarted; }
+        private CountDownLatch releaseFirstRead() { return allowFirstRead; }
+        private void setRows(List<RestaurantTable> newRows) { rows = List.copyOf(newRows); }
+        private void failNext(SQLException exception) { nextFailure = exception; }
+        private void blockNextCreate() {
+            createStarted = new CountDownLatch(1);
+            allowCreate = new CountDownLatch(1);
+        }
+        private CountDownLatch createStarted() { return createStarted; }
+        private CountDownLatch releaseCreate() { return allowCreate; }
+
+        @Override public List<RestaurantTable> findAll() throws SQLException {
+            int call = calls.incrementAndGet();
+            if (firstReadStarted != null && call == 1) {
+                firstReadStarted.countDown();
+                try {
+                    if (!allowFirstRead.await(8, TimeUnit.SECONDS)) throw new SQLException("Fixture read timed out");
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    throw new SQLException("Fixture read interrupted", exception);
+                }
+                return firstResponse;
+            }
+            if (firstReadStarted != null && call == 2) return secondResponse;
+            SQLException failure = nextFailure;
+            nextFailure = null;
+            if (failure != null) throw failure;
+            return rows;
+        }
+        @Override public Optional<RestaurantTable> findById(long id) {
+            return rows.stream().filter(row -> row.id() == id).findFirst();
+        }
+        @Override public List<RestaurantTable> search(String name, RestaurantTableStatus status) { return rows; }
+        @Override public boolean hasOpenOrder(long tableId) {
+            return findById(tableId).map(RestaurantTable::hasOpenOrder).orElse(false);
+        }
+        @Override public boolean hasOrderHistory(long tableId) { return false; }
+        @Override public boolean nameExists(String name, Long exceptId) {
+            return rows.stream().anyMatch(row -> (exceptId == null || row.id() != exceptId)
+                    && row.name().equalsIgnoreCase(name));
+        }
+        @Override public List<RestaurantTable> findStatusInconsistencies() { return rows.stream().filter(RestaurantTable::hasInactiveOpenOrder).toList(); }
+        @Override public long create(String name, int capacity, String note) throws SQLException {
+            CountDownLatch started = createStarted;
+            CountDownLatch release = allowCreate;
+            if (started != null && release != null) {
+                started.countDown();
+                try {
+                    if (!release.await(5, TimeUnit.SECONDS)) throw new SQLException("Create fixture timed out");
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    throw new SQLException("Create fixture interrupted", exception);
+                } finally {
+                    createStarted = null;
+                    allowCreate = null;
+                }
+            }
+            long id = nextTableId.incrementAndGet();
+            synchronized (this) {
+                List<RestaurantTable> updated = new ArrayList<>(rows);
+                updated.add(new RestaurantTable(id, name, capacity, note, true, false, null));
+                rows = List.copyOf(updated);
+            }
+            return id;
+        }
+        @Override public RestaurantTableUpdateResult updateDetails(long id, String name, int capacity, String note) {
+            synchronized (this) {
+                List<RestaurantTable> updated = new ArrayList<>(rows);
+                for (int index = 0; index < updated.size(); index++) {
+                    RestaurantTable row = updated.get(index);
+                    if (row.id() == id) {
+                        if (row.hasInactiveOpenOrder()) return RestaurantTableUpdateResult.INACTIVE_WITH_OPEN_ORDER;
+                        updated.set(index, new RestaurantTable(id, name, capacity, note, row.active(),
+                                row.occupied(), row.createdAt()));
+                        rows = List.copyOf(updated);
+                        return RestaurantTableUpdateResult.UPDATED;
+                    }
+                }
+                return RestaurantTableUpdateResult.NOT_FOUND;
+            }
+        }
+        @Override public RestaurantTableStateChangeResult deactivate(long id) {
+            return setActive(id, false);
+        }
+        @Override public RestaurantTableStateChangeResult activate(long id) {
+            return setActive(id, true);
+        }
+        private RestaurantTableStateChangeResult setActive(long id, boolean active) {
+            synchronized (this) {
+                List<RestaurantTable> updated = new ArrayList<>(rows);
+                for (int index = 0; index < updated.size(); index++) {
+                    RestaurantTable row = updated.get(index);
+                    if (row.id() != id) continue;
+                    if (!row.active() && row.hasOpenOrder()) {
+                        return RestaurantTableStateChangeResult.INACTIVE_WITH_OPEN_ORDER;
+                    }
+                    if (!active && row.hasOpenOrder()) return RestaurantTableStateChangeResult.HAS_OPEN_ORDER;
+                    if (row.active() == active) return RestaurantTableStateChangeResult.ALREADY_IN_STATE;
+                    updated.set(index, new RestaurantTable(id, row.name(), row.capacity(), row.note(), active,
+                            row.occupied(), row.createdAt()));
+                    rows = List.copyOf(updated);
+                    return RestaurantTableStateChangeResult.CHANGED;
+                }
+                return RestaurantTableStateChangeResult.NOT_FOUND;
+            }
+        }
+        @Override public RestaurantTableDeleteResult deleteIfUnused(long id) {
+            synchronized (this) {
+                RestaurantTable row = rows.stream().filter(item -> item.id() == id).findFirst().orElse(null);
+                if (row == null) return RestaurantTableDeleteResult.NOT_FOUND;
+                if (row.hasOpenOrder()) return row.active() ? RestaurantTableDeleteResult.HAS_OPEN_ORDER
+                        : RestaurantTableDeleteResult.INACTIVE_WITH_OPEN_ORDER;
+                List<RestaurantTable> updated = rows.stream().filter(item -> item.id() != id).toList();
+                rows = List.copyOf(updated);
+                return RestaurantTableDeleteResult.DELETED;
+            }
+        }
     }
 
     private static void continueAfterCategoryLoad(Stage stage, AppNavigator navigator, Parent shell,
@@ -239,16 +1208,96 @@ class FxmlSmokeIntegrationTest {
                         "Category table at " + size[0]);
                 saveSnapshot(shell, "categories-" + size[0] + "x" + size[1] + ".png");
             }
+            reviewRestaurantTablesRoute(stage, navigator, shell, contentArea, fixture, sessions, authentication,
+                    failure, reviewComplete);
+        } catch (Throwable exception) {
+            failure.compareAndSet(null, exception);
+            completeReview(reviewComplete);
+        }
+    }
 
-            ToggleButton foodsNavigation = (ToggleButton) shell.lookup("#foodsNavButton");
-            foodsNavigation.fire();
-            Parent foods = (Parent) contentArea.getChildren().get(0);
-            Label foodCount = (Label) foods.lookup("#resultLabel");
-            TableView<?> foodTable = (TableView<?>) foods.lookup("#foodTable");
-            pollForFoodResult(foodCount, () -> (fixture.expectedFoodCount() + " món ăn").equals(foodCount.getText())
-                            && foodTable.getItems().size() == fixture.expectedFoodCount(),
-                    failure, reviewComplete, () -> reviewFoodScreen(stage, navigator, shell, contentArea, foods,
-                            fixture, sessions, authentication, failure, reviewComplete));
+    private static void reviewRestaurantTablesRoute(Stage stage, AppNavigator navigator, Parent shell,
+                                                     VBox contentArea, UiFixture fixture, SessionManager sessions,
+                                                     AuthenticationService authentication,
+                                                     AtomicReference<Throwable> failure,
+                                                     CountDownLatch reviewComplete) {
+        try {
+            ToggleButton tablesNavigation = (ToggleButton) shell.lookup("#tablesNavButton");
+            assertTrue(tablesNavigation.isVisible(), "ADMIN must see table management navigation");
+            tablesNavigation.fire();
+            assertTrue(tablesNavigation.isSelected(), "The table navigation item should be active on this route");
+            assertEquals("Bàn phục vụ", ((Label) shell.lookup("#sectionTitle")).getText());
+            layoutAt(shell, stage.getScene().getWidth(), stage.getScene().getHeight());
+            Parent tables = (Parent) contentArea.getChildren().getFirst();
+            assertNotNull(tables.lookup("#tableTiles"), "Unexpected table route root: "
+                    + tables.getClass().getSimpleName() + ", style classes=" + tables.getStyleClass()
+                    + ", child count=" + tables.getChildrenUnmodifiable().size());
+            assertNotNull(tables.lookup("#statusFilter"), "The table status filter should be in the loaded FXML");
+            assertTrue(((Button) tables.lookup("#addButton")).isVisible(), "ADMIN should see the add action");
+            Label count = (Label) tables.lookup("#resultLabel");
+            pollForFoodResult(count, () -> count.getText().startsWith("Hiển thị "), failure, reviewComplete, () -> {
+                try {
+                    for (int[] size : new int[][]{{1000, 600}, {1280, 800}}) {
+                        stage.setWidth(size[0]);
+                        stage.setHeight(size[1]);
+                        layoutAt(shell, size[0], size[1]);
+                        assertWithinScene(tables.lookup("#searchField"), size[0], size[1],
+                                "Table search at " + size[0]);
+                        assertWithinScene(tables.lookup("#table-overview"), size[0], size[1],
+                                "Table overview at " + size[0]);
+                        assertWithinScene(tables.lookup("#resultsHost"), size[0], size[1],
+                                "Table grid at " + size[0]);
+                        saveSnapshot(shell, size[0] == 1280 ? "restaurant-tables.png"
+                                : "restaurant-tables-1000x600.png");
+                    }
+
+                    navigator.openModal("/fxml/restaurant-table-form.fxml", "Thêm bàn", 500,
+                            RestaurantTableFormController.class,
+                            controller -> controller.configureCreate(() -> { }));
+                    Stage createDialog = findShowingDialog("Thêm bàn");
+                    assertNotNull(createDialog, "ADMIN should be able to open the add-table form");
+                    assertTrue(((TextField) createDialog.getScene().getRoot().lookup("#nameField")).getText().isEmpty());
+                    assertWithinScene(createDialog.getScene().getRoot().lookup("#saveButton"),
+                            createDialog.getScene().getWidth(), createDialog.getScene().getHeight(),
+                            "Table create form");
+                    saveSnapshot(createDialog.getScene().getRoot(), "restaurant-table-form-create.png");
+                    createDialog.close();
+
+                    TilePane cards = (TilePane) tables.lookup("#tableTiles");
+                    Parent firstCard = (Parent) cards.getChildren().getFirst();
+                    MenuButton actions = (MenuButton) firstCard.lookup(".table-actions-menu");
+                    assertNotNull(actions, "ADMIN table cards should expose the action menu");
+                    MenuItem editAction = actions.getItems().stream()
+                            .filter(item -> "Chỉnh sửa thông tin".equals(item.getText())).findFirst().orElseThrow();
+                    editAction.fire();
+                    Stage editDialog = findShowingDialog("Chỉnh sửa bàn");
+                    assertNotNull(editDialog, "ADMIN should be able to open the edit-table form");
+                    assertFalse(((TextField) editDialog.getScene().getRoot().lookup("#nameField")).getText().isBlank(),
+                            "The edit form should contain the selected table's current name");
+                    saveSnapshot(editDialog.getScene().getRoot(), "restaurant-table-form-edit.png");
+                    editDialog.close();
+
+                    TextField search = (TextField) tables.lookup("#searchField");
+                    search.setText("UI_SMOKE_NO_TABLE_" + System.nanoTime());
+                    assertTrue(((VBox) tables.lookup("#emptyStateBox")).isVisible(),
+                            "Search with no matches should show its empty state");
+                    search.clear();
+
+                    ((ToggleButton) shell.lookup("#homeNavButton")).fire();
+                    ((ToggleButton) shell.lookup("#foodsNavButton")).fire();
+                    Parent foods = (Parent) contentArea.getChildren().getFirst();
+                    Label foodCount = (Label) foods.lookup("#resultLabel");
+                    TableView<?> foodTable = (TableView<?>) foods.lookup("#foodTable");
+                    pollForFoodResult(foodCount,
+                            () -> (fixture.expectedFoodCount() + " món ăn").equals(foodCount.getText())
+                                    && foodTable.getItems().size() == fixture.expectedFoodCount(),
+                            failure, reviewComplete, () -> reviewFoodScreen(stage, navigator, shell, contentArea,
+                                    foods, fixture, sessions, authentication, failure, reviewComplete));
+                } catch (Throwable exception) {
+                    failure.compareAndSet(null, exception);
+                    completeReview(reviewComplete);
+                }
+            });
         } catch (Throwable exception) {
             failure.compareAndSet(null, exception);
             completeReview(reviewComplete);
@@ -631,12 +1680,60 @@ class FxmlSmokeIntegrationTest {
             assertFalse(staffFoodsNavigation.isVisible(), "STAFF must not see food management navigation");
             Parent attemptedFoodRoute = navigator.load("/fxml/foods.fxml");
             assertNotNull(attemptedFoodRoute, "The protected food route should load through the guarded factory");
-            staffShell = stage.getScene().getRoot();
-            assertNull(staffShell.lookup("#foodTable"), "STAFF route attempts must return to the authorized application screen");
-            saveSnapshot(staffShell, "overview-staff.png");
-            ((MenuButton) staffShell.lookup("#accountMenu")).getItems().stream()
+            Parent authorizedStaffShell = stage.getScene().getRoot();
+            assertNull(authorizedStaffShell.lookup("#foodTable"),
+                    "STAFF route attempts must return to the authorized application screen");
+            saveSnapshot(authorizedStaffShell, "overview-staff.png");
+
+            ToggleButton tablesNavigation = (ToggleButton) authorizedStaffShell.lookup("#tablesNavButton");
+            assertTrue(tablesNavigation.isVisible(), "STAFF must be able to open the table board");
+            tablesNavigation.fire();
+            VBox contentArea = (VBox) authorizedStaffShell.lookup("#contentArea");
+            Parent tables = (Parent) contentArea.getChildren().getFirst();
+            layoutAt(authorizedStaffShell, stage.getScene().getWidth(), stage.getScene().getHeight());
+            Label result = (Label) tables.lookup("#resultLabel");
+            pollForFoodResult(result, () -> result.getText().startsWith("Hiển thị "), failure,
+                    reviewComplete, () -> finishStaffTableReview(stage, navigator, sessions, authorizedStaffShell,
+                            contentArea, tables, failure, reviewComplete));
+        } catch (Throwable exception) {
+            failure.compareAndSet(null, exception);
+            completeReview(reviewComplete);
+        }
+    }
+
+    private static void finishStaffTableReview(Stage stage, AppNavigator navigator, SessionManager sessions,
+                                                Parent shell, VBox contentArea, Parent tables,
+                                                AtomicReference<Throwable> failure,
+                                                CountDownLatch reviewComplete) {
+        try {
+            assertTrue(((ToggleButton) shell.lookup("#tablesNavButton")).isSelected());
+            assertEquals("Bàn phục vụ", ((Label) shell.lookup("#sectionTitle")).getText());
+            assertFalse(((Button) tables.lookup("#addButton")).isVisible());
+            assertFalse(((Button) tables.lookup("#addButton")).isManaged());
+            TilePane cards = (TilePane) tables.lookup("#tableTiles");
+            assertFalse(cards.getChildren().isEmpty(), "STAFF review expects the existing demo table list");
+            Parent firstCard = (Parent) cards.getChildren().getFirst();
+            assertNull(firstCard.lookup(".table-actions-menu"), "STAFF must not see card CRUD actions");
+            javafx.fxml.LoadException deniedForm = assertThrows(javafx.fxml.LoadException.class,
+                    () -> navigator.openModal("/fxml/restaurant-table-form.fxml",
+                    "Thêm bàn", 500, RestaurantTableFormController.class,
+                    controller -> controller.configureCreate(() -> { })));
+            assertTrue(hasSecurityCause(deniedForm), "STAFF form access must be rejected by the controller factory");
+
+            stage.setWidth(1000);
+            stage.setHeight(600);
+            layoutAt(shell, 1000, 600);
+            assertWithinScene(tables.lookup("#table-overview"), 1000, 600, "STAFF table overview");
+            assertWithinScene(tables.lookup("#resultsHost"), 1000, 600, "STAFF table cards");
+            saveSnapshot(shell, "restaurant-tables-staff.png");
+
+            ((MenuButton) shell.lookup("#accountMenu")).getItems().stream()
                     .filter(item -> "Đăng xuất".equals(item.getText())).findFirst().orElseThrow().fire();
             assertFalse(sessions.isAuthenticated(), "Logout should clear the user session");
+            javafx.fxml.LoadException deniedBoard = assertThrows(javafx.fxml.LoadException.class,
+                    () -> navigator.load("/fxml/restaurant-tables.fxml"),
+                    "An unauthenticated caller must not load the table view");
+            assertTrue(hasSecurityCause(deniedBoard), "Anonymous table access must be rejected by the controller factory");
             saveSnapshot(stage.getScene().getRoot(), "logout-login.png");
         } catch (Throwable exception) {
             failure.compareAndSet(null, exception);
@@ -650,6 +1747,13 @@ class FxmlSmokeIntegrationTest {
             if (window instanceof Stage openStage && openStage.isShowing()) openStage.close();
         }
         reviewComplete.countDown();
+    }
+
+    private static boolean hasSecurityCause(Throwable failure) {
+        for (Throwable current = failure; current != null; current = current.getCause()) {
+            if (current instanceof SecurityException) return true;
+        }
+        return false;
     }
 
     private static void layoutAt(Node root, double width, double height) {

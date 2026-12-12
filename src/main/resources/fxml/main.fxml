@@ -16,6 +16,7 @@
             <ToggleButton fx:id="homeNavButton" toggleGroup="$navGroup" text="Tổng quan" onAction="#showHome" selected="true" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="categoriesNavButton" toggleGroup="$navGroup" text="Danh mục" onAction="#showCategories" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="foodsNavButton" toggleGroup="$navGroup" text="Món ăn" onAction="#showFoods" maxWidth="Infinity" styleClass="nav-button"/>
+            <ToggleButton fx:id="tablesNavButton" toggleGroup="$navGroup" text="Bàn phục vụ" onAction="#showRestaurantTables" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="accountsNavButton" toggleGroup="$navGroup" text="Tài khoản" onAction="#showAccounts" maxWidth="Infinity" styleClass="nav-button"/>
             <Region VBox.vgrow="ALWAYS"/>
         </VBox>

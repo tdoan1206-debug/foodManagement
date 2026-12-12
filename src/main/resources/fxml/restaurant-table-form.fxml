@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.RestaurantTableFormController"
+      fx:id="dialogRoot" spacing="12" styleClass="dialog-content restaurant-table-dialog">
+    <Label fx:id="titleLabel" text="Thêm bàn" styleClass="dialog-title"/>
+    <Label fx:id="contextLabel" text="Nhập thông tin bàn mới. Bàn sẽ được tạo ở trạng thái hoạt động."
+           wrapText="true" styleClass="content-description"/>
+    <VBox spacing="5">
+        <Label text="Tên bàn" labelFor="$nameField" styleClass="field-label"/>
+        <TextField fx:id="nameField" promptText="Ví dụ: Bàn cửa sổ" accessibleText="Tên bàn, bắt buộc"
+                   styleClass="text-input"/>
+        <Label fx:id="nameErrorLabel" minHeight="0" wrapText="true" styleClass="field-error"
+               visible="false" managed="false"/>
+    </VBox>
+    <VBox spacing="5">
+        <Label text="Sức chứa (người)" labelFor="$capacityField" styleClass="field-label"/>
+        <TextField fx:id="capacityField" promptText="Nhập từ 1 đến 100" accessibleText="Sức chứa, bắt buộc"
+                   styleClass="text-input"/>
+        <Label fx:id="capacityErrorLabel" minHeight="0" wrapText="true" styleClass="field-error"
+               visible="false" managed="false"/>
+    </VBox>
+    <VBox spacing="5">
+        <Label text="Ghi chú" labelFor="$noteField" styleClass="field-label"/>
+        <TextArea fx:id="noteField" promptText="Thông tin thêm (không bắt buộc)"
+                  accessibleText="Ghi chú bàn, không bắt buộc" wrapText="true" prefRowCount="3"
+                  styleClass="category-description-input"/>
+        <Label fx:id="noteErrorLabel" minHeight="0" wrapText="true" styleClass="field-error"
+               visible="false" managed="false"/>
+    </VBox>
+    <Label fx:id="messageLabel" minHeight="20" maxHeight="48" wrapText="true" styleClass="form-message"/>
+    <HBox styleClass="dialog-actions">
+        <Button fx:id="cancelButton" text="Hủy" onAction="#cancel" cancelButton="true" styleClass="secondary-button"/>
+        <Button fx:id="saveButton" text="Lưu bàn" onAction="#save" defaultButton="true" styleClass="primary-button"/>
+    </HBox>
+</VBox>

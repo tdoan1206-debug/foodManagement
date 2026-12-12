@@ -8,7 +8,7 @@ Kế hoạch phân kỳ để mỗi giai đoạn có đầu ra rõ ràng. Chỉ 
 | 2 | MySQL, schema, JDBC và Model | CSDL có ràng buộc, kiểm thử kết nối |
 | 3 | Đăng nhập, phân quyền và quản lý tài khoản | Luồng xác thực và quản trị tài khoản |
 | 4 | Quản lý danh mục và món ăn | CRUD có kiểm tra dữ liệu, trạng thái, ảnh/khuyến mại |
-| 5 | Quản lý bàn và trạng thái phục vụ | CRUD bàn và ràng buộc đơn đang mở |
+| 5 | Quản lý bàn và trạng thái phục vụ | CRUD bàn và ràng buộc đơn đang mở — đã nghiệm thu PASS WITH WARNINGS |
 | 6 | Quản lý khuyến mại trước; bán hàng, gọi món và chi tiết đơn | CRUD khuyến mại, tạo/mở đơn, thêm món, sửa số lượng/ghi chú và áp dụng khuyến mại |
 | 7 | Thanh toán mô phỏng và hóa đơn PDF | Transaction thanh toán, chống trùng, PDF/in |
 | 8 | Dashboard, lịch sử hóa đơn và thống kê | Truy vấn doanh thu và biểu đồ |
@@ -38,6 +38,10 @@ Chia theo nhóm nghiệp vụ, kiểm thử sau mỗi nhóm và dừng chờ ng�
 3. **Prompt 3 — Backend bàn và đơn đang mở.** Tạo/mở đơn, ràng buộc một đơn mở mỗi bàn và transaction cần thiết.
 4. **Prompt 4 — Gọi món và chi tiết đơn.** Thêm món, cập nhật số lượng/ghi chú, snapshot giá và kiểm tra trạng thái món.
 5. **Prompt 5 — Tích hợp khuyến mại và bán hàng.** Áp dụng quy tắc khuyến mại, tính tiền bằng `BigDecimal`, kiểm tra quyền/đơn và chạy hồi quy.
+
+### Hợp đồng tạo đơn với nền tảng bàn Ngày 5
+
+Prompt 3 Ngày 6 phải khóa dòng bàn bằng `SELECT ... FOR UPDATE`, kiểm tra bàn đang hoạt động và chưa có đơn OPEN, rồi tạo đơn OPEN trong cùng transaction. Giữ khóa đến khi commit/rollback; dùng UNIQUE trên `active_table_id` để bảo đảm mỗi bàn tối đa một đơn OPEN. Không tách bước kiểm tra bàn và tạo đơn thành các transaction độc lập, không thêm cột trạng thái phục vụ. Tái sử dụng `RestaurantTableService` và repository Ngày 5 khi phù hợp.
 
 Mỗi prompt phải kiểm thử phần vừa triển khai, báo cáo kết quả và dừng để người dùng review trước khi chuyển sang prompt tiếp theo.
 

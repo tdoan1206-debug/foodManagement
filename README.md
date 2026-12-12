@@ -4,7 +4,7 @@
 
 ## Trạng thái
 
-Ngày 4 đã hoàn thành **PASS**: quản lý danh mục và món ăn thao tác trực tiếp trên MySQL. Ngày 3 cung cấp đăng nhập BCrypt, session, phân quyền ADMIN/STAFF và quản lý tài khoản. Xem [PROGRESS.md](PROGRESS.md) để biết kết quả kiểm thử, dữ liệu và phạm vi review; các cảnh báo kỹ thuật cùng hạng mục tinh chỉnh UI/UX được hoãn ghi trong [docs/ui-backlog.md](docs/ui-backlog.md).
+Ngày 5 đã hoàn thành **PASS WITH WARNINGS** sau nghiệm thu thủ công: quản lý bàn, trạng thái phục vụ và phân quyền ADMIN/STAFF. Ngày 4 quản lý danh mục/món ăn đã hoàn thành **PASS**; Ngày 3 cung cấp đăng nhập BCrypt, session, phân quyền và quản lý tài khoản. Xem [PROGRESS.md](PROGRESS.md) để biết kết quả kiểm thử, dữ liệu và phạm vi review; cảnh báo kỹ thuật cùng hạng mục UI/UX được hoãn ghi trong [docs/ui-backlog.md](docs/ui-backlog.md).
 
 Trợ lý AI gợi ý món ăn đã được bổ sung vào phạm vi đồ án và dự kiến triển khai trong Ngày 9. **AI chưa được triển khai và hiện chưa có chatbot hoạt động.** Nhà cung cấp/model API sẽ được chọn khi bước vào ngày đó.
 
@@ -19,6 +19,15 @@ Trợ lý AI gợi ý món ăn đã được bổ sung vào phạm vi đồ án 
 - Hạng mục polish toàn diện, kiểm thử chuột/bàn phím xuyên màn hình và kiểm tra DPI 125% vẫn theo backlog cuối dự án. Ngày tiếp theo theo [PLAN.md](PLAN.md) là quản lý bàn và trạng thái phục vụ.
 
 CRUD quản lý khuyến mại được chốt triển khai ở đầu Ngày 6; chức năng này hiện **CHƯA TRIỂN KHAI**.
+
+## Ngày 5 — Bàn phục vụ
+
+- Mở **Bàn phục vụ** từ sidebar. ADMIN có thể thêm, sửa tên/sức chứa/ghi chú, ngừng sử dụng, kích hoạt lại và xóa bàn chưa có lịch sử đơn hàng. Xóa hoặc ngừng một bàn đang có đơn OPEN bị từ chối; bàn có lịch sử được giữ lại.
+- STAFF có thể xem trạng thái, tìm kiếm, lọc và làm mới; giao diện không hiển thị thao tác CRUD và `RestaurantTableService` từ chối các thao tác ghi. Người chưa đăng nhập không thể mở màn hình bàn.
+- `AVAILABLE` (**Còn trống**) nghĩa là bàn hoạt động và không có đơn OPEN; `OCCUPIED` (**Đang phục vụ**) nghĩa là bàn hoạt động và có đơn OPEN; `INACTIVE` (**Ngừng hoạt động**) nghĩa là bàn đã ngừng sử dụng. Trạng thái được suy ra từ `restaurant_tables.is_active` và `orders.status`; không có cột trạng thái phục vụ bổ sung trong database. PAID/CANCELLED không làm bàn thành OCCUPIED.
+- Thông tin mô tả không làm thay đổi liên kết đơn/hóa đơn. Bàn có lịch sử không xóa cứng để bảo toàn tham chiếu.
+- Người dùng đã xác nhận nghiệm thu thủ công thành công. Tổng test từ đầu Ngày 5 tăng từ **39 lên 59**; integration test cuối đạt **59/59**, không lỗi hoặc skip. Snapshot chín bảng khớp baseline và không còn fixture.
+- Trạng thái responsive grid, mật độ thẻ, khoảng đệm form, kích thước menu thao tác, kiểm thử bàn phím vật lý và DPI 125% được chuyển vào [UI/UX backlog](docs/ui-backlog.md) để xử lý tập trung trong Ngày 10.
 
 ## Yêu cầu môi trường
 
@@ -71,7 +80,16 @@ Test JDBC/MySQL và JavaFX integration mặc định bị skip. Sau khi cấu h�
 mvn -o '-Dfoodmanagement.integrationTest=true' test
 ```
 
-Unit test kiểm tra cấu hình, BCrypt, session, xác thực và quy tắc service. Integration test dùng MySQL và JavaFX; chúng kiểm tra tài khoản với fixture `testday3_`, danh mục/món/khuyến mại với tiền tố `testday4`, và fixture giao diện `testday4ui_`. Test dọn chính xác fixture đã tạo kể cả khi có lỗi, không dùng dữ liệu demo làm mục tiêu xóa/cập nhật. MySQL chạy cục bộ có thể cần cho phép truy cập ngoài sandbox.
+Unit test kiểm tra cấu hình, BCrypt, session, xác thực và quy tắc service. Integration test dùng MySQL và JavaFX; chúng kiểm tra tài khoản với fixture `testday3_`, danh mục/món/khuyến mại với tiền tố `testday4`, bàn với tiền tố ngẫu nhiên `testday5_`/`testday5ui_`, và fixture giao diện `testday4ui_`. Test dọn chính xác fixture đã tạo kể cả khi có lỗi, không dùng dữ liệu demo làm mục tiêu xóa/cập nhật. MySQL chạy cục bộ có thể cần cho phép truy cập ngoài sandbox.
+
+Nếu ứng dụng được một công cụ chạy trong sandbox không kết nối được MySQL trong khi dịch vụ MySQL80 đang chạy và cấu hình cục bộ hợp lệ, có thể mở PowerShell trực tiếp và chạy:
+
+```powershell
+Set-Location D:\FoodManagement
+mvn -o javafx:run
+```
+
+Sandbox là một nguyên nhân khả dĩ của lỗi kết nối, chưa được xác minh tuyệt đối; không cần đổi mã nguồn hoặc cấu hình hệ thống nếu chạy trực tiếp thành công.
 
 ## Đăng nhập và tài khoản
 

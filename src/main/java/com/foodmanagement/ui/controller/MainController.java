@@ -36,6 +36,7 @@ public final class MainController {
     @FXML private ToggleButton homeNavButton;
     @FXML private ToggleButton categoriesNavButton;
     @FXML private ToggleButton foodsNavButton;
+    @FXML private ToggleButton tablesNavButton;
     @FXML private ToggleButton accountsNavButton;
     @FXML private MenuButton accountMenu;
     @FXML private MenuItem changePasswordItem;
@@ -62,6 +63,7 @@ public final class MainController {
         homeNavButton.setGraphic(IconFactory.create(IconFactory.Name.OVERVIEW));
         categoriesNavButton.setGraphic(IconFactory.create(IconFactory.Name.CATEGORY));
         foodsNavButton.setGraphic(IconFactory.create(IconFactory.Name.FOOD));
+        tablesNavButton.setGraphic(IconFactory.create(IconFactory.Name.TABLES));
         accountsNavButton.setGraphic(IconFactory.create(IconFactory.Name.ACCOUNTS));
         changePasswordItem.setGraphic(IconFactory.create(IconFactory.Name.KEY));
         logoutItem.setGraphic(IconFactory.create(IconFactory.Name.LOGOUT));
@@ -72,6 +74,8 @@ public final class MainController {
         foodsNavButton.setManaged(isAdmin);
         accountsNavButton.setVisible(isAdmin);
         accountsNavButton.setManaged(isAdmin);
+        tablesNavButton.setVisible(true);
+        tablesNavButton.setManaged(true);
         showHome();
     }
 
@@ -81,6 +85,7 @@ public final class MainController {
         homeNavButton.setSelected(true);
         categoriesNavButton.setSelected(false);
         foodsNavButton.setSelected(false);
+        tablesNavButton.setSelected(false);
         accountsNavButton.setSelected(false);
         sectionTitle.setText("Tổng quan");
 
@@ -107,7 +112,12 @@ public final class MainController {
         passwordAction.getStyleClass().add("secondary-button");
         passwordAction.setGraphic(IconFactory.create(IconFactory.Name.KEY));
         passwordAction.setOnAction(event -> changePassword());
-        actions.getChildren().add(passwordAction);
+        Button tablesAction = new Button("Xem trạng thái bàn");
+        tablesAction.setId("tablesActionButton");
+        tablesAction.getStyleClass().add("secondary-button");
+        tablesAction.setGraphic(IconFactory.create(IconFactory.Name.TABLES));
+        tablesAction.setOnAction(event -> showRestaurantTables());
+        actions.getChildren().addAll(tablesAction, passwordAction);
         if (session.role() == RoleCode.ADMIN) {
             Button accountAction = new Button("Quản lý tài khoản");
             accountAction.getStyleClass().add("primary-button");
@@ -142,6 +152,7 @@ public final class MainController {
             categoriesNavButton.setSelected(true);
             accountsNavButton.setSelected(false);
             foodsNavButton.setSelected(false);
+            tablesNavButton.setSelected(false);
         } catch (IOException exception) {
             showError(exception);
         }
@@ -169,6 +180,7 @@ public final class MainController {
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(false);
             foodsNavButton.setSelected(true);
+            tablesNavButton.setSelected(false);
             accountsNavButton.setSelected(false);
         } catch (IOException exception) {
             showError(exception);
@@ -188,7 +200,33 @@ public final class MainController {
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(false);
             foodsNavButton.setSelected(false);
+            tablesNavButton.setSelected(false);
             accountsNavButton.setSelected(true);
+        } catch (IOException exception) {
+            showError(exception);
+        }
+    }
+
+    @FXML
+    private void showRestaurantTables() {
+        if (sessions.current().isEmpty()) {
+            try {
+                navigator.showLogin();
+            } catch (IOException exception) {
+                showError(exception);
+            }
+            return;
+        }
+        try {
+            Parent view = navigator.load("/fxml/restaurant-tables.fxml");
+            contentArea.getChildren().setAll(view);
+            sectionTitle.setText("Bàn phục vụ");
+            homeNavButton.setSelected(false);
+            categoriesNavButton.setSelected(false);
+            foodsNavButton.setSelected(false);
+            tablesNavButton.setSelected(true);
+            accountsNavButton.setSelected(false);
+            view.lookup("#searchField").requestFocus();
         } catch (IOException exception) {
             showError(exception);
         }

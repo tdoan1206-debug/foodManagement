@@ -6,12 +6,14 @@ import com.foodmanagement.dao.UserAccountDao;
 import com.foodmanagement.dao.CategoryDao;
 import com.foodmanagement.dao.FoodDao;
 import com.foodmanagement.dao.PromotionDao;
+import com.foodmanagement.dao.RestaurantTableDao;
 import com.foodmanagement.security.PasswordHasher;
 import com.foodmanagement.security.SessionManager;
 import com.foodmanagement.service.AccountManagementService;
 import com.foodmanagement.service.AuthenticationService;
 import com.foodmanagement.service.CategoryService;
 import com.foodmanagement.service.FoodService;
+import com.foodmanagement.service.RestaurantTableService;
 import com.foodmanagement.ui.AppControllerFactory;
 import com.foodmanagement.ui.AppNavigator;
 
@@ -30,8 +32,10 @@ public final class Main extends Application {
         CategoryService categoryManagement = new CategoryService(new CategoryDao(), accountDao, sessions);
         FoodService foodManagement = new FoodService(new FoodDao(), new CategoryDao(), new PromotionDao(),
                 accountDao, sessions);
+        RestaurantTableService restaurantTables = new RestaurantTableService(new RestaurantTableDao(), accountDao,
+                sessions);
         navigator.setControllerFactory(new AppControllerFactory(authentication, accountManagement,
-                categoryManagement, foodManagement, sessions, navigator));
+                categoryManagement, foodManagement, restaurantTables, sessions, navigator));
         navigator.showLogin();
     }
 

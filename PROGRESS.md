@@ -24,14 +24,21 @@
 - Đã stage danh sách file ngày 1 sau khi được cấp quyền ghi Git index ngoài sandbox; danh sách gồm 12 file, không chứa báo cáo gốc, cache build hoặc cấu hình bí mật.
 - `git diff --cached --check` chỉ báo dòng trống cuối trong `REQUIREMENTS.md` do người dùng cung cấp; giữ nguyên tài liệu đầu vào.
 
-### Chưa hoàn thành
+### Trạng thái tại thời điểm kết thúc Ngày 1
 
-- Xác nhận MySQL đang chạy và kết nối thực tế.
-- Tạo commit ngày 1 và push; đây là các thao tác đang hoàn tất sau build thành công.
+- MySQL chưa được xác nhận chạy/kết nối ở thời điểm này do giới hạn quyền của phiên đó; kết nối JDBC thực tế đã được xác minh trong kiểm thử Ngày 2.
+- Đã tạo commit `c099a67` (`Day 01 - Project initialization`) trên `main` và push thành công lên `origin/main`.
+
+### Kết quả Git
+
+- Remote `origin`: `https://github.com/tdoan1206-debug/foodManagement.git`.
+- `origin/main` đã được xác minh trỏ tới `c099a674cbe643089339e1f5d7798260ff1b14b0`.
+- Working tree sạch sau push.
 
 ### Chưa triển khai (ngoài phạm vi ngày 1)
 
 - Schema/seed SQL, DAO/service nghiệp vụ, đăng nhập, bán hàng, thanh toán, PDF, thống kê và các chức năng khác.
+
 ## Ngày 2 — MySQL, schema, JDBC và model nền
 
 **Trạng thái nghiệm thu: PASS WITH WARNINGS — Ngày 2 hoàn thành.**
@@ -150,6 +157,41 @@
 - Hoãn kiểm thử chuột/bàn phím toàn diện và Windows DPI 125%; tiếp tục theo kế hoạch polish cuối dự án. Người dùng đã xác nhận thao tác thủ công trong phạm vi danh mục, món ăn và quyền STAFF.
 - README được bổ sung hướng dẫn chạy `mvn -o javafx:run`, trạng thái, nghiệp vụ và kiểm thử. `REQUIREMENTS.md` được giữ nguyên; thay đổi tiến độ Ngày 1 có trước vẫn được bảo toàn.
 - Theo `PLAN.md`, ngày tiếp theo là quản lý bàn và trạng thái phục vụ. Chưa bắt đầu Ngày 5.
+
+## Ngày 5 — Quản lý bàn và trạng thái phục vụ
+
+**Trạng thái nghiệm thu: PASS WITH WARNINGS — Ngày 5 hoàn thành ngày 12/12/2026.**
+
+### Mục tiêu và kết quả
+
+- Hoàn thiện repository/DAO, RestaurantTableService, trạng thái bàn suy ra, màn hình Bàn phục vụ, form dùng chung thêm/sửa, thao tác đổi trạng thái/xóa, điều hướng và phân quyền.
+- AVAILABLE: bàn hoạt động, không có đơn OPEN. OCCUPIED: bàn hoạt động, có đơn OPEN. INACTIVE: bàn ngừng hoạt động. Trạng thái không được lưu dư thừa trong database; PAID/CANCELLED không làm bàn bận.
+- ADMIN có thể CRUD theo quy tắc nghiệp vụ. STAFF chỉ xem, tìm kiếm, lọc và làm mới; Service từ chối ghi. Người chưa đăng nhập không vào màn hình bàn.
+- Không ngừng/xóa bàn đang có đơn OPEN; không xóa bàn có lịch sử đơn; mọi liên kết lịch sử đơn/hóa đơn được bảo toàn. Bàn inactive có đơn OPEN được nhận diện và báo rõ, không tự sửa.
+- Người dùng xác nhận nghiệm thu thủ công thành công. Kiểm thử luồng JavaFX → Controller → Service → DAO → MySQL dùng fixture ngẫu nhiên và cleanup; không ghi lên dữ liệu bàn demo.
+
+### Kiến trúc
+
+- RestaurantTableDao/RestaurantTableRepository dùng PreparedStatement, try-with-resources, tổng hợp số đơn OPEN trong một truy vấn và thứ tự bàn ổn định.
+- RestaurantTableService áp dụng quyền, kiểm tra session, tên trùng, sức chứa 1–100, giới hạn trường và quy tắc tham chiếu lịch sử.
+- Đổi trạng thái và xóa khóa dòng bàn trong transaction. UNIQUE trên orders.active_table_id cùng khóa ngoại tiếp tục là lớp bảo vệ cuối.
+- Điều hướng sidebar và form được nối qua AppNavigator, MainController và AppControllerFactory; controller không truy cập JDBC trực tiếp.
+- Không sửa schema.sql hoặc seed.sql; không thêm cột trạng thái phục vụ.
+
+### Kiểm thử và dữ liệu
+
+- Tổng test từ đầu Ngày 5: 39 trước triển khai; Prompt 2.1: 45; Prompt 2.2: 56; Prompt 2.3: 57; Prompt 2.4: 58; Prompt 3: 59 — tổng cộng 20 test bổ sung.
+- mvn -o clean compile: BUILD SUCCESS; biên dịch 61 source file.
+- mvn -o test: 59 test, 0 lỗi/thất bại; 24 integration test bị skip theo cấu hình mặc định.
+- mvn -o -Dfoodmanagement.integrationTest=true test: 59/59 test thành công, 0 lỗi, thất bại hoặc skip; gồm UI-to-MySQL và các fixture tích hợp.
+- Snapshot sau nghiệm thu: 9 bảng khớp baseline; 12 bàn hoạt động, 1 đơn OPEN, 30 đơn PAID, 0 CANCELLED, 30 hóa đơn; không có bàn inactive chứa đơn OPEN hoặc lệch đơn/hóa đơn. Không còn fixture nhận diện. Không reset database hoặc chạy seed.
+
+### Cảnh báo và bàn giao
+
+- JavaFX vẫn cảnh báo lớp được nạp từ unnamed module; AccountsController dùng API TableView deprecated; Git cảnh báo chuẩn hóa LF/CRLF trên một số file. Không ảnh hưởng build/test.
+- Khi ứng dụng khởi chạy từ Codex, kết nối MySQL từng thất bại dù MySQL80 đang chạy. Người dùng chạy trực tiếp bằng PowerShell và kết nối thành công; sandbox là nguyên nhân khả dĩ, chưa được xác minh tuyệt đối. Hướng dẫn chạy trực tiếp được ghi trong README.
+- Các hạng mục grid 2–4 cột, mật độ thẻ, spacing form, menu thao tác, tương phản, bàn phím vật lý và DPI 125% được ghi trong docs/ui-backlog.md để đánh giá tập trung Ngày 10.
+- Hợp đồng Ngày 6: khóa dòng bàn bằng SELECT ... FOR UPDATE, xác nhận bàn đang hoạt động và chưa có đơn OPEN, tạo đơn OPEN trong cùng transaction và tận dụng UNIQUE trên active_table_id. Chưa triển khai nghiệp vụ tạo đơn, CRUD khuyến mại, bán hàng, thanh toán hoặc AI.
 
 ## Quyết định bổ sung phạm vi — Trợ lý AI gợi ý món ăn
 
