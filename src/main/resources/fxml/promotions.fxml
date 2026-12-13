@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.PromotionsController"
+      fx:id="viewRoot" spacing="16" styleClass="promotions-view">
+    <HBox alignment="CENTER_LEFT" spacing="16" styleClass="promotions-heading">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="Quản lý khuyến mại" styleClass="content-title"/>
+            <Label text="Theo dõi mức giảm, thời hạn và trạng thái sử dụng." styleClass="content-description"/>
+        </VBox>
+        <Button fx:id="addButton" text="Thêm khuyến mại" onAction="#addPromotion" styleClass="primary-button"
+                accessibleText="Thêm chương trình khuyến mại"/>
+    </HBox>
+
+    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="promotions-toolbar">
+        <HBox alignment="CENTER_LEFT" spacing="7" styleClass="search-box" HBox.hgrow="ALWAYS">
+            <StackPane fx:id="searchIconPlaceholder" styleClass="search-icon-placeholder"/>
+            <TextField fx:id="searchField" promptText="Tìm tên khuyến mại"
+                       accessibleText="Tìm khuyến mại theo tên" styleClass="search-field" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <ComboBox fx:id="statusFilter" accessibleText="Lọc theo trạng thái kích hoạt"
+                  prefWidth="160" minWidth="140" styleClass="combo-box"/>
+        <Button fx:id="refreshButton" text="Làm mới" onAction="#refresh" styleClass="secondary-button"
+                accessibleText="Làm mới danh sách khuyến mại"/>
+    </HBox>
+
+    <StackPane fx:id="resultsHost" VBox.vgrow="ALWAYS" styleClass="promotion-results-host">
+        <TableView fx:id="promotionTable" accessibleText="Danh sách khuyến mại" styleClass="promotions-table">
+            <columns>
+                <TableColumn fx:id="nameColumn" text="Tên khuyến mại" prefWidth="190" minWidth="128"/>
+                <TableColumn fx:id="discountColumn" text="Mức giảm" prefWidth="94" minWidth="72" maxWidth="112"/>
+                <TableColumn fx:id="startsAtColumn" text="Bắt đầu" prefWidth="142" minWidth="96"/>
+                <TableColumn fx:id="endsAtColumn" text="Kết thúc" prefWidth="142" minWidth="96"/>
+                <TableColumn fx:id="activeColumn" text="Kích hoạt" prefWidth="100" minWidth="82"/>
+                <TableColumn fx:id="effectColumn" text="Hiệu lực" prefWidth="128" minWidth="104"/>
+                <TableColumn fx:id="actionsColumn" text="Thao tác" prefWidth="66" minWidth="54" maxWidth="76"
+                             sortable="false" resizable="false"/>
+            </columns>
+            <placeholder><Label text=" " styleClass="empty-state"/></placeholder>
+        </TableView>
+        <VBox fx:id="loadingStateBox" alignment="CENTER" spacing="8" styleClass="promotion-message-state"
+              visible="false" managed="false">
+            <ProgressIndicator prefWidth="28" prefHeight="28" maxWidth="28" maxHeight="28"/>
+            <Label text="Đang tải danh sách khuyến mại…" styleClass="content-description"/>
+        </VBox>
+        <VBox fx:id="emptyStateBox" alignment="CENTER" spacing="8" styleClass="promotion-message-state"
+              visible="false" managed="false">
+            <Label fx:id="emptyStateLabel" text="Chưa có khuyến mại" styleClass="table-empty-title"/>
+            <Label fx:id="emptyStateHint" text="Danh sách sẽ hiển thị tại đây khi có dữ liệu."
+                   styleClass="content-description" wrapText="true"/>
+        </VBox>
+        <VBox fx:id="errorStateBox" alignment="CENTER" spacing="12" styleClass="promotion-message-state"
+              visible="false" managed="false">
+            <Label text="Không thể tải danh sách khuyến mại" styleClass="table-empty-title"/>
+            <Label fx:id="errorMessageLabel" text="Đã xảy ra lỗi. Vui lòng thử lại."
+                   styleClass="content-description" wrapText="true"/>
+            <Button fx:id="retryButton" text="Thử lại" onAction="#refresh" styleClass="secondary-button"/>
+        </VBox>
+    </StackPane>
+    <HBox alignment="CENTER_LEFT" styleClass="table-footer">
+        <Label fx:id="resultLabel" text="Đang tải khuyến mại…" styleClass="content-description"/>
+    </HBox>
+</VBox>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.PromotionFormController"
+      fx:id="dialogRoot" spacing="12" styleClass="dialog-content promotion-dialog">
+    <Label fx:id="titleLabel" text="Thêm khuyến mại" styleClass="dialog-title"/>
+    <Label fx:id="contextLabel" text="Tạo chương trình giảm giá theo phần trăm."
+           wrapText="true" styleClass="content-description"/>
+    <VBox spacing="5">
+        <Label text="Tên khuyến mại" styleClass="field-label"/>
+        <TextField fx:id="nameField" promptText="Ví dụ: Ưu đãi khai trương"
+                   accessibleText="Tên khuyến mại, bắt buộc" styleClass="text-input"/>
+    </VBox>
+    <VBox spacing="5">
+        <Label text="Mức giảm" styleClass="field-label"/>
+        <HBox alignment="CENTER_LEFT" spacing="8">
+            <TextField fx:id="discountField" promptText="Ví dụ: 15 hoặc 12,5"
+                       accessibleText="Mức giảm theo phần trăm, tối đa hai chữ số thập phân"
+                       styleClass="text-input" HBox.hgrow="ALWAYS"/>
+            <Label fx:id="discountSuffix" styleClass="currency-suffix"/>
+        </HBox>
+    </VBox>
+    <VBox spacing="5">
+        <Label text="Bắt đầu" styleClass="field-label"/>
+        <HBox spacing="8" styleClass="promotion-date-time-row">
+            <DatePicker fx:id="startsDatePicker" promptText="Ngày bắt đầu"
+                        accessibleText="Ngày bắt đầu khuyến mại" styleClass="date-picker" HBox.hgrow="ALWAYS"/>
+            <TextField fx:id="startsTimeField" promptText="HH:mm" accessibleText="Giờ bắt đầu, định dạng giờ phút"
+                       styleClass="text-input promotion-time-field"/>
+        </HBox>
+    </VBox>
+    <VBox spacing="5">
+        <Label text="Kết thúc" styleClass="field-label"/>
+        <HBox spacing="8" styleClass="promotion-date-time-row">
+            <DatePicker fx:id="endsDatePicker" promptText="Ngày kết thúc"
+                        accessibleText="Ngày kết thúc khuyến mại" styleClass="date-picker" HBox.hgrow="ALWAYS"/>
+            <TextField fx:id="endsTimeField" promptText="HH:mm" accessibleText="Giờ kết thúc, định dạng giờ phút"
+                       styleClass="text-input promotion-time-field"/>
+        </HBox>
+    </VBox>
+    <CheckBox fx:id="activeCheckBox" text="Đang kích hoạt" accessibleText="Kích hoạt khuyến mại"
+              styleClass="promotion-active-check"/>
+    <Label fx:id="messageLabel" minHeight="32" maxHeight="52" wrapText="true" styleClass="form-message"/>
+    <HBox styleClass="dialog-actions">
+        <Button fx:id="cancelButton" text="Hủy" onAction="#cancel" cancelButton="true" styleClass="secondary-button"/>
+        <Button fx:id="saveButton" text="Lưu khuyến mại" onAction="#save" defaultButton="true" styleClass="primary-button"/>
+    </HBox>
+</VBox>

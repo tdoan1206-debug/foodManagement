@@ -399,3 +399,163 @@
     -fx-padding: 4px;
 }
 .context-menu .menu-item { -fx-padding: 7px 10px; }
+
+.promotions-view { -fx-background-color: transparent; }
+.promotions-heading { -fx-min-height: 52px; }
+.promotions-toolbar { -fx-alignment: CENTER_LEFT; }
+.promotions-toolbar .combo-box { -fx-min-height: 38px; -fx-pref-height: 38px; }
+.promotion-results-host { -fx-min-height: 240px; -fx-background-color: transparent; }
+.promotions-table {
+    -fx-background-color: -app-surface;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-table-cell-border-color: #EEEAE3;
+    -fx-padding: 0;
+}
+.promotions-table .column-header-background { -fx-background-color: #F5F2EC; }
+.promotions-table .column-header, .promotions-table .filler {
+    -fx-background-color: transparent;
+    -fx-size: 37px;
+    -fx-border-color: transparent transparent -app-border transparent;
+}
+.promotions-table .column-header .label {
+    -fx-text-fill: -app-muted;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+}
+.promotions-table .table-row-cell {
+    -fx-cell-size: 40px;
+    -fx-background-color: -app-surface;
+    -fx-text-background-color: -app-text;
+}
+.promotions-table .table-row-cell:odd { -fx-background-color: #FEFDFC; }
+.promotions-table .table-row-cell:hover { -fx-background-color: #F8F5F0; }
+.promotions-table .table-row-cell:selected {
+    -fx-background-color: -app-selected;
+    -fx-text-background-color: -app-text;
+}
+.promotions-table .table-row-cell:focused { -fx-border-color: -app-primary; }
+.promotions-table .table-cell { -fx-padding: 0 4px; -fx-border-color: transparent; }
+.promotion-state-cell { -fx-alignment: CENTER_LEFT; }
+.promotion-state-dot { -fx-stroke: transparent; }
+.promotion-state-dot-on { -fx-fill: -app-success; }
+.promotion-state-dot-off { -fx-fill: -app-muted; }
+.promotion-effect-live { -fx-text-fill: -app-success; -fx-font-weight: bold; }
+.promotion-effect-pending { -fx-text-fill: #784508; }
+.promotion-effect-ended, .promotion-effect-off { -fx-text-fill: -app-muted; }
+.promotion-message-state {
+    -fx-min-height: 180px;
+    -fx-padding: 24px;
+    -fx-background-color: -app-surface;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.promotion-message-state .progress-indicator { -fx-progress-color: -app-primary; }
+.promotion-dialog { -fx-pref-width: 520px; -fx-max-width: 560px; }
+.promotion-date-time-row .date-picker { -fx-max-width: infinity; }
+.promotion-time-field { -fx-min-width: 104px; -fx-pref-width: 112px; -fx-max-width: 112px; }
+.promotion-active-check { -fx-text-fill: -app-text; }
+
+.sales-view { -fx-background-color: transparent; }
+.sales-table-selection, .sales-order-view { -fx-background-color: transparent; }
+.sales-heading { -fx-min-height: 48px; }
+.sales-toolbar, .sales-menu-toolbar { -fx-alignment: CENTER_LEFT; }
+.sales-results-host, .sales-menu-results, .sales-details-host { -fx-min-height: 180px; -fx-background-color: transparent; }
+.sales-table-scroll { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; }
+.sales-table-scroll > .viewport { -fx-background-color: transparent; }
+.sales-table-tiles { -fx-padding: 0 0 4px 0; }
+.sales-table-card {
+    -fx-min-width: 200px;
+    -fx-pref-width: 260px;
+    -fx-max-width: 420px;
+    -fx-min-height: 124px;
+    -fx-padding: 14px;
+    -fx-spacing: 10px;
+    -fx-background-color: -app-surface;
+    -fx-background-radius: 6px;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 6px;
+}
+.sales-table-card.table-card-occupied { -fx-border-color: #D1A35C; }
+.sales-table-card.table-card-inactive { -fx-border-color: #B8B2A9; }
+.sales-table-name { -fx-text-fill: -app-text; -fx-font-size: 15px; -fx-font-weight: bold; }
+.sales-table-meta { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.sales-table-status { -fx-font-size: 13px; -fx-font-weight: bold; }
+.sales-status-dot { -fx-fill: #9A5B12; -fx-stroke: transparent; }
+.sales-table-status-available { -fx-text-fill: -app-success; }
+.sales-table-status-occupied { -fx-text-fill: #784508; }
+.sales-table-status-inactive { -fx-text-fill: -app-muted; }
+.sales-status-dot-available { -fx-fill: -app-success; }
+.sales-status-dot-occupied { -fx-fill: #9A5B12; }
+.sales-status-dot-inactive { -fx-fill: -app-muted; }
+.sales-table-open { -fx-min-height: 34px; -fx-pref-height: 34px; -fx-padding: 0 10px; }
+.sales-message-state { -fx-alignment: CENTER; -fx-padding: 24px; -fx-background-color: -app-surface; -fx-border-color: -app-border; -fx-border-radius: 6px; -fx-background-radius: 6px; }
+.sales-message-state .progress-indicator { -fx-progress-color: -app-primary; }
+.sales-order-heading { -fx-min-height: 52px; -fx-padding: 0 0 12px 0; -fx-border-color: transparent transparent -app-border transparent; }
+.sales-current-table { -fx-text-fill: -app-text; -fx-font-size: 18px; -fx-font-weight: bold; }
+.sales-order-status { -fx-text-fill: #784508; -fx-font-size: 12px; -fx-font-weight: bold; }
+.sales-workspace { -fx-padding: 16px 0 0 0; }
+.sales-menu-pane { -fx-min-width: 300px; -fx-background-color: transparent; }
+.sales-section-title { -fx-text-fill: -app-text; -fx-font-size: 16px; -fx-font-weight: bold; }
+.sales-menu-list, .sales-details-list {
+    -fx-background-color: -app-surface;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 0;
+}
+.sales-menu-list .list-cell, .sales-details-list .list-cell {
+    -fx-background-color: -app-surface;
+    -fx-text-background-color: -app-text;
+    -fx-padding: 0;
+}
+.sales-menu-list .list-cell:filled:hover, .sales-details-list .list-cell:filled:hover { -fx-background-color: #F8F5F0; }
+.sales-menu-list .list-cell:filled:selected, .sales-details-list .list-cell:filled:selected {
+    -fx-background-color: -app-selected;
+    -fx-text-background-color: -app-text;
+}
+.sales-menu-list .list-cell:focused, .sales-details-list .list-cell:focused { -fx-border-color: -app-primary; }
+.sales-food-row { -fx-padding: 10px 12px; -fx-spacing: 12px; -fx-alignment: CENTER_LEFT; -fx-border-color: transparent transparent #EEEAE3 transparent; }
+.sales-food-name { -fx-text-fill: -app-text; -fx-font-size: 14px; -fx-font-weight: bold; }
+.sales-food-description { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.sales-food-offer { -fx-text-fill: -app-primary; -fx-font-size: 11px; -fx-font-weight: bold; }
+.sales-food-price { -fx-text-fill: -app-text; -fx-font-size: 13px; -fx-font-weight: bold; }
+.sales-food-add { -fx-min-width: 84px; -fx-pref-width: 84px; -fx-min-height: 34px; -fx-pref-height: 34px; -fx-padding: 0 8px; }
+.sales-order-pane {
+    -fx-min-width: 276px;
+    -fx-pref-width: 344px;
+    -fx-max-width: 420px;
+    -fx-padding: 14px;
+    -fx-spacing: 12px;
+    -fx-background-color: -app-surface;
+    -fx-background-radius: 6px;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 6px;
+}
+.sales-order-list-heading { -fx-min-height: 28px; }
+.sales-item-count { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.sales-detail-row { -fx-padding: 10px 8px; -fx-spacing: 4px; -fx-border-color: transparent transparent #EEEAE3 transparent; }
+.sales-detail-name { -fx-text-fill: -app-text; -fx-font-size: 13px; -fx-font-weight: bold; }
+.sales-detail-meta { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.sales-detail-offer { -fx-text-fill: -app-primary; -fx-font-size: 11px; }
+.sales-detail-total { -fx-text-fill: -app-text; -fx-font-size: 13px; -fx-font-weight: bold; }
+.sales-detail-note { -fx-text-fill: -app-muted; -fx-font-size: 12px; -fx-wrap-text: true; }
+.sales-quantity-button, .sales-detail-action { -fx-min-width: 30px; -fx-min-height: 28px; -fx-pref-width: 30px; -fx-pref-height: 28px; -fx-padding: 2px; }
+.sales-quantity-button { -fx-font-size: 15px; -fx-font-weight: bold; }
+.sales-quantity-value { -fx-text-fill: -app-text; -fx-font-size: 12px; -fx-font-weight: bold; }
+.sales-detail-action .line-icon { -fx-stroke: -app-muted; }
+.sales-detail-action:hover .line-icon { -fx-stroke: -app-primary; }
+.sales-detail-action:last-child:hover .line-icon { -fx-stroke: -app-danger; }
+.sales-order-message { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.sales-order-message.status-error { -fx-text-fill: -app-danger; -fx-font-weight: bold; }
+.sales-order-message.status-success { -fx-text-fill: -app-success; }
+.sales-subtotal-row { -fx-padding: 4px 0 0 0; }
+.sales-discount-row { -fx-padding: 0; }
+.sales-total-row { -fx-padding: 6px 0 0 0; -fx-border-color: -app-border transparent transparent transparent; }
+.sales-subtotal-label { -fx-text-fill: -app-muted; -fx-font-size: 13px; }
+.sales-subtotal-value { -fx-text-fill: -app-text; -fx-font-size: 17px; -fx-font-weight: bold; }
+.sales-discount-value { -fx-text-fill: -app-primary; -fx-font-size: 13px; -fx-font-weight: bold; }
+.sales-total-value { -fx-text-fill: -app-text; -fx-font-size: 19px; -fx-font-weight: bold; }

@@ -4,7 +4,7 @@
 
 ## Trạng thái
 
-Ngày 5 đã hoàn thành **PASS WITH WARNINGS** sau nghiệm thu thủ công: quản lý bàn, trạng thái phục vụ và phân quyền ADMIN/STAFF. Ngày 4 quản lý danh mục/món ăn đã hoàn thành **PASS**; Ngày 3 cung cấp đăng nhập BCrypt, session, phân quyền và quản lý tài khoản. Xem [PROGRESS.md](PROGRESS.md) để biết kết quả kiểm thử, dữ liệu và phạm vi review; cảnh báo kỹ thuật cùng hạng mục UI/UX được hoãn ghi trong [docs/ui-backlog.md](docs/ui-backlog.md).
+Ngày 6 đã hoàn thành **PASS WITH WARNINGS** sau nghiệm thu thủ công và tổng suite 124/124: quản lý khuyến mại, bán hàng POS, đơn theo bàn, gọi món và tính khuyến mại động. Deadlock FXML lịch sử không tái hiện nhưng chưa xác định được nguyên nhân cũ; chi tiết ở [PROGRESS.md](PROGRESS.md). Ngày 5 quản lý bàn đã hoàn thành **PASS WITH WARNINGS**; Ngày 4 quản lý danh mục/món ăn **PASS**; Ngày 3 đăng nhập, tài khoản và phân quyền đã hoàn thành. Cảnh báo kỹ thuật và UI/UX hoãn đến Ngày 10 được ghi trong [docs/ui-backlog.md](docs/ui-backlog.md).
 
 Trợ lý AI gợi ý món ăn đã được bổ sung vào phạm vi đồ án và dự kiến triển khai trong Ngày 9. **AI chưa được triển khai và hiện chưa có chatbot hoạt động.** Nhà cung cấp/model API sẽ được chọn khi bước vào ngày đó.
 
@@ -18,8 +18,6 @@ Trợ lý AI gợi ý món ăn đã được bổ sung vào phạm vi đồ án 
 - Sau kiểm thử, database giữ baseline 9 bảng, 5 danh mục, 24 món, 31 đơn, 31 chi tiết đơn, 30 hóa đơn và 4 tài khoản; fixture đã được dọn. Lịch sử đơn/hóa đơn được giữ nguyên.
 - Hạng mục polish toàn diện, kiểm thử chuột/bàn phím xuyên màn hình và kiểm tra DPI 125% vẫn theo backlog cuối dự án. Ngày tiếp theo theo [PLAN.md](PLAN.md) là quản lý bàn và trạng thái phục vụ.
 
-CRUD quản lý khuyến mại được chốt triển khai ở đầu Ngày 6; chức năng này hiện **CHƯA TRIỂN KHAI**.
-
 ## Ngày 5 — Bàn phục vụ
 
 - Mở **Bàn phục vụ** từ sidebar. ADMIN có thể thêm, sửa tên/sức chứa/ghi chú, ngừng sử dụng, kích hoạt lại và xóa bàn chưa có lịch sử đơn hàng. Xóa hoặc ngừng một bàn đang có đơn OPEN bị từ chối; bàn có lịch sử được giữ lại.
@@ -28,6 +26,15 @@ CRUD quản lý khuyến mại được chốt triển khai ở đầu Ngày 6; 
 - Thông tin mô tả không làm thay đổi liên kết đơn/hóa đơn. Bàn có lịch sử không xóa cứng để bảo toàn tham chiếu.
 - Người dùng đã xác nhận nghiệm thu thủ công thành công. Tổng test từ đầu Ngày 5 tăng từ **39 lên 59**; integration test cuối đạt **59/59**, không lỗi hoặc skip. Snapshot chín bảng khớp baseline và không còn fixture.
 - Trạng thái responsive grid, mật độ thẻ, khoảng đệm form, kích thước menu thao tác, kiểm thử bàn phím vật lý và DPI 125% được chuyển vào [UI/UX backlog](docs/ui-backlog.md) để xử lý tập trung trong Ngày 10.
+
+## Ngày 6 — Khuyến mại và nghiệp vụ bán hàng
+
+- ADMIN quản lý chương trình khuyến mại theo phần trăm: xem, tạo, sửa, bật/tắt và xóa khi không có món tham chiếu. Khuyến mại mới chỉ được gán cho món khi đang áp dụng được; liên kết cũ được giữ khi khuyến mại hết hạn hoặc bị tắt.
+- ADMIN và STAFF sử dụng POS. Bàn hoạt động chưa có đơn sẽ mở đơn OPEN; bàn đang phục vụ mở lại đơn OPEN hiện có. Trạng thái bàn được suy ra từ `restaurant_tables.is_active` và đơn, không thêm cột trạng thái riêng.
+- Thực đơn chỉ hiển thị món đang bán thuộc danh mục hoạt động. Gọi món đọc lại dữ liệu hiện hành trong Service/DAO và lưu tên cùng đơn giá snapshot; có thể tăng/giảm số lượng, sửa ghi chú và xóa dòng trong khi đơn OPEN. Xóa món cuối không đóng đơn.
+- `OrderPricingService` tính subtotal, giảm giá và tổng bằng `BigDecimal`. Khuyến mại được tính động cho đơn OPEN trong khoảng `[bắt đầu, kết thúc)`, làm tròn HALF_UP từng dòng; thay đổi khuyến mại không ghi đè đơn giá snapshot.
+- **Ranh giới:** Ngày 6 không triển khai thanh toán, tạo hóa đơn, PDF hoặc AI. Thanh toán mô phỏng và PDF thuộc Ngày 7; dashboard/lịch sử thuộc Ngày 8; trợ lý AI thuộc Ngày 9.
+- Kiểm thử cuối: `mvn -o clean compile` BUILD SUCCESS với 82 source file; `mvn -o test` mặc định phát hiện 124 test, 65 pass và 59 integration/UI test skip. Bật MySQL/UI bằng `mvn -o '-Dfoodmanagement.integrationTest=true' test`: 124/124 pass, không failure/error/skip. Baseline/fingerprint chín bảng MySQL trước/sau giống nhau.
 
 ## Yêu cầu môi trường
 
@@ -80,7 +87,9 @@ Test JDBC/MySQL và JavaFX integration mặc định bị skip. Sau khi cấu h�
 mvn -o '-Dfoodmanagement.integrationTest=true' test
 ```
 
-Unit test kiểm tra cấu hình, BCrypt, session, xác thực và quy tắc service. Integration test dùng MySQL và JavaFX; chúng kiểm tra tài khoản với fixture `testday3_`, danh mục/món/khuyến mại với tiền tố `testday4`, bàn với tiền tố ngẫu nhiên `testday5_`/`testday5ui_`, và fixture giao diện `testday4ui_`. Test dọn chính xác fixture đã tạo kể cả khi có lỗi, không dùng dữ liệu demo làm mục tiêu xóa/cập nhật. MySQL chạy cục bộ có thể cần cho phép truy cập ngoài sandbox.
+Unit test kiểm tra cấu hình, BCrypt, session, xác thực và quy tắc service. Integration test dùng MySQL và JavaFX; fixture có tiền tố `testday3_`, `testday4`, `testday4ui_`, `testday5_`/`testday5ui_`, `testday6order_` và `testday6pos_`. Test dọn chính xác fixture đã tạo kể cả khi có lỗi, không dùng dữ liệu demo làm mục tiêu xóa/cập nhật. Surefire chạy từng test class trong fork riêng để tôn trọng vòng đời singleton của JavaFX; mỗi fork có timeout 180 giây.
+
+Kiểm thử cuối Ngày 6: `mvn -o clean compile` thành công với 82 source file. Lệnh mặc định phát hiện 124 test, 65 pass và 59 integration/UI test skip vì chưa bật property. Lệnh toàn suite ở trên chạy đủ 124/124, không có failure, error hoặc skip. MySQL cục bộ có thể cần được cho phép truy cập ngoài sandbox.
 
 Nếu ứng dụng được một công cụ chạy trong sandbox không kết nối được MySQL trong khi dịch vụ MySQL80 đang chạy và cấu hình cục bộ hợp lệ, có thể mở PowerShell trực tiếp và chạy:
 

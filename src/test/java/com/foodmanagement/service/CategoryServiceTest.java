@@ -106,6 +106,7 @@ class CategoryServiceTest {
 
         assertThrows(SecurityException.class, service::findAll);
         sessions.start(new UserSession(2, "staff", "Nhân viên demo", RoleCode.STAFF));
+        assertTrue(service.findActiveForSales().stream().allMatch(Category::active));
         assertThrows(SecurityException.class, service::findActive);
         assertThrows(SecurityException.class, () -> service.create("Không được phép", null));
         assertThrows(SecurityException.class, () -> service.deactivate(1));

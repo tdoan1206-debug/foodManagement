@@ -1,6 +1,7 @@
 package com.foodmanagement.dao;
 
 import com.foodmanagement.model.Food;
+import com.foodmanagement.model.SalesMenuSnapshot;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -12,6 +13,8 @@ public interface FoodRepository {
     List<Food> findAll() throws SQLException;
 
     List<Food> findAvailable() throws SQLException;
+
+    SalesMenuSnapshot findAvailableForSalesSnapshot() throws SQLException;
 
     Optional<Food> findById(long id) throws SQLException;
 

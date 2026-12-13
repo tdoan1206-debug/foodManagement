@@ -2,7 +2,7 @@
 
 ## Tổng quan
 
-Ứng dụng desktop JavaFX theo MVC, bổ sung Service và DAO. Luồng phụ thuộc: View (FXML/CSS) → Controller → Service → DAO → JDBC/MySQL. Model chứa dữ liệu và kiểu miền; Config cung cấp kết nối; Security xử lý BCrypt và vai trò; Util chứa định dạng tiền/ngày và xuất PDF.
+Ứng dụng desktop JavaFX theo MVC, bổ sung Service và DAO. Luồng phụ thuộc: View (FXML/CSS) → Controller → Service → DAO → JDBC/MySQL. Model chứa dữ liệu và kiểu miền; Config cung cấp kết nối; Security xử lý BCrypt và vai trò; Util chứa định dạng tiền/ngày. Xuất PDF là phạm vi dự kiến của Ngày 7, chưa triển khai.
 
 ```mermaid
 flowchart LR
@@ -44,6 +44,25 @@ Ngày 1, `Main` dựng một Stage JavaFX tối thiểu để xác minh môi tr�
 - `RestaurantTableService` kiểm tra session còn hoạt động, vai trò ADMIN cho thao tác ghi, tên duy nhất, sức chứa 1–100 và giới hạn trường văn bản. Controller chỉ điều phối giao diện và gọi Service.
 - Thao tác ngừng sử dụng, kích hoạt và xóa khóa dòng bàn trong transaction trước khi kiểm tra đơn. Bàn có đơn OPEN không thể ngừng/xóa; bàn có bất kỳ lịch sử đơn nào không thể xóa cứng. Khóa ngoại tiếp tục bảo vệ tham chiếu đơn/hóa đơn. Bàn inactive có đơn OPEN được báo rõ, không tự sửa.
 - **Hợp đồng tạo đơn cho Ngày 6:** trên cùng `Connection` và trong cùng transaction, khóa bàn bằng `SELECT ... FOR UPDATE`, xác nhận bàn tồn tại và đang hoạt động, kiểm tra chưa có đơn OPEN rồi tạo đơn OPEN. Phải giữ khóa đến commit/rollback. UNIQUE trên `orders.active_table_id` là ràng buộc cuối cùng bảo đảm tối đa một đơn OPEN trên mỗi bàn; không tách kiểm tra và insert thành hai transaction. Tái sử dụng `RestaurantTableService`/DAO khi phù hợp; không triển khai nghiệp vụ tạo đơn trong Ngày 5.
+
+## Tính khuyến mại cho đơn đang mở (Ngày 6, Prompt 2.6)
+
+- `OrderDao` đọc header, dòng chi tiết, liên kết khuyến mại hiện tại của từng món và `CURRENT_TIMESTAMP` trong một câu SELECT. `OrderPricingService` chỉ áp dụng phần trăm khi order đang OPEN, liên kết món còn tồn tại, dữ liệu khuyến mại hợp lệ và thời điểm DB nằm trong khoảng `[starts_at, ends_at)`. `Promotion.isUsableAt` là predicate dùng chung cho danh sách quản trị, menu bán hàng và giá đơn.
+- Giá gốc của mỗi dòng lấy từ `order_details.unit_price × quantity`. Mức giảm được tính bằng `BigDecimal`, làm tròn HALF_UP đến hai chữ số thập phân cho từng dòng trước khi cộng; tổng tiền là subtotal trừ tổng giảm. Giới hạn subtotal/tổng theo `DECIMAL(14,2)` là `999999999999.99`. Giao diện chỉ hiển thị `OrderSummary` mà Service đã tính.
+- Khuyến mại đang bật/tắt, hết hạn hoặc thay đổi liên kết món sẽ ảnh hưởng lần đọc tiếp theo của order OPEN; dữ liệu đơn không ghi snapshot khuyến mại riêng trong schema hiện tại. Truy vấn giá là một SELECT nhất quán, không khóa thêm dòng promotion/food; các transaction gọi món và chỉnh sửa order vẫn dùng thứ tự khóa hiện có.
+- Order PAID/CANCELLED không được tính lại theo khuyến mại hiện hành. Hóa đơn đã lưu không bị thay đổi. **Hợp đồng cho Ngày 7:** nghiệp vụ thanh toán phải khóa/kiểm tra order và tính subtotal, discount, total lại từ snapshot dòng món cùng trạng thái/link khuyến mại trong transaction thanh toán; không dùng số tổng từ giao diện hoặc lần đọc trước làm nguồn ghi hóa đơn.
+- Prompt 2.6 không thêm nút thanh toán, không tạo hóa đơn và không sửa `schema.sql`/`seed.sql`.
+
+## Quản lý khuyến mại và bán hàng theo bàn (Ngày 6)
+
+- `PromotionService` xử lý CRUD và chỉ cho ADMIN quản lý. Service kiểm tra lại session, tài khoản còn hoạt động và vai trò trong DB; `PromotionDao` dùng `PreparedStatement` và transaction cho các thay đổi cần khóa dữ liệu.
+- `OrderService` cung cấp API bán hàng cho ADMIN/STAFF và kiểm tra lại tài khoản/vai trò ở Service. `CategoryService` và `FoodService` cung cấp dữ liệu danh mục/thực đơn hiện hành; Controller không truy cập JDBC trực tiếp.
+- `OrderDao.openOrCreateForTable` khóa dòng bàn trước, kiểm tra trạng thái và đơn OPEN trên cùng connection/transaction rồi trả đơn hiện có hoặc tạo đơn mới. UNIQUE trên `orders.active_table_id` là ràng buộc cuối cho một đơn OPEN mỗi bàn.
+- Các transaction cập nhật order dùng thứ tự khóa **bàn → đơn → danh mục → món → chi tiết**. Gọi món đọc lại món/giá từ MySQL trong transaction và lưu `food_name_snapshot` cùng `unit_price`; tăng số lượng chỉ được phép khi món/danh mục còn hợp lệ và snapshot hiện hành khớp. Giảm, sửa ghi chú và xóa dòng chỉ tác động chi tiết thuộc đúng đơn OPEN. Xóa dòng cuối không tự đóng đơn.
+- `OrderPricingSnapshot` gom order, dòng chi tiết, liên kết promotion hiện hành và một thời điểm DB. `OrderPricingService` thuần nghiệp vụ tạo `OrderLinePricing` và `OrderSummary`; Controller chỉ trình bày kết quả này. Không sao chép công thức discount trong giao diện.
+- `UiTaskRunner` chuyển JDBC khỏi JavaFX Application Thread; kết quả thành công/lỗi được đưa lại JavaFX thread trước khi cập nhật view. POS dùng request sequence và order ID để bỏ qua kết quả cũ khi người dùng chuyển bàn.
+- API đọc pricing snapshot hiện mở connection riêng và không khóa order. Ngày 7 phải bổ sung đường đọc trong cùng transaction thanh toán: khóa/kiểm tra order, đọc lại dòng và khuyến mại tại thời điểm đó, tính lại bằng `OrderPricingService`, chống invoice trùng và commit trạng thái order/invoice cùng nhau. Không lấy tổng dự kiến từ UI làm nguồn ghi.
+- Schema hiện lưu tổng `discount_amount` trên invoice nhưng `order_details` không lưu promotion ID/phần trăm snapshot theo dòng. Nếu hóa đơn PDF cần lịch sử khuyến mại từng món, phải quyết định yêu cầu lưu lịch sử ở Ngày 7; không sửa schema trong Ngày 6.
 
 ## Thay đổi kiến trúc
 

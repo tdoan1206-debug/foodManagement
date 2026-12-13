@@ -8,6 +8,8 @@ import com.foodmanagement.dao.PromotionRepository;
 import com.foodmanagement.model.Category;
 import com.foodmanagement.model.Food;
 import com.foodmanagement.model.Promotion;
+import com.foodmanagement.model.SalesMenuItem;
+import com.foodmanagement.model.SalesMenuSnapshot;
 import com.foodmanagement.model.UserAccountDetails;
 import com.foodmanagement.security.RoleCode;
 import com.foodmanagement.security.SessionManager;
@@ -49,6 +51,35 @@ public final class FoodService {
     public List<Food> findAvailable() throws SQLException {
         requireActiveSession();
         return foods.findAvailable();
+    }
+
+    /** Menu items and their currently usable offers, resolved from one database timestamp. */
+    public List<SalesMenuItem> findAvailableForSales() throws SQLException {
+        requireActiveSession();
+        SalesMenuSnapshot snapshot = foods.findAvailableForSalesSnapshot();
+        if (snapshot == null) {
+            throw new BusinessException("Không đọc được thực đơn bán hàng. Vui lòng tải lại.");
+        }
+        if (!snapshot.entries().isEmpty() && snapshot.referenceTime() == null) {
+            throw new BusinessException("Thiếu thời điểm tham chiếu của khuyến mại. Vui lòng nhờ quản trị viên kiểm tra.");
+        }
+        List<SalesMenuItem> result = new java.util.ArrayList<>();
+        for (SalesMenuSnapshot.Entry entry : snapshot.entries()) {
+            if (entry == null || entry.food() == null) {
+                throw new BusinessException("Dữ liệu thực đơn không hợp lệ. Vui lòng nhờ quản trị viên kiểm tra.");
+            }
+            if (entry.linkedPromotionId() == null) {
+                if (entry.promotion() != null) throw invalidPromotionLink();
+                result.add(new SalesMenuItem(entry.food(), null));
+                continue;
+            }
+            Promotion promotion = entry.promotion();
+            if (promotion == null || promotion.id() != entry.linkedPromotionId()) throw invalidPromotionLink();
+            PromotionRules.requireValidDiscount(promotion);
+            result.add(new SalesMenuItem(entry.food(), promotion.isUsableAt(snapshot.referenceTime())
+                    ? promotion : null));
+        }
+        return List.copyOf(result);
     }
 
     public Optional<Food> findById(long id) throws SQLException {
@@ -174,6 +205,10 @@ public final class FoodService {
         if (!promotions.isUsableNow(promotionId)) {
             throw new BusinessException("Khuyến mại không tồn tại hoặc hiện không áp dụng được.");
         }
+    }
+
+    private static BusinessException invalidPromotionLink() {
+        return new BusinessException("Liên kết khuyến mại của món không hợp lệ. Vui lòng nhờ quản trị viên kiểm tra.");
     }
 
     private UserSession requireActiveAdmin() throws SQLException {

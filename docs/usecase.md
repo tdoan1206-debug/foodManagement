@@ -5,7 +5,7 @@
 - **Admin**: người quản trị, có toàn quyền theo chính sách.
 - **Nhân viên**: phục vụ nghiệp vụ bán hàng theo quyền được cấp.
 
-## Danh mục Use Case dự kiến
+## Danh mục Use Case và trạng thái
 
 | Mã | Use Case | Tác nhân | Điều kiện/đầu ra chính |
 |---|---|---|---|
@@ -14,21 +14,29 @@
 | UC-03 | Quản lý nhân viên | Admin | Tạo/sửa/khóa/mở khóa/đặt lại mật khẩu |
 | UC-04 | Quản lý bàn | Admin | Bàn không bị xóa khi có đơn mở hoặc lịch sử |
 | UC-05 | Quản lý danh mục | Admin | Thêm/sửa/ngừng sử dụng |
-| UC-06 | Quản lý món ăn và khuyến mại | Admin | CRUD/ngừng bán, giá, ảnh, mô tả, thời gian |
-| UC-07 | Tạo và cập nhật đơn | Nhân viên, Admin | Một đơn mở mỗi bàn; lưu giá tại thời điểm gọi |
-| UC-08 | Thanh toán | Nhân viên, Admin | Transaction tạo hóa đơn và giải phóng bàn |
-| UC-09 | Tra cứu/xuất hóa đơn | Nhân viên, Admin | Tìm/lọc/xem chi tiết, PDF và in |
-| UC-10 | Xem dashboard/thống kê | Admin, Nhân viên | Số liệu từ DB, doanh thu hóa đơn đã trả |
-| UC-11 | Trợ lý AI gợi ý món ăn | Admin, Nhân viên | Hội thoại/gợi ý từ menu hợp lệ; chỉ thêm vào đơn sau xác nhận |
+| UC-06 | Quản lý món ăn và khuyến mại | Admin | Món ăn theo trạng thái bán; CRUD khuyến mại — Ngày 4/6 hoàn tất |
+| UC-07 | Tạo và cập nhật đơn | Nhân viên, Admin | Một đơn mở mỗi bàn; giá snapshot và khuyến mại động — Ngày 6 hoàn tất |
+| UC-08 | Thanh toán | Nhân viên, Admin | Transaction tạo hóa đơn và giải phóng bàn — dự kiến Ngày 7, chưa triển khai |
+| UC-09 | Tra cứu/xuất hóa đơn | Nhân viên, Admin | Tìm/lọc/xem chi tiết, PDF và in — dự kiến Ngày 7, chưa triển khai |
+| UC-10 | Xem dashboard/thống kê | Admin, Nhân viên | Số liệu từ DB, doanh thu hóa đơn đã trả — dự kiến Ngày 8, chưa triển khai |
+| UC-11 | Trợ lý AI gợi ý món ăn | Admin, Nhân viên | Hội thoại/gợi ý từ menu hợp lệ; chỉ thêm vào đơn sau xác nhận — dự kiến Ngày 9, chưa triển khai |
 
-## Đặc tả cốt lõi: Thanh toán
+## UC-06/UC-07 — Khuyến mại và bán hàng theo bàn (Ngày 6, hoàn tất)
+
+- `PromotionService` cho ADMIN quản lý khuyến mại; STAFF không được phép qua API service. Có thể gán khuyến mại mới cho món khi đang bật và DB time thuộc khoảng `[starts_at, ends_at)`. Liên kết cũ được giữ khi khuyến mại hết hạn hoặc bị tắt.
+- ADMIN và STAFF có thể mở lại đơn OPEN hoặc tạo đơn cho bàn đang hoạt động nếu chưa có đơn OPEN. Một transaction khóa bàn rồi kiểm tra/tạo đơn; UNIQUE trên `orders.active_table_id` là ràng buộc cuối. Trạng thái phục vụ được suy ra từ bàn và đơn OPEN.
+- Menu bán hàng chỉ nhận món đang bán thuộc danh mục hoạt động. Gọi món lưu tên và đơn giá snapshot; số lượng, ghi chú và xóa dòng được cập nhật khi đơn OPEN. Xóa dòng cuối không đóng đơn.
+- Giá được tính bằng `BigDecimal`. Khuyến mại hiện tại được xác định từ một thời điểm DB cho toàn snapshot đơn; phần trăm làm tròn `HALF_UP` đến hai chữ số cho từng dòng, rồi cộng subtotal/discount/total. Đơn đã PAID/CANCELLED không được định giá lại.
+- Các thao tác ghi dùng transaction JDBC, khóa theo thứ tự bàn → đơn → danh mục → món → chi tiết ở các luồng cần các khóa đó, và kiểm tra session/quyền tại Service.
+
+## UC-08 — Thanh toán (dự kiến Ngày 7, chưa triển khai)
 
 - **Tiền điều kiện:** người dùng đã đăng nhập và có quyền; đơn đang mở có ít nhất một dòng hợp lệ.
 - **Luồng chính:** chọn phương thức; xác thực giảm giá và tiền nhận; service khóa/kiểm tra đơn; tính tổng từ dữ liệu server; tạo invoice; đóng order; đặt bàn trống; commit; hiển thị kết quả.
 - **Ngoại lệ:** đơn đã đóng hoặc đã có invoice thì từ chối; dữ liệu không hợp lệ hoặc DB lỗi thì rollback và thông báo lỗi.
 - **Hậu điều kiện:** duy nhất một hóa đơn cho đơn, trạng thái và lịch sử nhất quán.
 
-Các Use Case sẽ được tinh chỉnh cùng triển khai nghiệp vụ ở những ngày tương ứng.
+Đây là hợp đồng dự kiến, chưa phải chức năng đang có. Khi triển khai Ngày 7, service phải tính lại số tiền từ dữ liệu phía server trong transaction giữ khóa đơn; không tin tổng tiền từ UI. Xem `docs/architecture.md` và phần bàn giao Ngày 7 trong `PROGRESS.md`.
 
 ## Luồng Ngày 3 đã triển khai
 

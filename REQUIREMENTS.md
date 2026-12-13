@@ -767,11 +767,11 @@ Ghi chú:
 
 
 
-\- CRUD khuyến mại hiện **CHƯA TRIỂN KHAI**. Theo quyết định người dùng, thực hiện ở đầu Ngày 6, trước nghiệp vụ bán hàng và gọi món.
+\- Ngày 6 đã hoàn thành và được nghiệm thu: CRUD khuyến mại, giao diện POS, tạo/mở đơn theo bàn, gọi món, cập nhật chi tiết và áp dụng khuyến mại động. Chi tiết kiểm thử/cảnh báo xem trong `PROGRESS.md`.
 
 
 
-\- Ngày 6 chia thành các prompt theo nhóm nghiệp vụ: backend CRUD khuyến mại; giao diện quản lý khuyến mại; tạo/mở đơn; gọi món và cập nhật chi tiết; tích hợp quy tắc khuyến mại. Kiểm thử sau mỗi nhóm, báo cáo và dừng chờ người dùng review.
+\- Các prompt Ngày 6 đã hoàn thành; Ngày 7 vẫn dành cho thanh toán mô phỏng và hóa đơn PDF. Không xem thanh toán/PDF là chức năng đã triển khai trong Ngày 6.
 
 
 

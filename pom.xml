@@ -41,6 +41,11 @@
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version>
+                <configuration>
+                    <!-- JavaFX can be initialized only once per JVM; each UI test class owns its toolkit lifecycle. -->
+                    <reuseForks>false</reuseForks>
+                    <forkedProcessTimeoutInSeconds>180</forkedProcessTimeoutInSeconds>
+                </configuration>
             </plugin>
         </plugins>
     </build>

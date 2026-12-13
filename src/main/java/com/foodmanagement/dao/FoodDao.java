@@ -2,6 +2,8 @@ package com.foodmanagement.dao;
 
 import com.foodmanagement.config.DatabaseConnection;
 import com.foodmanagement.model.Food;
+import com.foodmanagement.model.Promotion;
+import com.foodmanagement.model.SalesMenuSnapshot;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -32,6 +34,39 @@ public final class FoodDao implements FoodRepository {
     public List<Food> findAvailable() throws SQLException {
         return query(SELECT_AVAILABLE_COLUMNS + "JOIN categories c ON c.id = f.category_id "
                 + "WHERE f.is_available = TRUE AND c.is_active = TRUE ORDER BY f.name, f.id", null);
+    }
+
+    @Override
+    public SalesMenuSnapshot findAvailableForSalesSnapshot() throws SQLException {
+        String sql = "SELECT f.id, f.category_id, f.promotion_id, f.name, f.description, f.price, f.image_path, "
+                + "f.is_available, f.created_at, p.id AS promotion_row_id, p.name AS promotion_name, "
+                + "p.discount_percent AS promotion_discount_percent, p.starts_at AS promotion_starts_at, "
+                + "p.ends_at AS promotion_ends_at, p.is_active AS promotion_active, "
+                + "CURRENT_TIMESTAMP AS reference_time FROM foods f "
+                + "JOIN categories c ON c.id = f.category_id LEFT JOIN promotions p ON p.id = f.promotion_id "
+                + "WHERE f.is_available = TRUE AND c.is_active = TRUE ORDER BY f.name, f.id";
+        List<SalesMenuSnapshot.Entry> entries = new ArrayList<>();
+        java.time.LocalDateTime referenceTime = null;
+        try (Connection connection = DatabaseConnection.open();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+            while (resultSet.next()) {
+                if (referenceTime == null) {
+                    referenceTime = localDateTime(resultSet.getTimestamp("reference_time"));
+                }
+                Food food = map(resultSet);
+                Long linkedPromotionId = food.promotionId();
+                long promotionValue = resultSet.getLong("promotion_row_id");
+                Promotion promotion = resultSet.wasNull() ? null : new Promotion(promotionValue,
+                        resultSet.getString("promotion_name"),
+                        resultSet.getBigDecimal("promotion_discount_percent"),
+                        localDateTime(resultSet.getTimestamp("promotion_starts_at")),
+                        localDateTime(resultSet.getTimestamp("promotion_ends_at")),
+                        resultSet.getBoolean("promotion_active"));
+                entries.add(new SalesMenuSnapshot.Entry(food, linkedPromotionId, promotion));
+            }
+        }
+        return new SalesMenuSnapshot(entries, referenceTime);
     }
 
     @Override
@@ -318,6 +353,10 @@ public final class FoodDao implements FoodRepository {
                 resultSet.getString("name"), resultSet.getString("description"), resultSet.getBigDecimal("price"),
                 resultSet.getString("image_path"), resultSet.getBoolean("is_available"),
                 createdAt == null ? null : createdAt.toLocalDateTime());
+    }
+
+    private static java.time.LocalDateTime localDateTime(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toLocalDateTime();
     }
 
     private static FoodPersistenceException persistence(FoodPersistenceException.Reason reason) {

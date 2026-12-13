@@ -10,7 +10,7 @@ erDiagram
   RESTAURANT_TABLES ||--o{ ORDERS : serves
   CATEGORIES ||--o{ FOODS : groups
   PROMOTIONS o|--o{ FOODS : discounts
-  ORDERS ||--|{ ORDER_DETAILS : contains
+  ORDERS ||--o{ ORDER_DETAILS : contains
   FOODS ||--o{ ORDER_DETAILS : selected
   ORDERS ||--o| INVOICES : paid_as
 ```
@@ -21,10 +21,12 @@ erDiagram
 - `users`: role FK, username UNIQUE, BCrypt hash, tên hiển thị và trạng thái.
 - `restaurant_tables`: tên bàn UNIQUE, sức chứa, ghi chú và trạng thái hoạt động. Trạng thái đang phục vụ suy ra từ đơn `OPEN` để tránh hai nguồn dữ liệu trạng thái.
 - `categories`: tên, mô tả và trạng thái hoạt động.
-- `promotions`: phần trăm giảm và khoảng thời gian có hiệu lực; món có FK promotion tùy chọn.
-- `foods`: category/promotion FK, tên, giá DECIMAL, mô tả, đường dẫn ảnh và trạng thái kinh doanh.
-- `orders`: bàn, nhân viên tạo, trạng thái, thời điểm mở/đóng. Cột generated cùng UNIQUE đảm bảo tối đa một đơn `OPEN` mỗi bàn.
-- `order_details`: order/food FK, số lượng dương, snapshot tên/giá DECIMAL và ghi chú để giữ lịch sử.
-- `invoices`: order UNIQUE chặn hóa đơn trùng, nhân viên thanh toán, tổng/giảm giá/đã nhận/tiền thừa DECIMAL, phương thức mô phỏng và thời điểm.
+- `promotions`: `discount_percent DECIMAL(5,2)`, `starts_at`/`ends_at DATETIME` và trạng thái kích hoạt; món có FK promotion tùy chọn.
+- `foods`: category/promotion FK, tên, giá `DECIMAL(12,2)`, mô tả, đường dẫn ảnh và trạng thái kinh doanh.
+- `orders`: bàn, nhân viên tạo, trạng thái, thời điểm mở/đóng. Cột generated cùng UNIQUE đảm bảo tối đa một đơn `OPEN` mỗi bàn. Đơn OPEN có thể tạm thời không có chi tiết.
+- `order_details`: order/food FK, số lượng từ 1–1000, snapshot tên món và `unit_price DECIMAL(12,2)`, ghi chú để giữ lịch sử. Không có snapshot promotion theo dòng.
+- `invoices`: order UNIQUE chặn hóa đơn trùng; subtotal, discount, total, tiền nhận và tiền thừa dùng `DECIMAL(14,2)`, cùng nhân viên thanh toán, phương thức mô phỏng và thời điểm. Schema lưu tổng discount của invoice, không lưu promotion/discount snapshot từng dòng.
 
 Tất cả bảng dùng InnoDB và utf8mb4; FK dùng RESTRICT để bảo toàn lịch sử, index hỗ trợ khóa ngoại và trường tra cứu. CHECK được dùng cho sức chứa, trạng thái, số lượng, giá, thời gian khuyến mại và tính nhất quán phép tính hóa đơn. Tiền dùng DECIMAL, không dùng số thực dấu phẩy động. Schema không dùng DROP; seed không cập nhật các dòng đã tồn tại.
+
+ERD này được đối chiếu với `database/schema.sql` khi kết thúc Ngày 6. Chính sách khuyến mại động cho order OPEN là nghiệp vụ đọc/tính giá ở tầng Service; schema không thêm cột trạng thái bàn hoặc cột tổng tiền order.

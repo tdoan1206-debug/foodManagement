@@ -26,6 +26,7 @@ import com.foodmanagement.service.AccountManagementService;
 import com.foodmanagement.service.AuthenticationService;
 import com.foodmanagement.service.CategoryService;
 import com.foodmanagement.service.FoodService;
+import com.foodmanagement.service.PromotionService;
 import com.foodmanagement.service.RestaurantTableService;
 import com.foodmanagement.ui.component.PasswordInput;
 import com.foodmanagement.ui.controller.RestaurantTablesController;
@@ -386,10 +387,11 @@ class FxmlSmokeIntegrationTest {
                 AccountManagementService accountManagement = new AccountManagementService(dao, sessions, passwords);
                 CategoryService categoryManagement = fixture.categoryManagement;
                 FoodService foodManagement = fixture.foodManagement;
+                PromotionService promotionManagement = new PromotionService(new PromotionDao(), dao, sessions);
                 RestaurantTableService restaurantTableManagement = new RestaurantTableService(
                         new RestaurantTableDao(), dao, sessions);
                 navigator.setControllerFactory(new AppControllerFactory(authentication, accountManagement,
-                        categoryManagement, foodManagement, restaurantTableManagement, sessions, navigator));
+                        categoryManagement, foodManagement, promotionManagement, restaurantTableManagement, sessions, navigator));
                 navigator.showLogin();
                 Parent loginRoot = stage.getScene().getRoot();
                 layoutAt(loginRoot, stage.getScene().getWidth(), stage.getScene().getHeight());
@@ -656,8 +658,9 @@ class FxmlSmokeIntegrationTest {
             CategoryService categoryService = new CategoryService(categoryDao, accounts, sessions);
             FoodService foodService = new FoodService(new FoodDao(), categoryDao, new PromotionDao(), accounts, sessions);
             RestaurantTableService tableService = new RestaurantTableService(new RestaurantTableDao(), accounts, sessions);
+            PromotionService promotionService = new PromotionService(new PromotionDao(), accounts, sessions);
             navigator.setControllerFactory(new AppControllerFactory(authentication, accountService, categoryService,
-                    foodService, tableService, sessions, navigator));
+                    foodService, promotionService, tableService, sessions, navigator));
             navigator.showApplication();
             Parent shell = stage.getScene().getRoot();
             layoutAt(shell, stage.getScene().getWidth(), stage.getScene().getHeight());

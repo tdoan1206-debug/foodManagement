@@ -36,7 +36,9 @@ public final class MainController {
     @FXML private ToggleButton homeNavButton;
     @FXML private ToggleButton categoriesNavButton;
     @FXML private ToggleButton foodsNavButton;
+    @FXML private ToggleButton promotionsNavButton;
     @FXML private ToggleButton tablesNavButton;
+    @FXML private ToggleButton salesNavButton;
     @FXML private ToggleButton accountsNavButton;
     @FXML private MenuButton accountMenu;
     @FXML private MenuItem changePasswordItem;
@@ -63,7 +65,9 @@ public final class MainController {
         homeNavButton.setGraphic(IconFactory.create(IconFactory.Name.OVERVIEW));
         categoriesNavButton.setGraphic(IconFactory.create(IconFactory.Name.CATEGORY));
         foodsNavButton.setGraphic(IconFactory.create(IconFactory.Name.FOOD));
+        promotionsNavButton.setGraphic(IconFactory.create(IconFactory.Name.PROMOTION));
         tablesNavButton.setGraphic(IconFactory.create(IconFactory.Name.TABLES));
+        salesNavButton.setGraphic(IconFactory.create(IconFactory.Name.SALES));
         accountsNavButton.setGraphic(IconFactory.create(IconFactory.Name.ACCOUNTS));
         changePasswordItem.setGraphic(IconFactory.create(IconFactory.Name.KEY));
         logoutItem.setGraphic(IconFactory.create(IconFactory.Name.LOGOUT));
@@ -72,10 +76,14 @@ public final class MainController {
         categoriesNavButton.setManaged(isAdmin);
         foodsNavButton.setVisible(isAdmin);
         foodsNavButton.setManaged(isAdmin);
+        promotionsNavButton.setVisible(isAdmin);
+        promotionsNavButton.setManaged(isAdmin);
         accountsNavButton.setVisible(isAdmin);
         accountsNavButton.setManaged(isAdmin);
         tablesNavButton.setVisible(true);
         tablesNavButton.setManaged(true);
+        salesNavButton.setVisible(true);
+        salesNavButton.setManaged(true);
         showHome();
     }
 
@@ -85,7 +93,9 @@ public final class MainController {
         homeNavButton.setSelected(true);
         categoriesNavButton.setSelected(false);
         foodsNavButton.setSelected(false);
+        promotionsNavButton.setSelected(false);
         tablesNavButton.setSelected(false);
+        salesNavButton.setSelected(false);
         accountsNavButton.setSelected(false);
         sectionTitle.setText("Tổng quan");
 
@@ -152,7 +162,9 @@ public final class MainController {
             categoriesNavButton.setSelected(true);
             accountsNavButton.setSelected(false);
             foodsNavButton.setSelected(false);
+            promotionsNavButton.setSelected(false);
             tablesNavButton.setSelected(false);
+            salesNavButton.setSelected(false);
         } catch (IOException exception) {
             showError(exception);
         }
@@ -180,7 +192,9 @@ public final class MainController {
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(false);
             foodsNavButton.setSelected(true);
+            promotionsNavButton.setSelected(false);
             tablesNavButton.setSelected(false);
+            salesNavButton.setSelected(false);
             accountsNavButton.setSelected(false);
         } catch (IOException exception) {
             showError(exception);
@@ -200,8 +214,41 @@ public final class MainController {
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(false);
             foodsNavButton.setSelected(false);
+            promotionsNavButton.setSelected(false);
             tablesNavButton.setSelected(false);
+            salesNavButton.setSelected(false);
             accountsNavButton.setSelected(true);
+        } catch (IOException exception) {
+            showError(exception);
+        }
+    }
+
+    @FXML
+    private void showPromotions() {
+        UserSession session = sessions.current().orElse(null);
+        if (session == null) {
+            try {
+                navigator.showLogin();
+            } catch (IOException exception) {
+                showError(exception);
+            }
+            return;
+        }
+        if (session.role() != RoleCode.ADMIN) {
+            showHome();
+            return;
+        }
+        try {
+            Parent view = navigator.load("/fxml/promotions.fxml");
+            contentArea.getChildren().setAll(view);
+            sectionTitle.setText("Khuyến mại");
+            homeNavButton.setSelected(false);
+            categoriesNavButton.setSelected(false);
+            foodsNavButton.setSelected(false);
+            promotionsNavButton.setSelected(true);
+            tablesNavButton.setSelected(false);
+            salesNavButton.setSelected(false);
+            accountsNavButton.setSelected(false);
         } catch (IOException exception) {
             showError(exception);
         }
@@ -224,9 +271,42 @@ public final class MainController {
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(false);
             foodsNavButton.setSelected(false);
+            promotionsNavButton.setSelected(false);
             tablesNavButton.setSelected(true);
+            salesNavButton.setSelected(false);
             accountsNavButton.setSelected(false);
             view.lookup("#searchField").requestFocus();
+        } catch (IOException exception) {
+            showError(exception);
+        }
+    }
+
+    @FXML
+    private void showSales() {
+        UserSession session = sessions.current().orElse(null);
+        if (session == null) {
+            try {
+                navigator.showLogin();
+            } catch (IOException exception) {
+                showError(exception);
+            }
+            return;
+        }
+        if (session.role() != RoleCode.ADMIN && session.role() != RoleCode.STAFF) {
+            showHome();
+            return;
+        }
+        try {
+            Parent view = navigator.load("/fxml/sales.fxml");
+            contentArea.getChildren().setAll(view);
+            sectionTitle.setText("Bán hàng");
+            homeNavButton.setSelected(false);
+            categoriesNavButton.setSelected(false);
+            foodsNavButton.setSelected(false);
+            promotionsNavButton.setSelected(false);
+            tablesNavButton.setSelected(false);
+            salesNavButton.setSelected(true);
+            accountsNavButton.setSelected(false);
         } catch (IOException exception) {
             showError(exception);
         }

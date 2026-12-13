@@ -8,6 +8,7 @@ import com.foodmanagement.dao.PromotionRepository;
 import com.foodmanagement.model.Category;
 import com.foodmanagement.model.Food;
 import com.foodmanagement.model.Promotion;
+import com.foodmanagement.model.SalesMenuSnapshot;
 import com.foodmanagement.security.PasswordHasher;
 import com.foodmanagement.security.RoleCode;
 import com.foodmanagement.security.SessionManager;
@@ -87,17 +88,24 @@ class FoodServiceTest {
         Fixture fixture = new Fixture();
         fixture.admin();
         Food food = fixture.service.create("Cập nhật", 1, new BigDecimal("10.00"), null,
-                null, 10L, false);
+                null, 10L, true);
+        assertTrue(fixture.service.findAvailable().stream().anyMatch(item -> item.id() == food.id()));
         fixture.promotions.expire(10L);
 
         Food updated = fixture.service.update(food.id(), "Cập nhật", 1, new BigDecimal("25.75"),
-                "Mô tả mới", "images/new.png", 10L, false);
+                "Mô tả mới", "images/new.png", 10L, true);
         assertEquals(food.name(), updated.name());
         assertEquals(new BigDecimal("25.75"), updated.price());
         assertEquals(10L, updated.promotionId());
+        assertTrue(updated.available());
+        assertTrue(fixture.service.findAvailable().stream().anyMatch(item -> item.id() == food.id()),
+                "An expired promotion must not make an otherwise available food disappear from the menu");
+        assertThrows(BusinessException.class, () -> fixture.service.create("Món gán ưu đãi cũ", 1,
+                BigDecimal.ONE, null, null, 10L, true),
+                "A new food assignment must reject a promotion that is no longer usable");
 
         updated = fixture.service.update(food.id(), "Tên đổi", 1, new BigDecimal("25.75"),
-                null, null, null, false);
+                null, null, null, true);
         assertNull(updated.promotionId());
         Food other = fixture.service.create("Tên khác", 1, BigDecimal.ONE, null, null, null, false);
         assertThrows(BusinessException.class, () -> fixture.service.update(food.id(), other.name(), 1,
@@ -244,6 +252,34 @@ class FoodServiceTest {
         }
         @Override public Optional<Promotion> findById(long id) { return Optional.ofNullable(rows.get(id)); }
         @Override public boolean isUsableNow(long id) { return usable.contains(id); }
+        @Override public boolean nameExists(String name, Long exceptId) {
+            return rows.values().stream().anyMatch(row -> !java.util.Objects.equals(row.id(), exceptId)
+                    && row.name().equalsIgnoreCase(name));
+        }
+        @Override public long create(String name, BigDecimal discountPercent, LocalDateTime startsAt,
+                                     LocalDateTime endsAt, boolean active) {
+            long id = rows.keySet().stream().mapToLong(Long::longValue).max().orElse(0) + 1;
+            rows.put(id, new Promotion(id, name, discountPercent, startsAt, endsAt, active));
+            return id;
+        }
+        @Override public boolean update(long id, String name, BigDecimal discountPercent, LocalDateTime startsAt,
+                                        LocalDateTime endsAt, boolean active) {
+            if (!rows.containsKey(id)) return false;
+            rows.put(id, new Promotion(id, name, discountPercent, startsAt, endsAt, active));
+            return true;
+        }
+        @Override public boolean setActive(long id, boolean active) {
+            Promotion old = rows.get(id);
+            if (old == null) return false;
+            rows.put(id, new Promotion(id, old.name(), old.discountPercent(), old.startsAt(), old.endsAt(), active));
+            if (active) usable.add(id); else usable.remove(id);
+            return true;
+        }
+        @Override public boolean hasFoods(long id) { return false; }
+        @Override public com.foodmanagement.dao.PromotionDeleteResult deleteIfUnreferenced(long id) {
+            return rows.remove(id) == null ? com.foodmanagement.dao.PromotionDeleteResult.NOT_FOUND
+                    : com.foodmanagement.dao.PromotionDeleteResult.DELETED;
+        }
     }
 
     private static final class MemoryFoods implements FoodRepository {
@@ -264,6 +300,11 @@ class FoodServiceTest {
         @Override public List<Food> findAvailable() {
             return rows.values().stream().filter(Food::available)
                     .filter(food -> categories.findById(food.categoryId()).map(Category::active).orElse(false)).toList();
+        }
+        @Override public SalesMenuSnapshot findAvailableForSalesSnapshot() {
+            List<SalesMenuSnapshot.Entry> entries = findAvailable().stream()
+                    .map(food -> new SalesMenuSnapshot.Entry(food, null, null)).toList();
+            return new SalesMenuSnapshot(entries, LocalDateTime.of(2026, 12, 1, 10, 30));
         }
         @Override public Optional<Food> findById(long id) { return Optional.ofNullable(rows.get(id)); }
         @Override public List<Food> search(String name, Long categoryId, Boolean available) {

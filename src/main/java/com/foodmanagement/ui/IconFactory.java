@@ -34,7 +34,9 @@ public final class IconFactory {
         DELETE("M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"),
         CATEGORY("M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"),
         FOOD("M4 8h16l-1.5 12h-13L4 8ZM3 8l2-4h14l2 4M9 12v4M15 12v4"),
-        TABLES("M3 7h18M5 7v13M19 7v13M3 12h18M3 17h18");
+        PROMOTION("M20 13L12.5 20.5a2.1 2.1 0 0 1-3 0L3.5 14.5a2.1 2.1 0 0 1 0-3L11 4h8v8ZM15.5 8.5h.01"),
+        TABLES("M3 7h18M5 7v13M19 7v13M3 12h18M3 17h18"),
+        SALES("M4 5h2l2.2 11h9.7l2-8H7M9 20a1 1 0 1 0 0-.01M17 20a1 1 0 1 0 0-.01");
 
         private final String path;
         Name(String path) { this.path = path; }

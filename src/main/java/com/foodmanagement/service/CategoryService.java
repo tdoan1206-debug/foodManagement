@@ -38,6 +38,21 @@ public final class CategoryService {
         return categories.findActive();
     }
 
+    /** Read-only category list for ADMIN/STAFF sales screens; management APIs remain ADMIN-only. */
+    public List<Category> findActiveForSales() throws SQLException {
+        UserSession session = sessions.requireSession();
+        if (session.role() != RoleCode.ADMIN && session.role() != RoleCode.STAFF) {
+            throw new SecurityException("Bạn không có quyền xem danh mục thực đơn.");
+        }
+        UserAccountDetails current = accounts.findById(session.accountId()).orElse(null);
+        if (current == null || !current.user().active()
+                || !session.role().name().equals(current.role().code())) {
+            sessions.end();
+            throw new SecurityException("Tài khoản hoặc quyền truy cập đã thay đổi. Vui lòng đăng nhập lại.");
+        }
+        return categories.findActive();
+    }
+
     public Optional<Category> findById(long id) throws SQLException {
         requireActiveAdmin();
         validateId(id);

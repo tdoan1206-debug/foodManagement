@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Circle?>
+<StackPane xmlns:fx="http://javafx.com/fxml/1" fx:id="viewRoot"
+           fx:controller="com.foodmanagement.ui.controller.SalesController" styleClass="sales-view root">
+    <VBox fx:id="tableSelectionView" spacing="16" styleClass="sales-table-selection">
+        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="sales-heading">
+            <VBox spacing="4" HBox.hgrow="ALWAYS">
+                <Label text="Chọn bàn" styleClass="content-title"/>
+                <Label text="Chọn bàn trống để bắt đầu hoặc bàn đang phục vụ để mở lại đơn." wrapText="true"
+                       styleClass="content-description"/>
+            </VBox>
+            <Button fx:id="refreshTablesButton" text="Làm mới" onAction="#refreshTables"
+                    styleClass="secondary-button" accessibleText="Làm mới trạng thái bàn"/>
+        </HBox>
+
+        <HBox alignment="CENTER_LEFT" spacing="8" styleClass="sales-toolbar">
+            <HBox alignment="CENTER_LEFT" spacing="7" styleClass="search-box" HBox.hgrow="ALWAYS">
+                <StackPane fx:id="tableSearchIcon" styleClass="search-icon-placeholder"/>
+                <TextField fx:id="tableSearchField" promptText="Tìm tên bàn" accessibleText="Tìm bàn theo tên"
+                           styleClass="search-field" HBox.hgrow="ALWAYS"/>
+            </HBox>
+        </HBox>
+
+        <StackPane fx:id="tableResultsHost" VBox.vgrow="ALWAYS" styleClass="sales-results-host">
+            <ScrollPane fx:id="tableScrollPane" fitToWidth="true" hbarPolicy="NEVER"
+                        accessibleText="Danh sách bàn để mở đơn" styleClass="sales-table-scroll">
+                <content>
+                    <TilePane fx:id="tableTiles" hgap="12" vgap="12" prefTileWidth="220"
+                              tileAlignment="TOP_LEFT" styleClass="sales-table-tiles"/>
+                </content>
+            </ScrollPane>
+            <VBox fx:id="tableLoadingBox" alignment="CENTER" spacing="8" styleClass="sales-message-state"
+                  visible="false" managed="false">
+                <ProgressIndicator prefWidth="28" prefHeight="28" maxWidth="28" maxHeight="28"/>
+                <Label text="Đang tải trạng thái bàn" styleClass="content-description"/>
+            </VBox>
+            <VBox fx:id="tableEmptyBox" alignment="CENTER" spacing="8" styleClass="sales-message-state"
+                  visible="false" managed="false">
+                <Label fx:id="tableEmptyTitle" text="Chưa có bàn phù hợp" styleClass="table-empty-title"/>
+                <Label text="Thử đổi từ khóa hoặc kiểm tra danh sách bàn." styleClass="content-description"/>
+            </VBox>
+            <VBox fx:id="tableErrorBox" alignment="CENTER" spacing="12" styleClass="sales-message-state"
+                  visible="false" managed="false">
+                <Label text="Không thể tải trạng thái bàn" styleClass="table-empty-title"/>
+                <Label fx:id="tableErrorLabel" text="Đã xảy ra lỗi khi tải dữ liệu." wrapText="true"
+                       styleClass="content-description"/>
+                <Button text="Thử lại" onAction="#refreshTables" styleClass="secondary-button"/>
+            </VBox>
+        </StackPane>
+        <Label fx:id="tableResultLabel" text="Đang tải bàn" styleClass="content-description"/>
+    </VBox>
+
+    <BorderPane fx:id="orderView" styleClass="sales-order-view" visible="false" managed="false">
+        <top>
+            <HBox alignment="CENTER_LEFT" spacing="12" styleClass="sales-order-heading">
+                <Button fx:id="backToTablesButton" text="Danh sách bàn" onAction="#backToTables"
+                        styleClass="secondary-button" accessibleText="Quay lại danh sách bàn"/>
+                <VBox spacing="3" HBox.hgrow="ALWAYS">
+                    <Label fx:id="orderTableLabel" text="Bàn" styleClass="sales-current-table"/>
+                    <HBox alignment="CENTER_LEFT" spacing="8">
+                        <Label fx:id="orderCodeLabel" text="Đơn hàng" styleClass="content-description"/>
+                        <Circle radius="3.5" styleClass="sales-status-dot"/>
+                        <Label fx:id="orderStatusLabel" text="Đang phục vụ" styleClass="sales-order-status"/>
+                    </HBox>
+                </VBox>
+                <Button fx:id="refreshOrderButton" text="Làm mới" onAction="#refreshOrderData"
+                        styleClass="secondary-button" accessibleText="Làm mới thực đơn và đơn hàng"/>
+            </HBox>
+        </top>
+        <center>
+            <HBox spacing="16" styleClass="sales-workspace">
+                <VBox spacing="12" HBox.hgrow="ALWAYS" styleClass="sales-menu-pane">
+                    <Label text="Thực đơn" styleClass="sales-section-title"/>
+                    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="sales-menu-toolbar">
+                        <HBox alignment="CENTER_LEFT" spacing="7" styleClass="search-box" HBox.hgrow="ALWAYS">
+                            <StackPane fx:id="menuSearchIcon" styleClass="search-icon-placeholder"/>
+                            <TextField fx:id="menuSearchField" promptText="Tìm món ăn"
+                                       accessibleText="Tìm món theo tên" styleClass="search-field"
+                                       HBox.hgrow="ALWAYS"/>
+                        </HBox>
+                        <ComboBox fx:id="categoryFilter" accessibleText="Lọc món theo danh mục"
+                                  prefWidth="190" minWidth="150" styleClass="combo-box"/>
+                    </HBox>
+                    <StackPane fx:id="menuResultsHost" VBox.vgrow="ALWAYS" styleClass="sales-menu-results">
+                        <ListView fx:id="menuList" accessibleText="Món đang kinh doanh" styleClass="sales-menu-list"/>
+                        <VBox fx:id="menuLoadingBox" alignment="CENTER" spacing="8" styleClass="sales-message-state"
+                              visible="false" managed="false">
+                            <ProgressIndicator prefWidth="28" prefHeight="28" maxWidth="28" maxHeight="28"/>
+                            <Label text="Đang tải thực đơn" styleClass="content-description"/>
+                        </VBox>
+                        <VBox fx:id="menuEmptyBox" alignment="CENTER" spacing="8" styleClass="sales-message-state"
+                              visible="false" managed="false">
+                            <Label fx:id="menuEmptyTitle" text="Chưa có món phù hợp" styleClass="table-empty-title"/>
+                            <Label text="Danh mục hiện chưa có món đang kinh doanh." wrapText="true"
+                                   styleClass="content-description"/>
+                        </VBox>
+                        <VBox fx:id="menuErrorBox" alignment="CENTER" spacing="12" styleClass="sales-message-state"
+                              visible="false" managed="false">
+                            <Label text="Không thể tải thực đơn" styleClass="table-empty-title"/>
+                            <Label fx:id="menuErrorLabel" text="Đã xảy ra lỗi khi tải dữ liệu." wrapText="true"
+                                   styleClass="content-description"/>
+                            <Button text="Thử lại" onAction="#refreshOrderData" styleClass="secondary-button"/>
+                        </VBox>
+                    </StackPane>
+                    <Label fx:id="menuResultLabel" text="" styleClass="content-description"/>
+                </VBox>
+
+                <VBox spacing="12" styleClass="sales-order-pane">
+                    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="sales-order-list-heading">
+                        <Label text="Món đã gọi" styleClass="sales-section-title" HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="itemCountLabel" text="0 món" styleClass="sales-item-count"/>
+                    </HBox>
+                    <StackPane fx:id="detailsHost" VBox.vgrow="ALWAYS" styleClass="sales-details-host">
+                        <ListView fx:id="detailsList" accessibleText="Chi tiết món trong đơn" styleClass="sales-details-list"/>
+                        <VBox fx:id="detailsEmptyBox" alignment="CENTER" spacing="8" styleClass="sales-message-state"
+                              visible="false" managed="false">
+                            <Label text="Chưa có món trong đơn" styleClass="table-empty-title"/>
+                            <Label text="Chọn món ở thực đơn để ghi vào đơn hàng." wrapText="true"
+                                   styleClass="content-description"/>
+                        </VBox>
+                        <VBox fx:id="detailsLoadingBox" alignment="CENTER" spacing="8" styleClass="sales-message-state"
+                              visible="false" managed="false">
+                            <ProgressIndicator prefWidth="28" prefHeight="28" maxWidth="28" maxHeight="28"/>
+                            <Label text="Đang tải chi tiết đơn" styleClass="content-description"/>
+                        </VBox>
+                    </StackPane>
+                    <Label fx:id="orderMessageLabel" text="" wrapText="true" styleClass="sales-order-message"/>
+                    <Separator/>
+                    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="sales-subtotal-row">
+                        <Label text="Tạm tính" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="subtotalLabel" text="0 ₫" styleClass="sales-subtotal-value"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="sales-discount-row">
+                        <Label text="Giảm giá" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="discountLabel" text="−0 ₫" styleClass="sales-discount-value"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="sales-total-row">
+                        <Label text="Tổng dự kiến" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="totalLabel" text="0 ₫" styleClass="sales-total-value"/>
+                    </HBox>
+                </VBox>
+            </HBox>
+        </center>
+    </BorderPane>
+</StackPane>
