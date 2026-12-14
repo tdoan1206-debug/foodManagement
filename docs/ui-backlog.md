@@ -48,8 +48,16 @@ Các mục dưới đây được thấy khi review giao diện JavaFX thực t�
 - JavaFX 21 phát cảnh báo runtime khi lớp JavaFX được nạp từ unnamed module; ứng dụng hiện chưa khai báo `module-info.java`. Build và FXML integration test vẫn thành công.
 - `AccountsController` đang dùng `TableView.CONSTRAINED_RESIZE_POLICY`, API bị đánh dấu deprecated. Chưa ảnh hưởng chức năng; đánh giá khi có thay đổi liên quan đến bảng.
 - Chưa chạy tranh chấp transaction thực tế trong tình huống chỉ còn một ADMIN hoạt động, vì việc dựng tình huống đó sẽ yêu cầu sửa trạng thái/vai trò tài khoản demo. DAO đã được review về khóa dòng ADMIN và transaction; unit test kiểm tra chính sách ngăn bỏ ADMIN cuối cùng.
-- Chưa tự thao tác thủ công toàn bộ màn hình bằng chuột/bàn phím. Integration smoke xác minh FXML, tải vai trò, trạng thái điều khiển, điều hướng và đăng xuất; các nghiệp vụ lưu được xác minh ở service/integration test.
+- Người dùng đã xác nhận hoàn tất checklist thao tác thủ công Ngày 7: đăng nhập, POS, gọi món, tiền mặt/tiền thừa, chuyển khoản mô phỏng, xem/lưu/mở PDF và trạng thái bàn. Codex không trực tiếp điều khiển cửa sổ hệ điều hành. Kiểm thử bàn phím vật lý xuyên toàn bộ ứng dụng và DPI 125% vẫn chưa được xác nhận.
 - Một log của tiến trình JavaFX cũ nhắc đến `PasswordInput.passwordField` bị null. Trường đó không tồn tại trong source hiện tại; FXML integration test của bản mới xác nhận các `PasswordInput` được khởi tạo. Đối chiếu lại nếu lỗi xuất hiện trong đợt kiểm tra thủ công.
+
+## Backlog kỹ thuật Ngày 10
+
+- [ ] Đánh giá trách nhiệm và trạng thái bất đồng bộ của `PaymentDialogController`; chỉ tách lớp nếu giảm được độ phức tạp mà vẫn giữ nguyên luồng nghiệp vụ.
+- [ ] Theo dõi độ ổn định JavaFX integration test, nhất là việc materialize `ListCell` và selector theo ID dòng; tiếp tục dùng đồng bộ theo JavaFX pulse, không dựa vào sleep cố định.
+- [ ] Đánh giá cấu hình JavaFX module để xử lý cảnh báo unnamed module khi chạy/test/đóng gói.
+- [ ] Thay API deprecated `TableView.CONSTRAINED_RESIZE_POLICY` trong `AccountsController` khi chỉnh sửa màn hình bảng.
+- [ ] Xác minh lại các mục UI/UX đã hoãn ở DPI 125%, kích thước cửa sổ khác nhau và thao tác bàn phím trước khi sửa.
 
 ## Tham chiếu
 

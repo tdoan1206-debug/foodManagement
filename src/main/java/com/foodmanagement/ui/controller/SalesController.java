@@ -3,6 +3,7 @@ package com.foodmanagement.ui.controller;
 import com.foodmanagement.model.Category;
 import com.foodmanagement.model.Food;
 import com.foodmanagement.model.FoodOrder;
+import com.foodmanagement.model.InvoiceDetails;
 import com.foodmanagement.model.OrderDetail;
 import com.foodmanagement.model.OrderLinePricing;
 import com.foodmanagement.model.OrderStatus;
@@ -15,11 +16,15 @@ import com.foodmanagement.service.BusinessException;
 import com.foodmanagement.service.CategoryService;
 import com.foodmanagement.service.FoodService;
 import com.foodmanagement.service.OrderService;
+import com.foodmanagement.service.PaymentService;
 import com.foodmanagement.service.RestaurantTableService;
 import com.foodmanagement.ui.IconFactory;
 import com.foodmanagement.ui.UiDialogs;
 import com.foodmanagement.ui.UiErrors;
 import com.foodmanagement.ui.UiTaskRunner;
+import com.foodmanagement.ui.AppNavigator;
+import com.foodmanagement.security.RoleCode;
+import com.foodmanagement.security.SessionManager;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -54,6 +59,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.io.IOException;
+import java.util.function.Consumer;
 
 /** Table selection, menu browsing, and persisted order entry for ADMIN and STAFF. */
 public final class SalesController {
@@ -61,6 +68,9 @@ public final class SalesController {
     private final FoodService foods;
     private final CategoryService categories;
     private final RestaurantTableService tables;
+    private final PaymentService payments;
+    private final SessionManager sessions;
+    private final AppNavigator navigator;
     private final AtomicLong requestSequence = new AtomicLong();
     private final ObservableList<SalesMenuItem> visibleFoods = FXCollections.observableArrayList();
     private final ObservableList<OrderDetail> orderDetails = FXCollections.observableArrayList();
@@ -76,6 +86,7 @@ public final class SalesController {
     private boolean addingFood;
     private boolean updatingDetails;
     private boolean menuLoaded;
+    private boolean paymentFlowOpen;
     private BigDecimal orderSubtotal = BigDecimal.ZERO.setScale(2);
     private BigDecimal orderDiscount = BigDecimal.ZERO.setScale(2);
     private BigDecimal orderTotal = BigDecimal.ZERO.setScale(2);
@@ -118,13 +129,23 @@ public final class SalesController {
     @FXML private Label subtotalLabel;
     @FXML private Label discountLabel;
     @FXML private Label totalLabel;
+    @FXML private Button paymentButton;
 
     public SalesController(OrderService orders, FoodService foods, CategoryService categories,
                            RestaurantTableService tables) {
+        this(orders, foods, categories, tables, null, null, null);
+    }
+
+    public SalesController(OrderService orders, FoodService foods, CategoryService categories,
+                           RestaurantTableService tables, PaymentService payments,
+                           SessionManager sessions, AppNavigator navigator) {
         this.orders = orders;
         this.foods = foods;
         this.categories = categories;
         this.tables = tables;
+        this.payments = payments;
+        this.sessions = sessions;
+        this.navigator = navigator;
     }
 
     @FXML
@@ -150,7 +171,14 @@ public final class SalesController {
 
     @FXML
     private void refreshTables() {
-        if (disposed || tableOperationInProgress) return;
+        refreshTables(null);
+    }
+
+    private void refreshTables(Consumer<Boolean> onFinished) {
+        if (disposed || tableOperationInProgress) {
+            if (onFinished != null) onFinished.accept(false);
+            return;
+        }
         long request = requestSequence.incrementAndGet();
         tableResultLabel.setText("Đang tải bàn");
         showTableState(tableLoadingBox);
@@ -161,6 +189,7 @@ public final class SalesController {
             allTables = loaded.get();
             refreshTablesButton.setDisable(false);
             renderTables();
+            if (onFinished != null) onFinished.accept(true);
         }, failure -> {
             if (!isCurrent(request)) return;
             allTables = List.of();
@@ -168,6 +197,7 @@ public final class SalesController {
             tableResultLabel.setText("Không tải được trạng thái bàn");
             tableErrorLabel.setText(UiErrors.message(failure));
             showTableState(tableErrorBox);
+            if (onFinished != null) onFinished.accept(false);
         });
     }
 
@@ -177,6 +207,7 @@ public final class SalesController {
         tableOperationInProgress = false;
         addingFood = false;
         updatingDetails = false;
+        paymentFlowOpen = false;
         currentOrder = null;
         currentTable = null;
         menuLoaded = false;
@@ -379,6 +410,7 @@ public final class SalesController {
         detailsList.setManaged(!empty);
         detailsEmptyBox.setVisible(empty);
         detailsEmptyBox.setManaged(empty);
+        updatePaymentButton();
     }
 
     private void addFood(Food food) {
@@ -421,10 +453,92 @@ public final class SalesController {
 
     private void updateAddControls() {
         if (menuList == null) return;
-        menuList.setDisable(addingFood || updatingDetails || !menuLoaded);
-        detailsList.setDisable(updatingDetails);
-        backToTablesButton.setDisable(updatingDetails);
-        refreshOrderButton.setDisable(addingFood || updatingDetails);
+        boolean locked = paymentFlowOpen;
+        menuList.setDisable(addingFood || updatingDetails || !menuLoaded || locked);
+        detailsList.setDisable(updatingDetails || locked);
+        backToTablesButton.setDisable(updatingDetails || locked);
+        refreshOrderButton.setDisable(addingFood || updatingDetails || locked);
+        updatePaymentButton();
+    }
+
+    @FXML
+    private void openPayment() {
+        if (!canOpenPayment()) return;
+        paymentFlowOpen = true;
+        updateAddControls();
+        long orderId = currentOrder.id();
+        String tableName = currentTable.name();
+        try {
+            navigator.openModal("/fxml/payment.fxml", "Thanh toán", 560,
+                    PaymentDialogController.class, dialog -> dialog.configure(orderId, tableName,
+                            () -> {
+                                paymentFlowOpen = false;
+                                updateAddControls();
+                            }, invoice -> paymentCompleted(invoice, dialog::ownerRefreshCompleted),
+                            this::orderUnavailable));
+        } catch (IOException | RuntimeException failure) {
+            paymentFlowOpen = false;
+            orderMessageLabel.setText(UiErrors.message(failure));
+            orderMessageLabel.getStyleClass().setAll("sales-order-message", "status-error");
+            updateAddControls();
+        }
+    }
+
+    private boolean canOpenPayment() {
+        if (disposed || paymentFlowOpen || addingFood || updatingDetails || !menuLoaded
+                || currentOrder == null || currentTable == null || orderDetails.isEmpty()
+                || payments == null || navigator == null || sessions == null
+                || currentOrder.status() != OrderStatus.OPEN) return false;
+        return sessions.current().map(session -> session.role() == RoleCode.ADMIN
+                || session.role() == RoleCode.STAFF).orElse(false);
+    }
+
+    private void updatePaymentButton() {
+        if (paymentButton == null) return;
+        boolean available = canOpenPayment();
+        paymentButton.setDisable(!available);
+        if (available) {
+            paymentButton.setTooltip(new Tooltip("Mở báo giá và chọn phương thức thanh toán"));
+        } else if (payments == null) {
+            paymentButton.setTooltip(new Tooltip("Thanh toán hiện chưa được cấu hình"));
+        } else if (currentOrder == null || currentTable == null) {
+            paymentButton.setTooltip(new Tooltip("Mở một bàn và thêm ít nhất một món trước khi thanh toán"));
+        } else if (orderDetails.isEmpty()) {
+            paymentButton.setTooltip(new Tooltip("Đơn hàng cần có ít nhất một món"));
+        } else if (addingFood || updatingDetails || paymentFlowOpen) {
+            paymentButton.setTooltip(new Tooltip("Đợi thao tác trên đơn hoàn tất"));
+        } else if (sessions == null || sessions.current().isEmpty()) {
+            paymentButton.setTooltip(new Tooltip("Vui lòng đăng nhập lại để thanh toán"));
+        } else {
+            paymentButton.setTooltip(new Tooltip("Chỉ thanh toán đơn đang mở"));
+        }
+    }
+
+    private void paymentCompleted(InvoiceDetails invoice, Consumer<Boolean> onRefreshFinished) {
+        if (currentOrder == null || invoice.invoice().orderId() != currentOrder.id()) return;
+        clearCurrentOrder();
+        showTableSelection();
+        refreshTables(onRefreshFinished);
+    }
+
+    private void orderUnavailable() {
+        clearCurrentOrder();
+        showTableSelection();
+        refreshTables();
+    }
+
+    private void clearCurrentOrder() {
+        currentOrder = null;
+        currentTable = null;
+        menuLoaded = false;
+        orderDetails.clear();
+        linePricingByDetailId = java.util.Map.of();
+        orderSubtotal = BigDecimal.ZERO.setScale(2);
+        orderDiscount = BigDecimal.ZERO.setScale(2);
+        orderTotal = BigDecimal.ZERO.setScale(2);
+        clearOrderMessage();
+        renderDetails();
+        updateAddControls();
     }
 
     private void applySummary(OrderSummary summary) {

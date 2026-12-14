@@ -14,6 +14,7 @@ import com.foodmanagement.security.UserSession;
 import com.foodmanagement.service.PromotionService;
 import com.foodmanagement.ui.controller.PromotionFormController;
 import com.foodmanagement.ui.controller.PromotionsController;
+import javafx.animation.AnimationTimer;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.Parent;
@@ -52,6 +53,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -298,12 +300,36 @@ class PromotionUiIntegrationTest {
     }
 
     private static void awaitFxCondition(Callable<Boolean> condition, String message) throws Exception {
+        if (fx(condition)) return;
+        CountDownLatch completed = new CountDownLatch(1);
+        AtomicReference<Boolean> matched = new AtomicReference<>(false);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (System.nanoTime() < deadline) {
-            if (fx(condition)) return;
-            Thread.sleep(25);
-        }
-        fail(message);
+        AnimationTimer timer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                try {
+                    if (condition.call()) {
+                        matched.set(true);
+                        stop();
+                        completed.countDown();
+                    } else if (System.nanoTime() >= deadline) {
+                        stop();
+                        completed.countDown();
+                    }
+                } catch (Throwable exception) {
+                    failure.set(exception);
+                    stop();
+                    completed.countDown();
+                }
+            }
+        };
+        Platform.runLater(timer::start);
+        assertTrue(completed.await(11, TimeUnit.SECONDS), message + " (JavaFX pulse wait expired)");
+        if (failure.get() instanceof Exception exception) throw exception;
+        if (failure.get() instanceof Error error) throw error;
+        if (failure.get() != null) throw new RuntimeException(failure.get());
+        assertTrue(matched.get(), message);
     }
 
     private static <T> T fx(Callable<T> action) throws Exception {

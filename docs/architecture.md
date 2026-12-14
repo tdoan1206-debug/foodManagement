@@ -2,7 +2,7 @@
 
 ## Tổng quan
 
-Ứng dụng desktop JavaFX theo MVC, bổ sung Service và DAO. Luồng phụ thuộc: View (FXML/CSS) → Controller → Service → DAO → JDBC/MySQL. Model chứa dữ liệu và kiểu miền; Config cung cấp kết nối; Security xử lý BCrypt và vai trò; Util chứa định dạng tiền/ngày. Xuất PDF là phạm vi dự kiến của Ngày 7, chưa triển khai.
+Ứng dụng desktop JavaFX theo MVC, bổ sung Service và DAO. Luồng phụ thuộc: View (FXML/CSS) → Controller → Service → DAO → JDBC/MySQL. Model chứa dữ liệu và kiểu miền; Config cung cấp kết nối; Security xử lý BCrypt và vai trò; Util chứa định dạng tiền/ngày. Ngày 7 đã hoàn thành thanh toán mô phỏng và xem/xuất hóa đơn PDF trên kiến trúc hiện có.
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,10 @@ flowchart LR
   D --> J[JDBC]
   J --> M[(MySQL 8)]
   S --> P[Security / Policy]
-  C --> U[Util / PDF]
+  C --> U[Util]
+  S --> PDF[InvoicePdfService]
+  PDF --> BOX[PDFBox / embedded Noto Sans]
+  PDF --> META[InvoicePdfMetadataDao: current table and staff labels]
 ```
 
 ## Quy tắc tầng
@@ -50,7 +53,7 @@ Ngày 1, `Main` dựng một Stage JavaFX tối thiểu để xác minh môi tr�
 - `OrderDao` đọc header, dòng chi tiết, liên kết khuyến mại hiện tại của từng món và `CURRENT_TIMESTAMP` trong một câu SELECT. `OrderPricingService` chỉ áp dụng phần trăm khi order đang OPEN, liên kết món còn tồn tại, dữ liệu khuyến mại hợp lệ và thời điểm DB nằm trong khoảng `[starts_at, ends_at)`. `Promotion.isUsableAt` là predicate dùng chung cho danh sách quản trị, menu bán hàng và giá đơn.
 - Giá gốc của mỗi dòng lấy từ `order_details.unit_price × quantity`. Mức giảm được tính bằng `BigDecimal`, làm tròn HALF_UP đến hai chữ số thập phân cho từng dòng trước khi cộng; tổng tiền là subtotal trừ tổng giảm. Giới hạn subtotal/tổng theo `DECIMAL(14,2)` là `999999999999.99`. Giao diện chỉ hiển thị `OrderSummary` mà Service đã tính.
 - Khuyến mại đang bật/tắt, hết hạn hoặc thay đổi liên kết món sẽ ảnh hưởng lần đọc tiếp theo của order OPEN; dữ liệu đơn không ghi snapshot khuyến mại riêng trong schema hiện tại. Truy vấn giá là một SELECT nhất quán, không khóa thêm dòng promotion/food; các transaction gọi món và chỉnh sửa order vẫn dùng thứ tự khóa hiện có.
-- Order PAID/CANCELLED không được tính lại theo khuyến mại hiện hành. Hóa đơn đã lưu không bị thay đổi. **Hợp đồng cho Ngày 7:** nghiệp vụ thanh toán phải khóa/kiểm tra order và tính subtotal, discount, total lại từ snapshot dòng món cùng trạng thái/link khuyến mại trong transaction thanh toán; không dùng số tổng từ giao diện hoặc lần đọc trước làm nguồn ghi hóa đơn.
+- Order PAID/CANCELLED không được tính lại theo khuyến mại hiện hành. Hóa đơn đã lưu không bị thay đổi. Prompt 2.1 hiện thực thanh toán trên cùng transaction: khóa/kiểm tra order, đọc lại dòng món và khuyến mại, tính subtotal/discount/total bằng `OrderPricingService`, không dùng số tổng giao diện làm nguồn ghi.
 - Prompt 2.6 không thêm nút thanh toán, không tạo hóa đơn và không sửa `schema.sql`/`seed.sql`.
 
 ## Quản lý khuyến mại và bán hàng theo bàn (Ngày 6)
@@ -61,8 +64,21 @@ Ngày 1, `Main` dựng một Stage JavaFX tối thiểu để xác minh môi tr�
 - Các transaction cập nhật order dùng thứ tự khóa **bàn → đơn → danh mục → món → chi tiết**. Gọi món đọc lại món/giá từ MySQL trong transaction và lưu `food_name_snapshot` cùng `unit_price`; tăng số lượng chỉ được phép khi món/danh mục còn hợp lệ và snapshot hiện hành khớp. Giảm, sửa ghi chú và xóa dòng chỉ tác động chi tiết thuộc đúng đơn OPEN. Xóa dòng cuối không tự đóng đơn.
 - `OrderPricingSnapshot` gom order, dòng chi tiết, liên kết promotion hiện hành và một thời điểm DB. `OrderPricingService` thuần nghiệp vụ tạo `OrderLinePricing` và `OrderSummary`; Controller chỉ trình bày kết quả này. Không sao chép công thức discount trong giao diện.
 - `UiTaskRunner` chuyển JDBC khỏi JavaFX Application Thread; kết quả thành công/lỗi được đưa lại JavaFX thread trước khi cập nhật view. POS dùng request sequence và order ID để bỏ qua kết quả cũ khi người dùng chuyển bàn.
-- API đọc pricing snapshot hiện mở connection riêng và không khóa order. Ngày 7 phải bổ sung đường đọc trong cùng transaction thanh toán: khóa/kiểm tra order, đọc lại dòng và khuyến mại tại thời điểm đó, tính lại bằng `OrderPricingService`, chống invoice trùng và commit trạng thái order/invoice cùng nhau. Không lấy tổng dự kiến từ UI làm nguồn ghi.
-- Schema hiện lưu tổng `discount_amount` trên invoice nhưng `order_details` không lưu promotion ID/phần trăm snapshot theo dòng. Nếu hóa đơn PDF cần lịch sử khuyến mại từng món, phải quyết định yêu cầu lưu lịch sử ở Ngày 7; không sửa schema trong Ngày 6.
+- API đọc pricing snapshot thông thường vẫn không khóa order; riêng thanh toán Prompt 2.1 dùng đường đọc trên cùng connection/transaction có khóa và kiểm tra trạng thái trước khi ghi. Không dùng tổng dự kiến từ UI làm nguồn ghi.
+- Schema lưu `food_name_snapshot` và `unit_price` theo từng chi tiết, còn subtotal, tổng `discount_amount`, total, tiền nhận/thừa, phương thức và thời điểm nằm trong invoice. `order_details` không lưu khuyến mại snapshot theo dòng; PDF Prompt 2.3 hiển thị thành tiền dòng trước khuyến mại và discount tổng đã lưu trong invoice, không phân bổ lại discount. Không thay đổi schema.
+
+## Thanh toán và xuất hóa đơn (Ngày 7, Prompts 2.1–2.4)
+
+- `PaymentService` xác thực session ADMIN/STAFF và kiểm tra lại tài khoản còn hoạt động/vai trò hiện hành. UI gọi service để lấy quote, settle đơn hoặc đọc hóa đơn; không thực hiện SQL hoặc quyết định tổng tiền.
+- `InvoiceDao` dùng `READ_COMMITTED`, xác minh actor trước khi khóa bàn → đơn → các dòng chi tiết, rồi đọc lại giá/khuyến mại trong một pricing snapshot có thời điểm DB. Service so quote đã xác nhận với snapshot mới nhất; nếu đổi thì từ chối và yêu cầu xác nhận lại. Tổng và tiền nhận dùng `BigDecimal`; tổng từ UI không được tin làm nguồn ghi.
+- Tạo invoice và chuyển order `OPEN` sang `PAID` trong cùng transaction; lỗi trước commit rollback. `UNIQUE` theo order và invoice number cùng kiểm tra trạng thái chặn thanh toán trùng. Trạng thái bàn được suy ra từ việc không còn đơn OPEN, không ghi cột bàn mới.
+- Các thao tác order giữ thứ tự khóa bàn → đơn → danh mục → món → chi tiết khi cần các khóa đó. Thanh toán dùng bàn → đơn → chi tiết; không thêm khóa promotion/food. Một truy vấn pricing snapshot bảo đảm hóa đơn dùng cùng một trạng thái đã commit của dữ liệu giá/khuyến mại.
+- Thanh toán là mô phỏng: tiền mặt ghi số khách đưa/tiền thừa; chuyển khoản chỉ ghi `TRANSFER_SIMULATED` và không gọi API ngân hàng/cổng thanh toán.
+- `InvoicePdfService.write(InvoiceDetails, Path)` định dạng và render PDFBox 3.0.8 độc lập JavaFX. Caller lấy dữ liệu qua `PaymentService`; service PDF không tạo invoice, thanh toán lại hoặc cập nhật MySQL. `InvoicePdfMetadataDao` chỉ đọc liên kết hóa đơn/đơn/bàn và nhân viên để thêm tên hiển thị.
+- Hóa đơn dùng khổ A5 dọc, font Noto Sans static Regular/Bold nhúng trong PDF (SIL Open Font License 1.1). Nội dung tiền dùng `BigDecimal` và dữ liệu đã lưu; thiếu glyph thì từ chối xuất rõ ràng. Dòng snapshot được xuống dòng theo bề rộng thực, tiêu đề bảng lặp ở trang tiếp, trang dài có số trang và trang tổng kết riêng khi cần chỗ.
+- Tên món và giá dòng lấy từ `OrderDetail` snapshot; subtotal/discount/total/phương thức/tiền nhận/tiền thừa lấy nguyên trạng từ `Invoice`. Tên bàn và nhân viên không có snapshot trong schema, nên PDF dùng tên hiện tại; đây là giới hạn lịch sử. Không thêm schema hay dịch vụ bên ngoài.
+- Tệp được ghi vào đường dẫn caller cung cấp khi thư mục đã có và tệp chưa tồn tại. Service dùng tệp tạm trong cùng thư mục, tạo đích bằng `CREATE_NEW`, không ghi đè đích có sẵn, dọn tệp khi lỗi và chỉ trả thành công sau khi ghi hoàn tất. `InvoicePdfService.suggestedFileName(...)` cung cấp tên an toàn cho FileChooser. `Desktop.open` mở đúng PDF đã lưu, không thực thi lệnh shell.
+- `PaymentDialogController` điều phối trạng thái, validation trình bày và tác vụ nền bằng `UiTaskRunner`; các sequence token vô hiệu hóa callback cũ sau đóng dialog. Không lưu lịch sử hội thoại hoặc thêm chức năng tra cứu/lịch sử hóa đơn đầy đủ trong Ngày 7.
 
 ## Thay đổi kiến trúc
 

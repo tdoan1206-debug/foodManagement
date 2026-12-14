@@ -4,7 +4,7 @@
 
 ## Trạng thái
 
-Ngày 6 đã hoàn thành **PASS WITH WARNINGS** sau nghiệm thu thủ công và tổng suite 124/124: quản lý khuyến mại, bán hàng POS, đơn theo bàn, gọi món và tính khuyến mại động. Deadlock FXML lịch sử không tái hiện nhưng chưa xác định được nguyên nhân cũ; chi tiết ở [PROGRESS.md](PROGRESS.md). Ngày 5 quản lý bàn đã hoàn thành **PASS WITH WARNINGS**; Ngày 4 quản lý danh mục/món ăn **PASS**; Ngày 3 đăng nhập, tài khoản và phân quyền đã hoàn thành. Cảnh báo kỹ thuật và UI/UX hoãn đến Ngày 10 được ghi trong [docs/ui-backlog.md](docs/ui-backlog.md).
+Ngày 7 đã hoàn thành và được người dùng nghiệm thu sau khi kiểm thử toàn suite **162/162 PASS** và xác nhận checklist giao diện thủ công. Ngày 7 bổ sung thanh toán tiền mặt/chuyển khoản mô phỏng, lưu hóa đơn, xem hóa đơn vừa thanh toán và xuất PDF tiếng Việt. Chi tiết fingerprint, giới hạn và cảnh báo xem trong [PROGRESS.md](PROGRESS.md). Ngày 6 đã hoàn thành **PASS WITH WARNINGS** sau nghiệm thu thủ công: quản lý khuyến mại, bán hàng POS, đơn theo bàn, gọi món và tính khuyến mại động. Ngày 5 quản lý bàn đã hoàn thành **PASS WITH WARNINGS**; Ngày 4 quản lý danh mục/món ăn **PASS**; Ngày 3 đăng nhập, tài khoản và phân quyền đã hoàn thành. Cảnh báo kỹ thuật và UI/UX hoãn đến Ngày 10 được ghi trong [docs/ui-backlog.md](docs/ui-backlog.md).
 
 Trợ lý AI gợi ý món ăn đã được bổ sung vào phạm vi đồ án và dự kiến triển khai trong Ngày 9. **AI chưa được triển khai và hiện chưa có chatbot hoạt động.** Nhà cung cấp/model API sẽ được chọn khi bước vào ngày đó.
 
@@ -35,6 +35,15 @@ Trợ lý AI gợi ý món ăn đã được bổ sung vào phạm vi đồ án 
 - `OrderPricingService` tính subtotal, giảm giá và tổng bằng `BigDecimal`. Khuyến mại được tính động cho đơn OPEN trong khoảng `[bắt đầu, kết thúc)`, làm tròn HALF_UP từng dòng; thay đổi khuyến mại không ghi đè đơn giá snapshot.
 - **Ranh giới:** Ngày 6 không triển khai thanh toán, tạo hóa đơn, PDF hoặc AI. Thanh toán mô phỏng và PDF thuộc Ngày 7; dashboard/lịch sử thuộc Ngày 8; trợ lý AI thuộc Ngày 9.
 - Kiểm thử cuối: `mvn -o clean compile` BUILD SUCCESS với 82 source file; `mvn -o test` mặc định phát hiện 124 test, 65 pass và 59 integration/UI test skip. Bật MySQL/UI bằng `mvn -o '-Dfoodmanagement.integrationTest=true' test`: 124/124 pass, không failure/error/skip. Baseline/fingerprint chín bảng MySQL trước/sau giống nhau.
+
+## Ngày 7 — Thanh toán mô phỏng và hóa đơn PDF
+
+- ADMIN và STAFF có thể thanh toán đơn OPEN bằng tiền mặt hoặc chuyển khoản mô phỏng. Ứng dụng tính tổng ở backend, kiểm tra tiền khách đưa/tiền thừa, phát hiện quote thay đổi, chống thanh toán lặp và lưu hóa đơn cùng trạng thái đơn trong transaction MySQL. Chuyển khoản chỉ ghi nhận mô phỏng; ứng dụng không kết nối ngân hàng hoặc cổng thanh toán.
+- Sau khi thanh toán, dialog hiển thị kết quả và cho xem chi tiết hoặc lưu PDF nhiều trang. PDF dùng Apache PDFBox 3.0.8 và font Noto Sans Regular/Bold được nhúng để hỗ trợ tiếng Việt; giấy phép SIL Open Font License 1.1 và attribution nằm trong `src/main/resources/fonts/README.md` và `OFL.txt`. Tệp có sẵn không bị ghi đè.
+- PDF dùng tên món/đơn giá snapshot và các tổng đã lưu. Schema hiện không lưu snapshot tên bàn/nhân viên và không lưu discount riêng từng món; PDF dùng tên bàn/nhân viên hiện thời và giữ discount ở mức tổng hóa đơn. PDF là bản demo, không phải hóa đơn điện tử thuế.
+- Hướng dẫn: mở **Bán hàng**, chọn bàn và gọi món; nhấn **Thanh toán**, chọn **Tiền mặt** hoặc **Chuyển khoản mô phỏng**. Với tiền mặt nhập số khách đưa và kiểm tra tiền thừa; với chuyển khoản xác nhận giao dịch mô phỏng. Sau thành công, chọn **Xem chi tiết hóa đơn** hoặc **Xuất PDF**; có thể mở tệp bằng ứng dụng mặc định. Nếu tệp đích đã tồn tại, chọn tên khác.
+- Không có lịch sử hóa đơn đầy đủ, dashboard/thống kê, API thanh toán thật hoặc chức năng in hóa đơn thuế. Lịch sử và thống kê thuộc Ngày 8; trợ lý AI thuộc Ngày 9.
+- Lệnh build và kiểm thử: `mvn -o clean compile`, `mvn -o test`, `mvn -o '-Dfoodmanagement.integrationTest=true' test`. Suite tích hợp cuối chạy đủ 162/162 test, không skip. Baseline DB và giới hạn lịch sử được ghi trong [PROGRESS.md](PROGRESS.md).
 
 ## Yêu cầu môi trường
 
@@ -78,7 +87,7 @@ Tài khoản trình diễn: `admin`, `nhanvien1`, `nhanvien2`, `nhanvien3`; mậ
 Chạy kiểm thử mặc định bằng Maven offline:
 
 ```powershell
-mvn -o clean test
+mvn -o test
 ```
 
 Test JDBC/MySQL và JavaFX integration mặc định bị skip. Sau khi cấu hình database cục bộ, chạy toàn bộ test tích hợp bằng:
@@ -87,9 +96,9 @@ Test JDBC/MySQL và JavaFX integration mặc định bị skip. Sau khi cấu h�
 mvn -o '-Dfoodmanagement.integrationTest=true' test
 ```
 
-Unit test kiểm tra cấu hình, BCrypt, session, xác thực và quy tắc service. Integration test dùng MySQL và JavaFX; fixture có tiền tố `testday3_`, `testday4`, `testday4ui_`, `testday5_`/`testday5ui_`, `testday6order_` và `testday6pos_`. Test dọn chính xác fixture đã tạo kể cả khi có lỗi, không dùng dữ liệu demo làm mục tiêu xóa/cập nhật. Surefire chạy từng test class trong fork riêng để tôn trọng vòng đời singleton của JavaFX; mỗi fork có timeout 180 giây.
+Unit test kiểm tra cấu hình, BCrypt, session, xác thực và quy tắc service. Integration test dùng MySQL và JavaFX; fixture có tiền tố `testday3_`, `testday4*`, `testday4ui_*`, `testday5*`, `testday6add_`, `testday6order_`, `testday6pos_`, `testday6promo*` và `testpay_`. Test dọn chính xác fixture đã tạo kể cả khi có lỗi, không dùng dữ liệu demo làm mục tiêu xóa/cập nhật. Surefire chạy từng test class trong fork riêng để tôn trọng vòng đời singleton của JavaFX; mỗi fork có timeout 180 giây.
 
-Kiểm thử cuối Ngày 6: `mvn -o clean compile` thành công với 82 source file. Lệnh mặc định phát hiện 124 test, 65 pass và 59 integration/UI test skip vì chưa bật property. Lệnh toàn suite ở trên chạy đủ 124/124, không có failure, error hoặc skip. MySQL cục bộ có thể cần được cho phép truy cập ngoài sandbox.
+Kiểm thử cuối Ngày 7: `mvn -o clean compile` thành công với 97 source file. `mvn -o test` phát hiện 162 test; integration/UI test bị skip khi property chưa bật. Lệnh tích hợp ở trên chạy đủ 162/162, không có failure, error hoặc skip. MySQL cục bộ có thể cần được cho phép truy cập ngoài sandbox.
 
 Nếu ứng dụng được một công cụ chạy trong sandbox không kết nối được MySQL trong khi dịch vụ MySQL80 đang chạy và cấu hình cục bộ hợp lệ, có thể mở PowerShell trực tiếp và chạy:
 

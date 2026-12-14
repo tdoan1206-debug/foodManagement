@@ -140,6 +140,9 @@
                         <Label text="Tổng dự kiến" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
                         <Label fx:id="totalLabel" text="0 ₫" styleClass="sales-total-value"/>
                     </HBox>
+                    <Button fx:id="paymentButton" text="Thanh toán" onAction="#openPayment"
+                            styleClass="primary-button" accessibleText="Mở thanh toán mô phỏng"
+                            accessibleHelp="Thanh toán khi đơn đang mở và có ít nhất một món" disable="true"/>
                 </VBox>
             </HBox>
         </center>

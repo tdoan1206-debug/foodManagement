@@ -29,14 +29,17 @@ import com.foodmanagement.service.FoodService;
 import com.foodmanagement.service.PromotionService;
 import com.foodmanagement.service.RestaurantTableService;
 import com.foodmanagement.ui.component.PasswordInput;
+import com.foodmanagement.ui.UiTaskRunner;
 import com.foodmanagement.ui.controller.RestaurantTablesController;
 import com.foodmanagement.ui.controller.RestaurantTableFormController;
 import com.foodmanagement.ui.controller.AccountFormController;
 import com.foodmanagement.ui.controller.CategoryFormController;
 import com.foodmanagement.ui.controller.FoodFormController;
 import com.foodmanagement.ui.controller.PasswordDialogController;
+import com.foodmanagement.ui.controller.PaymentDialogController;
 import com.foodmanagement.model.Food;
 import javafx.application.Platform;
+import javafx.animation.AnimationTimer;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
@@ -105,6 +108,34 @@ class FxmlSmokeIntegrationTest {
     @AfterEach
     void cleanupUiFixture() throws Exception {
         if (uiFixture != null) uiFixture.cleanup();
+    }
+
+    @Test
+    @Order(5)
+    void paymentDialogFxmlAndCssCanBeLoadedWithoutDatabaseAccess() throws Exception {
+        startJavaFxToolkit();
+        Parent dialog = fx(() -> {
+            FXMLLoader loader = new FXMLLoader(FxmlSmokeIntegrationTest.class.getResource("/fxml/payment.fxml"));
+            loader.setControllerFactory(type -> {
+                if (type == PaymentDialogController.class) return new PaymentDialogController(null, null, null);
+                throw new IllegalArgumentException("Unexpected controller " + type.getName());
+            });
+            Parent root = loader.load();
+            root.getStylesheets().add(FxmlSmokeIntegrationTest.class.getResource("/css/app.css").toExternalForm());
+            new Scene(root);
+            root.applyCss();
+            assertNotNull(loader.getNamespace().get("totalLabel"), "The quote amount should be present in FXML");
+            assertNotNull(loader.getNamespace().get("transferMethodButton"),
+                    "The simulated method selector should be present in FXML");
+            assertNotNull(loader.getNamespace().get("invoiceDetailsButton"),
+                    "The paid invoice detail action should be present in FXML");
+            assertNotNull(loader.getNamespace().get("exportInvoicePdfButton"),
+                    "The PDF export action should be present in FXML");
+            return root;
+        });
+        assertNotNull(dialog.lookup("#paymentDialogRoot"), "The payment modal root should load");
+        assertNotNull(dialog.lookup("#confirmButton"), "The confirmation action should load");
+        assertNotNull(dialog.lookup("#invoiceDetailsPane"), "The invoice details panel should load");
     }
 
     private UiFixture createUiFixture() throws Exception {
@@ -453,7 +484,7 @@ class FxmlSmokeIntegrationTest {
             }
         });
         assertTrue(viewsLoaded.await(20, TimeUnit.SECONDS), "JavaFX screens did not load");
-        Thread.sleep(1200);
+        awaitUiTaskQueue();
         CountDownLatch reviewComplete = new CountDownLatch(1);
         Platform.runLater(() -> {
             Stage stage = stageReference.get();
@@ -525,13 +556,15 @@ class FxmlSmokeIntegrationTest {
 
             fx(() -> ((Button) currentTableBoard(activeApp).lookup("#addButton")).fire());
             Stage createDialog = awaitDialog("Thêm bàn");
-            scheduleDialogButtonClick("Quản lý bàn", "OK");
+            CountDownLatch createResultClosed = scheduleDialogButtonClick("Quản lý bàn", "OK");
             fx(() -> {
                 ((TextField) createDialog.getScene().getRoot().lookup("#nameField")).setText(fixtureName);
                 ((TextField) createDialog.getScene().getRoot().lookup("#capacityField")).setText("4");
                 ((TextArea) createDialog.getScene().getRoot().lookup("#noteField")).setText("Fixture UI MySQL");
                 ((Button) createDialog.getScene().getRoot().lookup("#saveButton")).fire();
             });
+            awaitDialogButtonClick(createResultClosed, "create table result");
+            awaitUiTaskQueue();
             RestaurantTable created = awaitTableByName(tableDao, fixtureName);
             tableId = created.id();
             assertTrue(created.active());
@@ -556,13 +589,15 @@ class FxmlSmokeIntegrationTest {
             fx(() -> editActions.getItems().stream().filter(item -> "Chỉnh sửa thông tin".equals(item.getText()))
                     .findFirst().orElseThrow().fire());
             Stage editDialog = awaitDialog("Chỉnh sửa bàn");
-            scheduleDialogButtonClick("Quản lý bàn", "OK");
+            CountDownLatch editResultClosed = scheduleDialogButtonClick("Quản lý bàn", "OK");
             fx(() -> {
                 ((TextField) editDialog.getScene().getRoot().lookup("#nameField")).setText(editedName);
                 ((TextField) editDialog.getScene().getRoot().lookup("#capacityField")).setText("6");
                 ((TextArea) editDialog.getScene().getRoot().lookup("#noteField")).setText("Updated by UI fixture");
                 ((Button) editDialog.getScene().getRoot().lookup("#saveButton")).fire();
             });
+            awaitDialogButtonClick(editResultClosed, "edit table result");
+            awaitUiTaskQueue();
             RestaurantTable updated = awaitTableByName(tableDao, editedName);
             assertEquals(created.id(), updated.id(), "Editing must preserve the table-to-order identity");
             assertEquals(6, updated.capacity());
@@ -688,62 +723,46 @@ class FxmlSmokeIntegrationTest {
     }
 
     private static RestaurantTable awaitTableByName(RestaurantTableDao dao, String name) throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (System.nanoTime() < deadline) {
-            var match = dao.findAll().stream().filter(table -> name.equals(table.name())).findFirst();
-            if (match.isPresent()) return match.get();
-            Thread.sleep(40);
-        }
-        return fail("MySQL table fixture was not persisted: " + name);
+        return dao.findAll().stream().filter(table -> name.equals(table.name())).findFirst()
+                .orElseGet(() -> fail("MySQL table fixture was not persisted: " + name));
     }
 
     private static RestaurantTable awaitTableById(RestaurantTableDao dao, long id) throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (System.nanoTime() < deadline) {
-            var match = dao.findById(id);
-            if (match.isPresent()) return match.get();
-            Thread.sleep(40);
-        }
-        return fail("MySQL table fixture was not found: " + id);
+        return dao.findById(id).orElseGet(() -> fail("MySQL table fixture was not found: " + id));
     }
 
     private static RestaurantTable awaitTableActivity(RestaurantTableDao dao, long id, boolean active)
             throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (System.nanoTime() < deadline) {
-            Optional<RestaurantTable> match = dao.findById(id);
-            if (match.isPresent() && match.get().active() == active) return match.get();
-            Thread.sleep(40);
-        }
-        return fail("MySQL table did not reach expected active state " + active + ": " + id);
+        RestaurantTable table = awaitTableById(dao, id);
+        assertEquals(active, table.active(), "MySQL table did not reach expected active state: " + id);
+        return table;
     }
 
     private static Optional<RestaurantTable> awaitTableByIdOptional(RestaurantTableDao dao, long id)
             throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        do {
-            Optional<RestaurantTable> match = dao.findById(id);
-            if (match.isEmpty()) return Optional.empty();
-            Thread.sleep(40);
-        } while (System.nanoTime() < deadline);
         return dao.findById(id);
     }
 
     private static void runConfirmedTableAction(ApplicationFixture app, long id, String itemText,
                                                 String confirmationTitle, String resultTitle) throws Exception {
-        fx(() -> {
+        List<CountDownLatch> clicks = fx(() -> {
             MenuButton actions = (MenuButton) currentTableBoard(app).lookup("#table-actions-" + id);
             MenuItem action = actions.getItems().stream()
                     .filter(item -> item.getText() != null && item.getText().startsWith(itemText))
                     .findFirst().orElseThrow();
-            scheduleDialogButtonClick(confirmationTitle, "OK");
-            scheduleDialogButtonClick(resultTitle, "OK");
+            CountDownLatch confirmationClosed = scheduleDialogButtonClick(confirmationTitle, "OK");
+            CountDownLatch resultClosed = scheduleDialogButtonClick(resultTitle, "OK");
             action.fire();
-            return null;
+            return List.of(confirmationClosed, resultClosed);
         });
+        assertTrue(clicks.get(0).await(10, TimeUnit.SECONDS),
+                "Confirmation dialog did not close: " + confirmationTitle);
+        assertTrue(clicks.get(1).await(10, TimeUnit.SECONDS), "Result dialog did not close: " + resultTitle);
+        awaitUiTaskQueue();
     }
 
-    private static void scheduleDialogButtonClick(String title, String buttonText) {
+    private static CountDownLatch scheduleDialogButtonClick(String title, String buttonText) {
+        CountDownLatch clicked = new CountDownLatch(1);
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         Runnable[] poll = new Runnable[1];
         poll[0] = () -> {
@@ -756,6 +775,7 @@ class FxmlSmokeIntegrationTest {
                         .findFirst().orElse(null);
                 if (button != null) {
                     button.fire();
+                    clicked.countDown();
                     return;
                 }
             }
@@ -766,6 +786,22 @@ class FxmlSmokeIntegrationTest {
             }
         };
         Platform.runLater(poll[0]);
+        return clicked;
+    }
+
+    private static void awaitDialogButtonClick(CountDownLatch clicked, String description) throws Exception {
+        assertTrue(clicked.await(10, TimeUnit.SECONDS), "Expected dialog action did not complete: " + description);
+    }
+
+    private static void awaitUiTaskQueue() throws Exception {
+        CountDownLatch completed = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        UiTaskRunner.run(() -> { }, completed::countDown, exception -> {
+            failure.set(exception);
+            completed.countDown();
+        });
+        assertTrue(completed.await(10, TimeUnit.SECONDS), "JavaFX database task queue did not drain");
+        if (failure.get() != null) throw new AssertionError("JavaFX database task queue failed", failure.get());
     }
 
     private static long insertTableOrder(long tableId, long createdBy, String status) throws SQLException {
@@ -957,12 +993,36 @@ class FxmlSmokeIntegrationTest {
     }
 
     private static void awaitFxCondition(Callable<Boolean> condition, String failureMessage) throws Exception {
+        if (fx(condition)) return;
+        CountDownLatch completed = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        AtomicReference<Boolean> matched = new AtomicReference<>(false);
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
-        while (System.nanoTime() < deadline) {
-            if (fx(condition)) return;
-            Thread.sleep(25);
-        }
-        fail(failureMessage);
+        AnimationTimer timer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                try {
+                    if (condition.call()) {
+                        matched.set(true);
+                        stop();
+                        completed.countDown();
+                    } else if (System.nanoTime() >= deadline) {
+                        stop();
+                        completed.countDown();
+                    }
+                } catch (Throwable exception) {
+                    failure.set(exception);
+                    stop();
+                    completed.countDown();
+                }
+            }
+        };
+        Platform.runLater(timer::start);
+        assertTrue(completed.await(8, TimeUnit.SECONDS), failureMessage + " (JavaFX pulse wait expired)");
+        if (failure.get() instanceof Exception exception) throw exception;
+        if (failure.get() instanceof Error error) throw error;
+        if (failure.get() != null) throw new RuntimeException(failure.get());
+        assertTrue(matched.get(), failureMessage);
     }
 
     private static <T> T fx(Callable<T> operation) throws Exception {

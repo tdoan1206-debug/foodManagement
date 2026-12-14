@@ -559,3 +559,67 @@
 .sales-subtotal-value { -fx-text-fill: -app-text; -fx-font-size: 17px; -fx-font-weight: bold; }
 .sales-discount-value { -fx-text-fill: -app-primary; -fx-font-size: 13px; -fx-font-weight: bold; }
 .sales-total-value { -fx-text-fill: -app-text; -fx-font-size: 19px; -fx-font-weight: bold; }
+
+.payment-dialog { -fx-pref-width: 560px; -fx-pref-height: 600px; -fx-min-height: 460px; -fx-background-color: -app-canvas; }
+.payment-dialog-heading { -fx-padding: 20px 24px 16px 24px; -fx-background-color: -app-surface; -fx-border-color: transparent transparent -app-border transparent; }
+.payment-table-name { -fx-text-fill: -app-text; -fx-font-size: 14px; -fx-font-weight: bold; }
+.payment-content-scroll { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 16px 20px; }
+.payment-content-scroll > .viewport { -fx-background-color: transparent; }
+.payment-content { -fx-min-height: 340px; }
+.payment-form { -fx-padding: 0 4px 8px 4px; }
+.payment-summary { -fx-spacing: 8px; -fx-padding: 4px 0; }
+.payment-summary-title { -fx-text-fill: -app-text; -fx-font-size: 14px; -fx-font-weight: bold; }
+.payment-summary-row { -fx-min-height: 24px; }
+.payment-amount { -fx-text-fill: -app-text; -fx-font-size: 13px; }
+.payment-total-row { -fx-padding: 8px 0 0 0; -fx-border-color: -app-border transparent transparent transparent; }
+.payment-total-label { -fx-text-fill: -app-text; -fx-font-size: 14px; -fx-font-weight: bold; }
+.payment-total-value { -fx-text-fill: -app-primary; -fx-font-size: 22px; -fx-font-weight: bold; }
+.payment-method-row { -fx-padding: 0 0 4px 0; }
+.payment-method-row .radio-button { -fx-text-fill: -app-text; }
+.payment-method-row .radio-button .text { -fx-fill: -app-text; }
+.payment-method-row .radio-button:selected .radio .dot { -fx-background-color: -app-primary; }
+.payment-method-row .radio-button:disabled .text { -fx-fill: -app-muted; }
+.payment-cash-pane { -fx-padding: 4px 0 0 0; }
+.payment-input-hint { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.payment-input-hint.status-error, .payment-message.status-error { -fx-text-fill: -app-danger; -fx-font-weight: bold; }
+.payment-change-row { -fx-padding: 4px 0; }
+.payment-change-value { -fx-text-fill: -app-success; -fx-font-size: 15px; -fx-font-weight: bold; }
+.payment-transfer-note { -fx-padding: 4px 0; -fx-text-fill: -app-muted; }
+.payment-quote-changed { -fx-padding: 8px 0 8px 12px; -fx-border-color: transparent transparent transparent #D1A35C; -fx-border-width: 0 0 0 3px; }
+.payment-quote-changed-title { -fx-text-fill: #784508; -fx-font-weight: bold; }
+.payment-message { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.payment-state { -fx-padding: 24px; -fx-background-color: transparent; }
+.payment-state .progress-indicator { -fx-progress-color: -app-primary; }
+.payment-state-title { -fx-text-fill: -app-text; -fx-font-size: 16px; -fx-font-weight: bold; }
+.payment-success { -fx-padding: 20px 8px; -fx-spacing: 12px; }
+.payment-success-title { -fx-text-fill: -app-success; -fx-font-size: 19px; -fx-font-weight: bold; }
+.payment-success-value { -fx-text-fill: -app-text; -fx-font-size: 13px; -fx-font-weight: bold; }
+.payment-success-total { -fx-text-fill: -app-primary; -fx-font-size: 19px; -fx-font-weight: bold; }
+.payment-refresh-status { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.payment-refresh-status.status-success { -fx-text-fill: -app-success; }
+.payment-refresh-status.status-error { -fx-text-fill: -app-danger; -fx-font-weight: bold; }
+.invoice-actions-row { -fx-padding: 4px 0 0 0; }
+.payment-pdf-status { -fx-text-fill: -app-success; -fx-font-size: 12px; }
+.payment-pdf-status.status-error { -fx-text-fill: -app-danger; -fx-font-weight: bold; }
+.payment-details-note { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.payment-details-note.status-error { -fx-text-fill: -app-danger; -fx-font-weight: bold; }
+.invoice-details { -fx-padding: 8px 0 4px 0; -fx-spacing: 8px; }
+.invoice-details-title { -fx-text-fill: -app-text; -fx-font-size: 15px; -fx-font-weight: bold; }
+.invoice-header-grid { -fx-padding: 4px 0; }
+.invoice-detail-label { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.invoice-detail-value { -fx-text-fill: -app-text; -fx-font-size: 13px; -fx-font-weight: bold; }
+.invoice-line-header { -fx-padding: 6px 0; -fx-border-color: transparent transparent -app-border transparent; }
+.invoice-line-header .label { -fx-text-fill: -app-muted; -fx-font-size: 11px; -fx-font-weight: bold; }
+.invoice-lines-box { -fx-padding: 0 0 4px 0; }
+.invoice-line-row { -fx-padding: 6px 0; -fx-border-color: transparent transparent #EEEAE3 transparent; }
+.invoice-line-sequence, .invoice-line-number { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.invoice-line-name { -fx-text-fill: -app-text; -fx-font-size: 13px; }
+.invoice-totals { -fx-padding: 8px 0 0 0; -fx-border-color: -app-border transparent transparent transparent; }
+.invoice-total-row { -fx-alignment: CENTER_LEFT; }
+.invoice-total-row .label:first-child { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.invoice-total-row .label:last-child { -fx-text-fill: -app-text; -fx-font-size: 12px; }
+.invoice-total-strong { -fx-padding: 6px 0 2px 0; -fx-border-color: -app-border transparent transparent transparent; }
+.invoice-total-strong .label { -fx-font-size: 14px; -fx-font-weight: bold; }
+.invoice-total-strong .label:last-child { -fx-text-fill: -app-primary; }
+.payment-dialog-footer { -fx-padding: 12px 20px 16px 20px; -fx-background-color: -app-surface; -fx-border-color: -app-border transparent transparent transparent; }
+.payment-dialog.dialog-busy { -fx-cursor: wait; }

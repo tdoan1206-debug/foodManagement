@@ -8,6 +8,7 @@ import com.foodmanagement.dao.FoodDao;
 import com.foodmanagement.dao.PromotionDao;
 import com.foodmanagement.dao.RestaurantTableDao;
 import com.foodmanagement.dao.OrderDao;
+import com.foodmanagement.dao.InvoiceDao;
 import com.foodmanagement.security.PasswordHasher;
 import com.foodmanagement.security.SessionManager;
 import com.foodmanagement.service.AccountManagementService;
@@ -17,6 +18,7 @@ import com.foodmanagement.service.FoodService;
 import com.foodmanagement.service.PromotionService;
 import com.foodmanagement.service.RestaurantTableService;
 import com.foodmanagement.service.OrderService;
+import com.foodmanagement.service.PaymentService;
 import com.foodmanagement.ui.AppControllerFactory;
 import com.foodmanagement.ui.AppNavigator;
 
@@ -39,8 +41,10 @@ public final class Main extends Application {
         RestaurantTableService restaurantTables = new RestaurantTableService(new RestaurantTableDao(), accountDao,
                 sessions);
         OrderService orders = new OrderService(new OrderDao(), accountDao, sessions);
+        PaymentService payments = new PaymentService(new InvoiceDao(), accountDao, sessions);
         navigator.setControllerFactory(new AppControllerFactory(authentication, accountManagement,
-                categoryManagement, foodManagement, promotionManagement, restaurantTables, orders, sessions, navigator));
+                categoryManagement, foodManagement, promotionManagement, restaurantTables,
+                orders, payments, sessions, navigator));
         navigator.showLogin();
     }
 

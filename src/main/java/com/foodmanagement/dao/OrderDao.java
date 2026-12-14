@@ -93,6 +93,13 @@ public final class OrderDao implements OrderRepository {
 
     @Override
     public OrderPricingSnapshot findPricingSnapshotByOrderId(long orderId) throws SQLException {
+        try (Connection connection = connections.open()) {
+            return readPricingSnapshot(connection, orderId);
+        }
+    }
+
+    /** Reads pricing through the caller's connection; payment uses this inside its own transaction. */
+    static OrderPricingSnapshot readPricingSnapshot(Connection connection, long orderId) throws SQLException {
         String sql = "SELECT o.id AS order_id, o.table_id, o.created_by, o.status, o.opened_at, o.closed_at, "
                 + "d.id AS detail_id, d.food_id, d.food_name_snapshot, d.quantity, d.unit_price, d.note, "
                 + "f.promotion_id AS linked_promotion_id, p.id AS promotion_row_id, p.name AS promotion_name, "
@@ -102,8 +109,7 @@ public final class OrderDao implements OrderRepository {
                 + "FROM orders o LEFT JOIN order_details d ON d.order_id = o.id "
                 + "LEFT JOIN foods f ON f.id = d.food_id LEFT JOIN promotions p ON p.id = f.promotion_id "
                 + "WHERE o.id = ? ORDER BY d.id";
-        try (Connection connection = connections.open();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, orderId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) return null;

@@ -11,6 +11,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>21</maven.compiler.release>
         <javafx.version>21.0.6</javafx.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
     </properties>
     <dependencies>
         <dependency>
@@ -24,6 +25,9 @@
         </dependency>
         <dependency>
             <groupId>org.mindrot</groupId><artifactId>jbcrypt</artifactId><version>0.4</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId><artifactId>pdfbox</artifactId><version>${pdfbox.version}</version>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.11.4</version><scope>test</scope>

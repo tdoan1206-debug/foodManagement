@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1"
+            fx:id="paymentDialogRoot"
+            fx:controller="com.foodmanagement.ui.controller.PaymentDialogController"
+            styleClass="payment-dialog">
+    <top>
+        <VBox spacing="4" styleClass="payment-dialog-heading">
+            <Label fx:id="paymentTitleLabel" text="Thanh toán đơn hàng" styleClass="content-title"/>
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label fx:id="tableNameLabel" text="Bàn" styleClass="payment-table-name"/>
+                <Label text="·" styleClass="content-description"/>
+                <Label fx:id="orderIdLabel" text="Đơn" styleClass="content-description"/>
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="payment-content-scroll">
+            <content>
+                <StackPane fx:id="paymentContent" minHeight="340" styleClass="payment-content">
+                    <VBox fx:id="quoteLoadingPane" alignment="CENTER" spacing="12" styleClass="payment-state">
+                        <ProgressIndicator prefWidth="32" prefHeight="32" maxWidth="32" maxHeight="32"/>
+                        <Label fx:id="quoteLoadingLabel" text="Đang tải báo giá" styleClass="content-description"/>
+                    </VBox>
+
+                    <VBox fx:id="quoteUnavailablePane" alignment="CENTER" spacing="12"
+                          styleClass="payment-state" visible="false" managed="false">
+                        <Label text="Chưa thể tải báo giá" styleClass="payment-state-title"/>
+                        <Label fx:id="quoteUnavailableLabel" text="Vui lòng thử lại." wrapText="true"
+                               styleClass="content-description"/>
+                        <Button fx:id="retryQuoteButton" text="Tải lại báo giá" onAction="#retryQuote"
+                                styleClass="secondary-button"/>
+                    </VBox>
+
+                    <VBox fx:id="paymentFormPane" spacing="16" styleClass="payment-form"
+                          visible="false" managed="false">
+                        <VBox spacing="8" styleClass="payment-summary">
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label text="Đơn hàng" styleClass="payment-summary-title" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="itemCountLabel" text="0 món · 0 phần" styleClass="sales-item-count"/>
+                            </HBox>
+                            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="payment-summary-row">
+                                <Label text="Tạm tính" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="subtotalLabel" text="0 ₫" styleClass="payment-amount"/>
+                            </HBox>
+                            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="payment-summary-row">
+                                <Label text="Khuyến mại" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="discountLabel" text="0 ₫" styleClass="sales-discount-value"/>
+                            </HBox>
+                            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="payment-total-row">
+                                <Label text="Phải thanh toán" styleClass="payment-total-label" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="totalLabel" text="0 ₫" styleClass="payment-total-value"/>
+                            </HBox>
+                        </VBox>
+
+                        <VBox spacing="8">
+                            <Label text="Phương thức thanh toán" styleClass="field-label"/>
+                            <HBox spacing="16" styleClass="payment-method-row">
+                                <RadioButton fx:id="cashMethodButton" text="Tiền mặt" accessibleText="Thanh toán tiền mặt"/>
+                                <RadioButton fx:id="transferMethodButton" text="Chuyển khoản mô phỏng"
+                                             accessibleText="Chuyển khoản mô phỏng"/>
+                            </HBox>
+                        </VBox>
+
+                        <VBox fx:id="cashPaymentPane" spacing="8" styleClass="payment-cash-pane">
+                            <Label text="Tiền khách đưa" styleClass="field-label"/>
+                            <HBox spacing="8" alignment="CENTER_LEFT">
+                                <TextField fx:id="amountReceivedField" promptText="Ví dụ: 150000 hoặc 150000,50"
+                                           accessibleText="Tiền khách đưa" HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="exactAmountButton" text="Vừa đủ" onAction="#selectExactAmount"
+                                        styleClass="secondary-button" accessibleText="Chọn đúng tổng thanh toán"/>
+                            </HBox>
+                            <Label fx:id="cashValidationLabel" text="" wrapText="true" styleClass="payment-input-hint"/>
+                            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="payment-change-row">
+                                <Label text="Tiền thừa" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="changeLabel" text="—" styleClass="payment-change-value"/>
+                            </HBox>
+                        </VBox>
+
+                        <Label fx:id="transferInfoLabel" text="Chuyển khoản mô phỏng · không kết nối ngân hàng"
+                               wrapText="true" styleClass="payment-transfer-note" visible="false" managed="false"/>
+
+                        <VBox fx:id="quoteChangedPane" spacing="8" styleClass="payment-quote-changed"
+                              visible="false" managed="false">
+                            <Label text="Đơn hàng đã thay đổi. Kiểm tra lại báo giá trước khi tiếp tục."
+                                   wrapText="true" styleClass="payment-quote-changed-title"/>
+                            <CheckBox fx:id="confirmChangedQuoteCheckBox"
+                                      text="Tôi đã kiểm tra và xác nhận tổng tiền mới" wrapText="true"/>
+                        </VBox>
+
+                        <Label fx:id="paymentMessageLabel" text="" wrapText="true" styleClass="payment-message"/>
+                    </VBox>
+
+                    <VBox fx:id="unknownPane" alignment="CENTER" spacing="12" styleClass="payment-state"
+                          visible="false" managed="false">
+                        <Label text="Đang cần đối soát" styleClass="payment-state-title"/>
+                        <Label fx:id="unknownMessageLabel" text="Chưa xác định được kết quả thanh toán."
+                               wrapText="true" styleClass="content-description"/>
+                    </VBox>
+
+                    <VBox fx:id="successPane" spacing="12" styleClass="payment-success"
+                          visible="false" managed="false">
+                        <Label text="Thanh toán thành công" styleClass="payment-success-title"/>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label text="Mã hóa đơn" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="successInvoiceLabel" text="" styleClass="payment-success-value"/>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label text="Tổng tiền" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="successTotalLabel" text="" styleClass="payment-success-total"/>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label text="Phương thức" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="successMethodLabel" text="" styleClass="payment-success-value"/>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label text="Tiền nhận" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="successReceivedLabel" text="" styleClass="payment-success-value"/>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Label text="Tiền thừa" styleClass="sales-subtotal-label" HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="successChangeLabel" text="" styleClass="payment-success-value"/>
+                        </HBox>
+                        <Separator/>
+                        <Label fx:id="ownerRefreshLabel" text="Đang làm mới trạng thái bàn" wrapText="true"
+                               styleClass="payment-refresh-status"/>
+                        <HBox alignment="CENTER_LEFT" spacing="8" styleClass="invoice-actions-row">
+                            <Button fx:id="invoiceDetailsButton" text="Xem chi tiết hóa đơn"
+                                    onAction="#toggleInvoiceDetails" styleClass="secondary-button"/>
+                            <Button fx:id="exportInvoicePdfButton" text="Xuất PDF"
+                                    onAction="#exportInvoicePdf" styleClass="primary-button"/>
+                            <Button fx:id="openInvoicePdfButton" text="Mở PDF" onAction="#openInvoicePdf"
+                                    styleClass="secondary-button" visible="false" managed="false"/>
+                        </HBox>
+                        <Label fx:id="invoicePdfStatusLabel" text="" wrapText="true"
+                               styleClass="payment-pdf-status" visible="false" managed="false"/>
+                        <VBox fx:id="invoiceDetailsPane" spacing="10" styleClass="invoice-details"
+                              visible="false" managed="false">
+                            <Separator/>
+                            <Label text="Chi tiết hóa đơn" styleClass="invoice-details-title"/>
+                            <Label fx:id="invoiceDetailsStatusLabel" text="" wrapText="true"
+                                   styleClass="payment-details-note" visible="false" managed="false"/>
+                            <GridPane hgap="12" vgap="7" styleClass="invoice-header-grid">
+                                <columnConstraints>
+                                    <ColumnConstraints minWidth="76" prefWidth="92"/>
+                                    <ColumnConstraints hgrow="ALWAYS"/>
+                                </columnConstraints>
+                                <Label text="Mã hóa đơn" styleClass="invoice-detail-label" GridPane.rowIndex="0"/>
+                                <Label fx:id="invoiceDetailNumberLabel" text="" styleClass="invoice-detail-value"
+                                       GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                                <Label text="Đơn hàng" styleClass="invoice-detail-label" GridPane.rowIndex="1"/>
+                                <Label fx:id="invoiceDetailOrderLabel" text="" styleClass="invoice-detail-value"
+                                       GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                                <Label text="Bàn" styleClass="invoice-detail-label" GridPane.rowIndex="2"/>
+                                <Label fx:id="invoiceDetailTableLabel" text="" styleClass="invoice-detail-value"
+                                       GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                                <Label text="Thanh toán lúc" styleClass="invoice-detail-label" GridPane.rowIndex="3"/>
+                                <Label fx:id="invoiceDetailPaidAtLabel" text="" styleClass="invoice-detail-value"
+                                       GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                                <Label text="Nhân viên" styleClass="invoice-detail-label" GridPane.rowIndex="4"/>
+                                <Label fx:id="invoiceDetailCashierLabel" text="" styleClass="invoice-detail-value"
+                                       GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                            </GridPane>
+                            <HBox spacing="8" styleClass="invoice-line-header">
+                                <Label text="STT" minWidth="24" prefWidth="24"/>
+                                <Label text="Món" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                                <Label text="SL" minWidth="32" prefWidth="32"/>
+                                <Label text="Đơn giá" minWidth="76" prefWidth="76"/>
+                                <Label text="Thành tiền" minWidth="76" prefWidth="76"/>
+                            </HBox>
+                            <VBox fx:id="invoiceLinesBox" spacing="0" styleClass="invoice-lines-box"/>
+                            <VBox spacing="6" styleClass="invoice-totals">
+                                <HBox spacing="8" styleClass="invoice-total-row">
+                                    <Label text="Tạm tính" HBox.hgrow="ALWAYS"/>
+                                    <Label fx:id="invoiceDetailSubtotalLabel" text=""/>
+                                </HBox>
+                                <HBox spacing="8" styleClass="invoice-total-row">
+                                    <Label text="Khuyến mại" HBox.hgrow="ALWAYS"/>
+                                    <Label fx:id="invoiceDetailDiscountLabel" text=""/>
+                                </HBox>
+                                <HBox spacing="8" styleClass="invoice-total-row invoice-total-strong">
+                                    <Label text="Tổng thanh toán" HBox.hgrow="ALWAYS"/>
+                                    <Label fx:id="invoiceDetailTotalLabel" text=""/>
+                                </HBox>
+                                <HBox spacing="8" styleClass="invoice-total-row">
+                                    <Label text="Phương thức" HBox.hgrow="ALWAYS"/>
+                                    <Label fx:id="invoiceDetailMethodLabel" text=""/>
+                                </HBox>
+                                <HBox spacing="8" styleClass="invoice-total-row">
+                                    <Label text="Tiền nhận" HBox.hgrow="ALWAYS"/>
+                                    <Label fx:id="invoiceDetailReceivedLabel" text=""/>
+                                </HBox>
+                                <HBox spacing="8" styleClass="invoice-total-row">
+                                    <Label text="Tiền thừa" HBox.hgrow="ALWAYS"/>
+                                    <Label fx:id="invoiceDetailChangeLabel" text=""/>
+                                </HBox>
+                            </VBox>
+                        </VBox>
+                    </VBox>
+
+                    <VBox fx:id="blockedPane" alignment="CENTER" spacing="12" styleClass="payment-state"
+                          visible="false" managed="false">
+                        <Label text="Đơn hàng không thể thanh toán" styleClass="payment-state-title"/>
+                        <Label fx:id="blockedMessageLabel" text="Trạng thái đơn hàng đã thay đổi."
+                               wrapText="true" styleClass="content-description"/>
+                    </VBox>
+                </StackPane>
+            </content>
+        </ScrollPane>
+    </center>
+    <bottom>
+        <HBox alignment="CENTER_RIGHT" spacing="8" styleClass="payment-dialog-footer">
+            <Button fx:id="reconcileButton" text="Đối soát lại" onAction="#reconcilePayment"
+                    styleClass="secondary-button" visible="false" managed="false"/>
+            <Button fx:id="cancelButton" text="Hủy" onAction="#cancelPayment" styleClass="secondary-button"/>
+            <Button fx:id="confirmButton" text="Xác nhận thanh toán" onAction="#confirmPayment"
+                    styleClass="primary-button" defaultButton="true"/>
+        </HBox>
+    </bottom>
+</BorderPane>

@@ -16,8 +16,8 @@
 | UC-05 | Quản lý danh mục | Admin | Thêm/sửa/ngừng sử dụng |
 | UC-06 | Quản lý món ăn và khuyến mại | Admin | Món ăn theo trạng thái bán; CRUD khuyến mại — Ngày 4/6 hoàn tất |
 | UC-07 | Tạo và cập nhật đơn | Nhân viên, Admin | Một đơn mở mỗi bàn; giá snapshot và khuyến mại động — Ngày 6 hoàn tất |
-| UC-08 | Thanh toán | Nhân viên, Admin | Transaction tạo hóa đơn và giải phóng bàn — dự kiến Ngày 7, chưa triển khai |
-| UC-09 | Tra cứu/xuất hóa đơn | Nhân viên, Admin | Tìm/lọc/xem chi tiết, PDF và in — dự kiến Ngày 7, chưa triển khai |
+| UC-08 | Thanh toán | Nhân viên, Admin | Thanh toán mô phỏng trong transaction, tạo hóa đơn và giải phóng bàn — Ngày 7 hoàn tất |
+| UC-09 | Xem/xuất hóa đơn vừa thanh toán | Nhân viên, Admin | Xem chi tiết và xuất/mở PDF tiếng Việt — Ngày 7 hoàn tất; lịch sử đầy đủ thuộc Ngày 8 |
 | UC-10 | Xem dashboard/thống kê | Admin, Nhân viên | Số liệu từ DB, doanh thu hóa đơn đã trả — dự kiến Ngày 8, chưa triển khai |
 | UC-11 | Trợ lý AI gợi ý món ăn | Admin, Nhân viên | Hội thoại/gợi ý từ menu hợp lệ; chỉ thêm vào đơn sau xác nhận — dự kiến Ngày 9, chưa triển khai |
 
@@ -29,14 +29,21 @@
 - Giá được tính bằng `BigDecimal`. Khuyến mại hiện tại được xác định từ một thời điểm DB cho toàn snapshot đơn; phần trăm làm tròn `HALF_UP` đến hai chữ số cho từng dòng, rồi cộng subtotal/discount/total. Đơn đã PAID/CANCELLED không được định giá lại.
 - Các thao tác ghi dùng transaction JDBC, khóa theo thứ tự bàn → đơn → danh mục → món → chi tiết ở các luồng cần các khóa đó, và kiểm tra session/quyền tại Service.
 
-## UC-08 — Thanh toán (dự kiến Ngày 7, chưa triển khai)
+## UC-08 — Thanh toán mô phỏng (Ngày 7, hoàn tất)
 
-- **Tiền điều kiện:** người dùng đã đăng nhập và có quyền; đơn đang mở có ít nhất một dòng hợp lệ.
-- **Luồng chính:** chọn phương thức; xác thực giảm giá và tiền nhận; service khóa/kiểm tra đơn; tính tổng từ dữ liệu server; tạo invoice; đóng order; đặt bàn trống; commit; hiển thị kết quả.
-- **Ngoại lệ:** đơn đã đóng hoặc đã có invoice thì từ chối; dữ liệu không hợp lệ hoặc DB lỗi thì rollback và thông báo lỗi.
-- **Hậu điều kiện:** duy nhất một hóa đơn cho đơn, trạng thái và lịch sử nhất quán.
+- **Tiền điều kiện:** ADMIN hoặc STAFF đăng nhập bằng tài khoản còn hoạt động; đơn OPEN có ít nhất một dòng.
+- **Luồng chính:** chọn tiền mặt hoặc chuyển khoản mô phỏng; với tiền mặt nhập tiền khách đưa; service xác thực quote và actor, khóa bàn → đơn → chi tiết, đọc lại pricing snapshot và kiểm tra tiền; cùng transaction tạo invoice và đổi đơn sang PAID; bàn trở thành trống theo trạng thái suy ra; UI hiển thị hóa đơn.
+- **Ngoại lệ:** quote đã đổi thì yêu cầu xem và xác nhận báo giá mới; đơn đã đóng/đã có invoice, actor không còn hợp lệ, tiền không hợp lệ hoặc lỗi DB thì từ chối. Lỗi trước commit rollback; kết quả commit chưa xác định được đối soát bằng cách đọc lại đơn/invoice.
+- **Hậu điều kiện:** một invoice cho order; trạng thái PAID, số tiền và phương thức nhất quán; không gọi ngân hàng hoặc cổng thanh toán.
 
-Đây là hợp đồng dự kiến, chưa phải chức năng đang có. Khi triển khai Ngày 7, service phải tính lại số tiền từ dữ liệu phía server trong transaction giữ khóa đơn; không tin tổng tiền từ UI. Xem `docs/architecture.md` và phần bàn giao Ngày 7 trong `PROGRESS.md`.
+`PaymentService` thực hiện phân quyền ADMIN/STAFF; `InvoiceDao` quản lý transaction và khóa; DB giữ ràng buộc UNIQUE theo order và mã invoice. Tổng tiền được tính phía server bằng `BigDecimal`; tiền mặt ghi số nhận/tiền thừa, chuyển khoản lưu `TRANSFER_SIMULATED` với số tiền bằng tổng.
+
+## UC-09 — Xem và xuất hóa đơn vừa thanh toán (Ngày 7, hoàn tất)
+
+- Sau khi thanh toán thành công, ADMIN/STAFF xem chi tiết invoice vừa tạo, gồm dòng món với tên/đơn giá snapshot, số lượng, các tổng đã lưu, phương thức và thời điểm.
+- Người dùng có thể xuất PDF và mở tệp bằng ứng dụng mặc định. PDFBox 3.0.8 dùng font Noto Sans nhúng để hiển thị tiếng Việt; tên tệp an toàn và đích đã tồn tại không bị ghi đè.
+- Xuất/mở PDF chạy ngoài JavaFX thread. Lỗi xuất/mở được thông báo riêng; không thanh toán lại hoặc thay đổi invoice.
+- Ngày 7 chưa có chức năng lịch sử đầy đủ, tìm kiếm/lọc hóa đơn, in thuế hoặc hóa đơn điện tử. Tên bàn/nhân viên trong PDF là tên hiện tại vì schema không lưu snapshot lịch sử; discount lưu ở mức tổng invoice, không lưu riêng từng món.
 
 ## Luồng Ngày 3 đã triển khai
 
