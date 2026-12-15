@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:id="detailRoot" spacing="12" styleClass="dialog-content"
+      fx:controller="com.foodmanagement.ui.controller.InvoiceHistoryDetailController">
+    <Label text="Chi tiết hóa đơn" styleClass="dialog-title"/>
+    <HBox alignment="CENTER_LEFT" spacing="8">
+        <ProgressIndicator fx:id="loadingIndicator" prefWidth="20" prefHeight="20" maxWidth="20" maxHeight="20"
+                           visible="false" managed="false"/>
+        <Label fx:id="statusLabel" wrapText="true" visible="false" managed="false" styleClass="content-description"/>
+    </HBox>
+    <ScrollPane fitToWidth="true" hbarPolicy="AS_NEEDED" prefViewportHeight="465" VBox.vgrow="ALWAYS"
+                styleClass="history-detail-scroll">
+        <VBox fx:id="detailContent" spacing="12" visible="false" managed="false">
+            <GridPane hgap="16" vgap="6" styleClass="invoice-header-grid">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="90"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                    <ColumnConstraints minWidth="110"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+                <Label text="Mã hóa đơn" styleClass="invoice-detail-label" GridPane.rowIndex="0"/>
+                <Label fx:id="numberLabel" wrapText="true" styleClass="invoice-detail-value" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                <Label text="Thanh toán lúc" styleClass="invoice-detail-label" GridPane.columnIndex="2" GridPane.rowIndex="0"/>
+                <Label fx:id="paidAtLabel" styleClass="invoice-detail-value" GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+                <Label text="Bàn" styleClass="invoice-detail-label" GridPane.rowIndex="1"/>
+                <Label fx:id="tableLabel" wrapText="true" styleClass="invoice-detail-value" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                <Label text="Nhân viên" styleClass="invoice-detail-label" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
+                <Label fx:id="cashierLabel" wrapText="true" styleClass="invoice-detail-value" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+                <Label text="Phương thức" styleClass="invoice-detail-label" GridPane.rowIndex="2"/>
+                <Label fx:id="methodLabel" styleClass="invoice-detail-value" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                <Label text="Trạng thái" styleClass="invoice-detail-label" GridPane.columnIndex="2" GridPane.rowIndex="2"/>
+                <Label text="Đã thanh toán" styleClass="invoice-detail-value" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+            </GridPane>
+            <Label text="Danh sách món" styleClass="section-heading"/>
+            <TableView fx:id="linesTable" prefHeight="195" minHeight="145" styleClass="history-table"/>
+            <VBox spacing="5" styleClass="invoice-totals">
+                <HBox styleClass="invoice-total-row">
+                    <Label text="Tổng tiền trước giảm giá"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="subtotalLabel"/>
+                </HBox>
+                <HBox styleClass="invoice-total-row">
+                    <Label text="Giảm giá"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="discountLabel"/>
+                </HBox>
+                <HBox styleClass="invoice-total-strong">
+                    <Label text="Tổng thanh toán"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="totalLabel"/>
+                </HBox>
+                <VBox fx:id="cashSection" spacing="5">
+                    <HBox styleClass="invoice-total-row">
+                        <Label text="Tiền khách đưa"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="receivedLabel"/>
+                    </HBox>
+                    <HBox styleClass="invoice-total-row">
+                        <Label text="Tiền thừa"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="changeLabel"/>
+                    </HBox>
+                </VBox>
+            </VBox>
+        </VBox>
+    </ScrollPane>
+    <HBox alignment="CENTER_RIGHT" spacing="8" styleClass="dialog-actions">
+        <Button fx:id="openButton" text="Mở PDF" onAction="#openPdf" visible="false" managed="false" styleClass="secondary-button"/>
+        <Button fx:id="exportButton" text="Xuất PDF" onAction="#exportPdf" disable="true" styleClass="primary-button"/>
+        <Button fx:id="closeButton" text="Đóng" onAction="#close" styleClass="secondary-button"/>
+    </HBox>
+</VBox>

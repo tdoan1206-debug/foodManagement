@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:id="viewRoot" spacing="14" VBox.vgrow="ALWAYS"
+      fx:controller="com.foodmanagement.ui.controller.StatisticsController" styleClass="statistics-view">
+    <fx:define>
+        <ToggleGroup fx:id="periodGroup"/>
+    </fx:define>
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="Thống kê kinh doanh" styleClass="content-title"/>
+            <Label text="Theo dõi doanh thu và món bán trong kỳ." wrapText="true" styleClass="content-description"/>
+        </VBox>
+        <Button fx:id="refreshButton" text="Làm mới" onAction="#refresh" styleClass="secondary-button"/>
+    </HBox>
+    <FlowPane hgap="10" vgap="10" alignment="CENTER_LEFT" styleClass="statistics-filters">
+        <HBox spacing="6" alignment="CENTER_LEFT">
+            <ToggleButton fx:id="todayButton" text="Hôm nay" toggleGroup="$periodGroup" onAction="#selectToday" styleClass="statistics-preset"/>
+            <ToggleButton fx:id="monthButton" text="Tháng này" toggleGroup="$periodGroup" onAction="#selectMonth" styleClass="statistics-preset"/>
+            <ToggleButton fx:id="customButton" text="Tùy chọn" toggleGroup="$periodGroup" onAction="#selectCustom" styleClass="statistics-preset"/>
+        </HBox>
+        <VBox spacing="4">
+            <Label text="Từ ngày" styleClass="field-label"/>
+            <DatePicker fx:id="startDate" prefWidth="135"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label text="Đến ngày" styleClass="field-label"/>
+            <DatePicker fx:id="endDate" prefWidth="135"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label text="Nhóm theo" styleClass="field-label"/>
+            <ComboBox fx:id="grouping" prefWidth="125"/>
+        </VBox>
+        <Button fx:id="applyButton" text="Áp dụng" onAction="#apply" styleClass="primary-button"/>
+    </FlowPane>
+    <Label fx:id="periodLabel" styleClass="statistics-period"/>
+    <VBox fx:id="stateBox" alignment="CENTER" spacing="12" VBox.vgrow="ALWAYS">
+        <ProgressIndicator fx:id="loadingIndicator" prefWidth="28" prefHeight="28" maxWidth="28" maxHeight="28"/>
+        <Label fx:id="stateLabel" wrapText="true" styleClass="content-description"/>
+    </VBox>
+    <ScrollPane fx:id="reportScroll" visible="false" managed="false" fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="statistics-scroll">
+        <VBox fx:id="reportContent" spacing="16">
+            <GridPane fx:id="kpiGrid" hgap="10" vgap="10">
+                <VBox fx:id="revenueKpi" spacing="5" styleClass="statistics-kpi">
+                    <Label text="Doanh thu thực tế" styleClass="statistics-caption"/>
+                    <Label fx:id="revenueValue" styleClass="statistics-value"/>
+                </VBox>
+                <VBox fx:id="countKpi" spacing="5" styleClass="statistics-kpi">
+                    <Label text="Hóa đơn đã thanh toán" styleClass="statistics-caption"/>
+                    <Label fx:id="countValue" styleClass="statistics-value"/>
+                </VBox>
+                <VBox fx:id="discountKpi" spacing="5" styleClass="statistics-kpi">
+                    <Label text="Tổng giảm giá" styleClass="statistics-caption"/>
+                    <Label fx:id="discountValue" styleClass="statistics-value"/>
+                </VBox>
+                <VBox fx:id="averageKpi" spacing="5" styleClass="statistics-kpi">
+                    <Label text="Hóa đơn trung bình" styleClass="statistics-caption"/>
+                    <Label fx:id="averageValue" styleClass="statistics-value"/>
+                </VBox>
+            </GridPane>
+            <FlowPane hgap="18" vgap="6" alignment="CENTER_LEFT">
+                <HBox spacing="6"><Label text="Trước giảm giá" styleClass="statistics-caption"/><Label fx:id="subtotalValue" styleClass="field-label"/></HBox>
+                <HBox spacing="6"><Label text="Số lượng món đã bán" styleClass="statistics-caption"/><Label fx:id="quantityValue" styleClass="field-label"/></HBox>
+            </FlowPane>
+            <VBox spacing="8" styleClass="statistics-panel">
+                <Label text="Doanh thu theo thời gian" styleClass="section-heading"/>
+                <Label fx:id="emptyLabel" text="Không có hóa đơn đã thanh toán trong kỳ." visible="false" managed="false" styleClass="statistics-caption"/>
+                <LineChart fx:id="revenueChart" prefHeight="300" minHeight="250" maxHeight="360" styleClass="statistics-revenue-chart">
+                    <xAxis><NumberAxis fx:id="timeAxis" forceZeroInRange="false"/></xAxis>
+                    <yAxis><NumberAxis fx:id="revenueAxis" label="VNĐ"/></yAxis>
+                </LineChart>
+            </VBox>
+            <GridPane fx:id="lowerGrid" hgap="12" vgap="12">
+                <VBox fx:id="paymentPane" spacing="10" styleClass="statistics-panel">
+                    <Label text="Phương thức thanh toán" styleClass="section-heading"/>
+                    <VBox fx:id="paymentChartBox">
+                        <PieChart fx:id="paymentChart" prefHeight="155" minHeight="140" maxHeight="180" styleClass="statistics-payment-chart"/>
+                    </VBox>
+                    <Label fx:id="paymentEmpty" text="Không có doanh thu để phân bổ." visible="false" managed="false" styleClass="statistics-caption"/>
+                    <VBox spacing="5">
+                        <HBox alignment="CENTER_LEFT" spacing="7">
+                            <Region styleClass="payment-key-cash"/>
+                            <Label text="Tiền mặt" styleClass="field-label"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="cashShare" styleClass="statistics-caption"/>
+                        </HBox>
+                        <HBox spacing="8"><Label fx:id="cashRevenue"/><Label fx:id="cashCount" styleClass="statistics-caption"/></HBox>
+                    </VBox>
+                    <VBox spacing="5">
+                        <HBox alignment="CENTER_LEFT" spacing="7">
+                            <Region styleClass="payment-key-transfer"/>
+                            <Label text="Chuyển khoản" styleClass="field-label"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="transferShare" styleClass="statistics-caption"/>
+                        </HBox>
+                        <HBox spacing="8"><Label fx:id="transferRevenue"/><Label fx:id="transferCount" styleClass="statistics-caption"/></HBox>
+                    </VBox>
+                </VBox>
+                <VBox fx:id="topPane" spacing="10" styleClass="statistics-panel">
+                    <Label text="Top 5 món bán chạy" styleClass="section-heading"/>
+                    <TableView fx:id="topTable" prefHeight="255" minHeight="255" styleClass="history-table"/>
+                    <Label text="Giá trị bán của món được tính trước giảm giá." wrapText="true" styleClass="statistics-caption"/>
+                </VBox>
+            </GridPane>
+        </VBox>
+    </ScrollPane>
+</VBox>

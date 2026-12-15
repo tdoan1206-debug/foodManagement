@@ -47,9 +47,10 @@ public final class CategoryService {
         UserAccountDetails current = accounts.findById(session.accountId()).orElse(null);
         if (current == null || !current.user().active()
                 || !session.role().name().equals(current.role().code())) {
-            sessions.end();
+            sessions.endIfCurrent(session);
             throw new SecurityException("Tài khoản hoặc quyền truy cập đã thay đổi. Vui lòng đăng nhập lại.");
         }
+        sessions.requireCurrent(session);
         return categories.findActive();
     }
 
@@ -155,9 +156,10 @@ public final class CategoryService {
         }
         UserAccountDetails current = accounts.findById(session.accountId()).orElse(null);
         if (current == null || !current.user().active() || !RoleCode.ADMIN.name().equals(current.role().code())) {
-            sessions.end();
+            sessions.endIfCurrent(session);
             throw new SecurityException("Quyền quản trị đã thay đổi. Vui lòng đăng nhập lại.");
         }
+        sessions.requireCurrent(session);
         return session;
     }
 

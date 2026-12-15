@@ -129,7 +129,7 @@ class SalesUiIntegrationTest {
 
     @BeforeEach
     void createSalesFixture() throws Exception {
-        Assumptions.assumeTrue(Files.isRegularFile(Path.of("database.properties")),
+        Assumptions.assumeTrue(com.foodmanagement.config.TestDatabaseSettings.isConfigured(),
                 "NOT TESTED: configure local database.properties");
         baseline = snapshot();
         prefix = "testday6pos_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12) + "_";

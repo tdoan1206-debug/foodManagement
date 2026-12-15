@@ -50,7 +50,7 @@ class OrderManagementIntegrationTest {
     @BeforeEach
     void loginAndPrepareFixturePrefix() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
-                        && Files.isRegularFile(Path.of("database.properties")),
+                        && com.foodmanagement.config.TestDatabaseSettings.isConfigured(),
                 "NOT TESTED: enable integration tests and configure local database.properties");
         baseline = readAuditSnapshot();
         fixturePrefix = "testday6order_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12) + "_";

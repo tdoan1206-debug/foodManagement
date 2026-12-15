@@ -1,5 +1,41 @@
 # Tiến độ dự án
 
+## Ngày 8 — Prompt 4 — Nghiệm thu cuối
+
+**Hoàn thành, PASS WITH WARNINGS.** Prompt 1, 2.1–2.5, 3 và 3.1 đã hoàn tất. Người dùng xác nhận lịch sử hóa đơn, thống kê, Dashboard ADMIN/STAFF và thao tác đăng xuất, đăng nhập, chuyển tài khoản hoạt động bình thường.
+
+### Lịch sử và thống kê
+
+- ADMIN và STAFF xem lịch sử của mọi hóa đơn PAID, tìm theo mã, lọc ngày và phương thức, phân trang tại database, xem chi tiết và xuất lại PDF. Tên, giá món và tổng lấy dữ liệu đã lưu. Tên bàn và nhân viên dùng nhãn hiện hành theo schema.
+- ADMIN xem doanh thu trước giảm, tổng giảm giá, doanh thu thực, số hóa đơn, trung bình hóa đơn, số lượng món, phương thức thanh toán và top món. Biểu đồ nhóm ngày/tháng, khoảng tối đa 366 ngày theo Asia/Ho_Chi_Minh. Doanh thu thực là tổng tiền phải trả đã lưu, không tính tiền khách đưa hoặc tiền thừa. Top món dùng giá snapshot trước giảm giá hóa đơn.
+- Dashboard ADMIN hiển thị KPI kinh doanh, doanh thu 7 ngày, top 5 món tháng, trạng thái bàn, đơn OPEN và 5 hóa đơn gần nhất. Dashboard STAFF hiển thị dữ liệu vận hành và lịch sử gần nhất, có điều hướng nhanh và làm mới, không tải doanh thu hoặc top món.
+
+### Review và kiểm thử
+
+- Luồng POS, tiền mặt, chuyển khoản mô phỏng, lịch sử, PDF, thống kê và Dashboard đã được kiểm tra trên database riêng. Kiểm tra quyền ở Service và route, chống thanh toán trùng, rollback và bảo toàn snapshot.
+- Đã sửa kết quả phân quyền đến muộn khi đổi phiên qua `SessionManager`, `SalesAccess` và các Service liên quan. `SessionSwitchAccessTest` kiểm tra phiên cũ không thể kết thúc hoặc cấp quyền cho phiên mới. Smoke JavaFX đã đăng nhập, điều hướng và đăng xuất ADMIN/STAFF. Người dùng đã nghiệm thu lại chuyển tài khoản.
+- Full suite Prompt 3 đạt **204/204 PASS**, 0 failure, 0 error, 0 skipped. Default suite đạt 122 PASS và 82 skipped. Prompt 4 chỉ cập nhật Markdown, giữ nguyên mã nguồn và cấu hình nên sử dụng kết quả suite đã xác nhận.
+
+| Giai đoạn | Full suite PASS |
+| --- | ---: |
+| Kết thúc Ngày 7 | 162 |
+| Prompt 2.1 | 170 |
+| Prompt 2.2 | 176 |
+| Prompt 2.3 | 182 |
+| Prompt 2.4 | 187 |
+| Prompt 2.5 | 200 |
+| Prompt 3 | 204 |
+
+Tăng 42 test so với Ngày 7. Integration dùng `food_management_test` với tài khoản giới hạn quyền và guard kiểm tra database. Không dùng tài khoản root cho integration.
+
+### Database và bàn giao
+
+- Baseline được người dùng chấp nhận gồm 9 bảng, 166 dòng, 38 đơn, 42 chi tiết, 36 hóa đơn, 36 PAID, 2 OPEN và doanh thu 2.391.000 VNĐ. INV-1741 và INV-635 tổng 144.000 VNĐ là hai giao dịch nghiệm thu có chủ ý. Nguyên nhân tăng một dòng chi tiết chưa được xác định.
+- Fingerprint SHA-256 của 9 bảng khớp giữa Prompt 3, 3.1 và lần kiểm tra trước commit. Không chạy schema/seed hoặc ghi database chính.
+- Không còn thư mục audit tạm. Giữ nguyên chỉnh sửa cục bộ của `REQUIREMENTS.md` và loại khỏi commit.
+- Cảnh báo còn lại gồm JavaFX unnamed module, API deprecated/unchecked, kiểm tra DPI 125% và bàn phím trong Ngày 10, chưa benchmark thống kê quy mô lớn. Xem [UI backlog](docs/ui-backlog.md) và [báo cáo review](docs/day8-prompt3-review.md).
+- Ngày 9–11 giữ nguyên kế hoạch và chưa triển khai. Trợ lý AI chưa được tích hợp.
+
 ## Ngày 1 — Khởi tạo dự án và phân tích thiết kế
 
 ### Đã hoàn thành
@@ -414,3 +450,199 @@
 - Tài liệu cập nhật: `README.md`, `PLAN.md`, mục Prompt 4 này, một dòng trạng thái Ngày 7 trong `REQUIREMENTS.md`, `docs/architecture.md`, `docs/erd.md`, `docs/usecase.md`, `docs/ui-backlog.md`. Kế hoạch Ngày 8 dashboard/lịch sử/thống kê, Ngày 9 AI, Ngày 10 polish/tổng test và Ngày 11 tài liệu/đóng gói được giữ nguyên. Không đổi schema/seed, không thêm feature, không redesign/refactor.
 - Giới hạn còn lại: dữ liệu lịch sử trước Prompt 3 không có snapshot theo dòng để quy nguồn chính xác; người dùng đã chấp nhận baseline hiện tại. PDF không phải hóa đơn thuế; tên bàn/nhân viên là tên hiện thời; discount lưu ở tổng invoice. Cảnh báo JavaFX unnamed module, API deprecated và một số mục DPI/keyboard/UI polish còn trong backlog Ngày 10.
 - `REQUIREMENTS.md` còn thay đổi rewrite có trước của người dùng; cập nhật trạng thái Ngày 7 nằm trong cùng vùng diff với phần rewrite nên file được giữ ngoài index/commit, không hoàn tác. Không đưa cấu hình DB, `target`, PDF hoặc ảnh test vào Git; font Noto Sans đi cùng `OFL.txt` và attribution.
+
+## Ngày 8 — Prompt 2.1, tạm dừng ở bước môi trường kiểm thử
+
+- Người dùng xác nhận ADMIN và STAFF được xem toàn bộ lịch sử, chi tiết và xuất lại PDF. Thống kê doanh thu toàn cửa hàng dành cho ADMIN. Doanh thu món dùng giá trị trước giảm giá; bộ lọc ngày dùng múi giờ Asia/Ho_Chi_Minh.
+- Baseline trước triển khai khớp Prompt 1, gồm 9 bảng và 163 dòng. `food_management_test` không hiển thị với tài khoản hiện tại. MySQL từ chối lệnh tạo database kiểm thử với tài khoản ứng dụng. Chưa khởi tạo schema hoặc seed ở bất kỳ database nào.
+- Đã bổ sung cấu hình mẫu, công cụ khởi tạo chỉ cho database kiểm thử mới và kiểm tra URL cùng `SELECT DATABASE()` trên mọi kết nối integration qua `DatabaseConnection`. Thiếu cấu hình hoặc sai database sẽ dừng, không dùng cấu hình ứng dụng thay thế.
+- Công cụ kiểm tra script `--validate` thành công mà không kết nối MySQL. Build offline thành công. Test mặc định có 165 test, 91 thành công, 74 bỏ qua, 0 lỗi hoặc thất bại. Ba test mới kiểm tra cơ chế chặn.
+- Fingerprint SHA-256 của cả 9 bảng sau build/test khớp trước triển khai và baseline Prompt 1. Không phát sinh dữ liệu trên database chính.
+- Chưa chạy integration suite vì môi trường riêng chưa sẵn sàng. Cần quản trị viên cấp tài khoản/quyền cho database kiểm thử và cấu hình cục bộ theo README.
+- Chưa triển khai backend lịch sử, chi tiết và xuất lại PDF. Prompt 2.1 chưa hoàn tất. Chưa bắt đầu Prompt 2.2. Không thay đổi schema, seed, giao diện hoặc `REQUIREMENTS.md`.
+
+## Ngày 8 — Prompt 2.1.1 hoàn thành backend lịch sử hóa đơn
+
+- Quản trị viên đã tạo database kiểm thử riêng. Xác minh kết nối bằng tài khoản `food_test`, không có quyền toàn cục hiển thị. Database ban đầu không có bảng, routine, event hoặc trigger. `--initialize-empty` khởi tạo 9 bảng và seed trên database kiểm thử.
+- Guard kiểm tra URL, database thực tế và từ chối tài khoản root. Test cũ chuyển điều kiện cấu hình sang file kiểm thử. Cấu hình ứng dụng và schema/seed gốc giữ nguyên.
+- Regression trước triển khai đạt 165/165. Backend bổ sung tìm kiếm chuỗi thường, lọc ngày theo giờ Việt Nam và phương thức, phân trang có thứ tự ổn định, chi tiết hóa đơn PAID và xuất lại PDF qua dịch vụ Ngày 7. ADMIN và STAFF đều được đọc toàn bộ lịch sử sau khi kiểm tra tài khoản.
+- Dữ liệu món và tổng tiền lấy từ snapshot đã lưu. Tên bàn và nhân viên là tên hiện tại do schema chưa lưu snapshot riêng.
+- `mvn -o clean compile` thành công với 104 source. `mvn -o test` có 94 PASS, 76 SKIPPED, 0 FAIL/ERROR. `mvn -o '-Dfoodmanagement.integrationTest=true' test` đạt 170/170 PASS, 0 SKIPPED. Hai integration test lịch sử mới kiểm tra lọc, phân trang, quyền, snapshot và PDF.
+- Sau regression, database kiểm thử còn 9 bảng, 141 dòng theo seed, 30 hóa đơn PAID và không có hóa đơn liên kết đơn sai trạng thái. Fingerprint SHA-256 của cả 9 bảng database chính khớp trước triển khai và Prompt 1, giữ nguyên 163 dòng.
+- Còn cảnh báo JavaFX unnamed module và API deprecated đã có. Prompt 2.1 hoàn thành, sẵn sàng Prompt 2.2 sau review. Chưa triển khai giao diện, Dashboard, thống kê hoặc AI.
+
+## Ngày 8 — Prompt 2.2 giao diện lịch sử hóa đơn
+
+**Kết luận PASS WITH WARNINGS.** Chức năng và regression tự động đạt. Chưa nghiệm thu thủ công trên máy người dùng và chưa kiểm tra DPI 125%.
+
+- Áp dụng `$unslop` cho JavaFX, FXML và CSS hiện có. Giữ Warm Bistro Desktop, dùng IconFactory, màu và typography hiện hành. Đã xem ảnh chụp JavaFX ở kích thước thông thường và 1000×600, điều chỉnh cột thao tác để nhãn hiển thị đầy đủ.
+- Sidebar mở lịch sử cho ADMIN và STAFF. Bộ lọc mã, ngày và phương thức dùng Service, hỗ trợ Enter, xóa bộ lọc và phân trang tại database với 20 dòng mỗi trang. Làm mới chuyển về trang hợp lệ khi số kết quả giảm.
+- Dialog hiển thị thông tin thanh toán, snapshot món và giá, ghi chú và tổng đã lưu. Tiền khách đưa và tiền thừa chỉ hiển thị cho tiền mặt. Tên bàn và nhân viên là nhãn hiện tại theo schema.
+- Xuất PDF qua dịch vụ hiện có, hỗ trợ hủy và từ chối ghi đè. Truy vấn và xuất chạy ngoài luồng JavaFX. Màn hình xử lý lỗi kết nối, phiên và hóa đơn không tồn tại, bỏ kết quả khi view đã rời scene.
+- Route kiểm tra vai trò, Service xác minh phiên và tài khoản còn quyền. STAFF xem và xuất được hóa đơn của nhân viên khác. Không có thao tác sửa hoặc xóa.
+- `mvn -o clean compile` thành công với 107 source. `mvn -o test` đạt 100 PASS, 0 FAIL, 0 ERROR, 76 SKIPPED. `mvn -o '-Dfoodmanagement.integrationTest=true' test` đạt 176 PASS, 0 FAIL, 0 ERROR, 0 SKIPPED.
+- Sáu test JavaFX mới kiểm tra điều hướng, bộ lọc, phân trang, chi tiết, xuất/hủy PDF, không ghi đè, lỗi phiên, truy vấn cũ và kích thước nhỏ. PDF thật được tạo trong thư mục tạm với metadata kiểm thử. Hộp chọn tệp và mở ứng dụng hệ thống được thay bằng adapter kiểm thử. FXML smoke và integration MySQL đều đạt. Guard bắt buộc `food_management_test` và tài khoản không phải root.
+- Fingerprint trước và sau trùng cả 9 bảng. Database chính giữ nguyên 163 dòng, 34 hóa đơn, 34 đơn PAID, 4 đơn OPEN và doanh thu 2.247.000 VNĐ. Đối chiếu bằng giao dịch chỉ đọc.
+
+| Bảng | Số dòng | SHA-256 trước và sau |
+| --- | ---: | --- |
+| roles | 2 | `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` |
+| users | 4 | `9e67eff18749c7f895b2485a7ca12202b1cf6c73aeffbb8713e531a28cb3c468` |
+| restaurant_tables | 12 | `70d1e17401bd20c4240e1f45dc15dc8c82c7ff57cf1b31c8bf1e4b99d53460bd` |
+| categories | 5 | `a650ad0d10749e7f3b261154d226f0965d1040899395341f01993521098d1a72` |
+| promotions | 3 | `02277d9d30ad3a4e0bb55f04586b5aeac72796f60fbf7657c831d6ec05e766bf` |
+| foods | 24 | `ac8697d6544d217baeec4954aeb51655b0f83b1c5a7a43e074b613fd4fe3a8b2` |
+| orders | 38 | `67e20d69283b0c8039048470a11330923fd89fd6868828660899736e7856933f` |
+| order_details | 41 | `2fffde04d86d2ca9ddb74a25d184dd1d6b403dbf12d6ebcd1fae5e73eba5aef7` |
+| invoices | 34 | `97358dda08182e4b9f527aee5c3938efb85062b9f606c0b1c85a670d827f3fb8` |
+
+### Tệp Prompt 2.2
+
+- Sửa `src/main/java/com/foodmanagement/Main.java`, `ui/AppControllerFactory.java`, `ui/IconFactory.java`, `ui/UiTaskRunner.java`, `ui/controller/MainController.java` trong cùng cây Java.
+- Thêm `ui/InvoiceHistoryPresentation.java`, `ui/controller/InvoiceHistoryController.java`, `ui/controller/InvoiceHistoryDetailController.java` trong cây Java trên.
+- Sửa `src/main/resources/css/app.css`, `src/main/resources/fxml/main.fxml`. Thêm `invoice-history.fxml` và `invoice-history-detail.fxml` trong thư mục fxml.
+- Thêm `src/test/java/com/foodmanagement/ui/InvoiceHistoryUiTest.java`. Cập nhật `PROGRESS.md` và `docs/ui-backlog.md`.
+- Các thay đổi từ Prompt 2.1.1 và `REQUIREMENTS.md` của người dùng được giữ nguyên. Không commit hoặc push.
+
+### Nghiệm thu thủ công
+
+Chạy `mvn -o javafx:run` từ thư mục dự án với JDK 21 và MySQL đang hoạt động.
+
+- [ ] Đăng nhập ADMIN, mở Lịch sử hóa đơn.
+- [ ] Tìm mã, lọc ngày và phương thức, xóa bộ lọc, chuyển trang.
+- [ ] Mở chi tiết, xuất và mở PDF bằng ứng dụng hệ thống.
+- [ ] Kiểm tra tiếng Việt, tên món, số lượng và tổng tiền.
+- [ ] Đăng nhập STAFF, xem hóa đơn của nhân viên khác.
+- [ ] Quay lại Bán hàng và các màn hình cũ phù hợp vai trò.
+
+Còn cảnh báo JavaFX unnamed module, API deprecated và unchecked. Kiểm tra chuột, bàn phím, DPI và hộp thoại hệ thống cần người dùng xác nhận. Sẵn sàng review Prompt 2.2. Chưa bắt đầu Prompt 2.3.
+
+## Ngày 8 — Prompt 2.3 backend thống kê
+
+**PASS WITH WARNINGS.** Người dùng xác nhận đã nghiệm thu thủ công Prompt 2.2 và cho phép triển khai backend thống kê.
+
+- `StatisticsService` kiểm tra phiên và đọc lại tài khoản, vai trò ADMIN trong database. STAFF bị từ chối. Khi tài khoản bị khóa hoặc đổi vai trò, phiên cũ bị kết thúc. Quyền lịch sử hóa đơn giữ nguyên.
+- `StatisticsDao` và `StatisticsRepository` tổng hợp bằng SQL có tham số trong transaction chỉ đọc REPEATABLE READ. Các nhóm chỉ số dùng cùng snapshot. Chỉ tính hóa đơn gắn đơn PAID, có dòng món, subtotal khớp giá dòng và số tiền/phương thức hợp lệ.
+- Doanh thu thực tế lấy tổng `total_amount`, trước giảm lấy `subtotal`, giảm giá lấy `discount_amount`. Trung bình chia cho số hóa đơn và làm tròn HALF_UP đến hai chữ số. Số món là tổng quantity.
+- Giá trị bán món lấy `unit_price × quantity` trước giảm giá cấp hóa đơn. Nhóm theo `food_id`, lấy tên snapshot mới nhất trong kỳ và không lọc món đã ngừng bán. Xếp theo số lượng, giá trị và ID.
+- Khoảng ngày bao gồm hai đầu theo Asia/Ho_Chi_Minh. SQL dùng `paid_at >= start` và `paid_at < end + 1 ngày`. DATETIME lưu giờ địa phương, không chuyển múi giờ lần nữa. Tối đa 366 ngày. Service bổ sung ngày/tháng và phương thức trống bằng 0.
+- API `report(period, granularity)` mặc định top 5. Overload thứ ba nhận giới hạn 1–100. `today(granularity, topLimit)` và `currentMonth(granularity, topLimit)` dùng đồng hồ giờ Việt Nam.
+- `mvn -o clean compile` thành công với 117 source. `mvn -o test` có 104 PASS, 0 FAIL, 0 ERROR, 78 SKIPPED. `mvn -o '-Dfoodmanagement.integrationTest=true' test` đạt 182 PASS, 0 FAIL, 0 ERROR, 0 SKIPPED.
+- Bổ sung 4 unit test và 2 integration test thống kê. Fixture kiểm tra số tiền trùng nhau, nhiều dòng món, trạng thái, biên ngày/tháng/năm, snapshot, thứ hạng và quyền. Integration dùng food_management_test với food_test, guard vẫn bật. Sau chạy còn 141 dòng seed và không còn fixture thống kê.
+- Đối chiếu API với SQL độc lập trên database chính trong giao dịch chỉ đọc. Kỳ 10/11/2026–14/12/2026 có 34 hóa đơn, 55 món, trước giảm 2.263.000 VNĐ, giảm 16.000 VNĐ, doanh thu 2.247.000 VNĐ, trung bình 66.088,24 VNĐ. Tiền mặt 24 hóa đơn, 1.648.500 VNĐ. Chuyển khoản 10 hóa đơn, 598.500 VNĐ.
+- Ngày 15/12/2026 theo giờ Việt Nam có 0 hóa đơn, doanh thu 0. Tháng 12/2026 có 13 hóa đơn, doanh thu 1.022.000 VNĐ.
+
+| Top món | Số lượng | Giá trị trước giảm (VNĐ) |
+| --- | ---: | ---: |
+| Bánh flan | 7 | 140.000 |
+| Gỏi cuốn tôm thịt | 5 | 175.000 |
+| Trà đào cam sả | 4 | 140.000 |
+| Nước suối | 4 | 60.000 |
+| Bò lúc lắc | 3 | 285.000 |
+
+Fingerprint SHA-256 trước và sau trùng nhau. Database chính giữ 163 dòng, 34 hóa đơn, 34 đơn PAID và 4 đơn OPEN.
+
+| Bảng | Số dòng | SHA-256 trước và sau |
+| --- | ---: | --- |
+| roles | 2 | `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` |
+| users | 4 | `9e67eff18749c7f895b2485a7ca12202b1cf6c73aeffbb8713e531a28cb3c468` |
+| restaurant_tables | 12 | `70d1e17401bd20c4240e1f45dc15dc8c82c7ff57cf1b31c8bf1e4b99d53460bd` |
+| categories | 5 | `a650ad0d10749e7f3b261154d226f0965d1040899395341f01993521098d1a72` |
+| promotions | 3 | `02277d9d30ad3a4e0bb55f04586b5aeac72796f60fbf7657c831d6ec05e766bf` |
+| foods | 24 | `ac8697d6544d217baeec4954aeb51655b0f83b1c5a7a43e074b613fd4fe3a8b2` |
+| orders | 38 | `67e20d69283b0c8039048470a11330923fd89fd6868828660899736e7856933f` |
+| order_details | 41 | `2fffde04d86d2ca9ddb74a25d184dd1d6b403dbf12d6ebcd1fae5e73eba5aef7` |
+| invoices | 34 | `97358dda08182e4b9f527aee5c3938efb85062b9f606c0b1c85a670d827f3fb8` |
+
+### Tệp Prompt 2.3
+
+- Thêm `StatisticsRepository.java`, `StatisticsDao.java` trong `src/main/java/com/foodmanagement/dao` và `StatisticsService.java` trong thư mục service.
+- Thêm `StatisticsPeriod.java`, `StatisticsGranularity.java`, `RevenueOverview.java`, `RevenuePoint.java`, `PaymentStatistics.java`, `BestSellingFood.java`, `StatisticsReport.java` trong thư mục model.
+- Thêm `src/test/java/com/foodmanagement/service/StatisticsServiceTest.java` và `src/test/java/com/foodmanagement/dao/StatisticsIntegrationTest.java`.
+- Sửa `PROGRESS.md` và `docs/architecture.md`. Giữ các thay đổi trước đó và `REQUIREMENTS.md` của người dùng.
+
+### Giới hạn
+
+- Mỗi báo cáo thực hiện bốn truy vấn tổng hợp trong cùng snapshot. Truy vấn kiểm tra subtotal và xếp tên món có chi phí theo số dòng trong kỳ. EXPLAIN truy vấn lọc tháng trên dữ liệu hiện tại chọn `idx_invoices_paid_at`. Chưa đo tải lớn.
+- Chưa triển khai UI, biểu đồ hoặc Dashboard. Không thay đổi schema, seed, cấu hình hoặc dữ liệu chính. Không commit hay push. HEAD vẫn là `653e09b`.
+- Còn cảnh báo JavaFX unnamed module và API deprecated/unchecked từ mã hiện có. Sẵn sàng review trước Prompt 2.4. Chưa bắt đầu Prompt 2.4.
+
+## Ngày 8 — Prompt 2.4 giao diện thống kê
+
+**PASS WITH WARNINGS.** Giao diện và kiểm thử tự động hoàn thành. Nghiệm thu thủ công còn chờ người dùng.
+
+- Áp dụng `$unslop` với Warm Bistro Desktop, CSS và IconFactory hiện có. Tiêu đề và bộ lọc nằm trên KPI, tiếp theo là biểu đồ doanh thu, phương thức thanh toán và top 5. Hai vùng cuối đặt cạnh nhau khi đủ rộng.
+- Mặc định tháng hiện tại và nhóm ngày theo giờ Việt Nam. Hỗ trợ hôm nay, tháng này, khoảng tùy chọn tối đa 366 ngày, nhóm ngày/tháng và làm mới. Kỳ sai hoặc truy vấn lỗi xóa báo cáo cũ.
+- KPI gồm doanh thu thực tế, số hóa đơn, giảm giá và trung bình. Thông tin phụ gồm doanh thu trước giảm và số lượng món. LineChart giữ mọi điểm và có tooltip. PieChart chỉ hiển thị khi có doanh thu, kèm số hóa đơn và tỷ trọng. Bảng giữ thứ tự món từ Service và chú thích giá trị trước giảm.
+- ADMIN truy cập qua sidebar và kiểm tra tại Service. STAFF không thấy mục và bị từ chối khi tạo controller. Lịch sử hóa đơn vẫn dành cho ADMIN và STAFF. Tác vụ chạy nền, bỏ kết quả cũ và kết quả của view đã đóng.
+- Đã chụp giao diện JavaFX dùng dữ liệu thật ở kích thước 1360×780 và 1000×600. Đã sửa bố cục khi thu hẹp và màu biểu đồ thanh toán. Ảnh nằm trong `target/ui-review` và có thể bị xóa khi chạy clean.
+- Đối chiếu chỉ đọc từ 10/11/2026 đến 14/12/2026 cho subtotal 2.263.000 VNĐ, giảm 16.000 VNĐ, doanh thu 2.247.000 VNĐ, 34 hóa đơn, trung bình 66.088,24 VNĐ và 55 món. Tiền mặt có 24 hóa đơn với 1.648.500 VNĐ, chuyển khoản có 10 hóa đơn với 598.500 VNĐ. Top 5 khớp Prompt 2.3. Ngày 15/12 có doanh thu 0, tháng 12 có 1.022.000 VNĐ.
+- Fingerprint SHA-256 của cả 9 bảng chính khớp trước và sau. Giữ nguyên 163 dòng, 34 hóa đơn, 34 đơn PAID và 4 đơn OPEN.
+- `mvn -o clean compile` thành công với 118 source. `mvn -o test` có 109 PASS, 78 SKIPPED, 0 FAIL/ERROR. `mvn -o '-Dfoodmanagement.integrationTest=true' test` có 187 PASS, 0 SKIPPED, 0 FAIL/ERROR. Guard chỉ cho phép database kiểm thử và tài khoản không phải root.
+- Năm test JavaFX mới kiểm tra quyền, mặc định và bộ lọc, nhóm, KPI, biểu đồ, bảng, trạng thái rỗng và tổng bằng 0, lỗi kết nối, phiên hết hiệu lực hoặc quyền thay đổi, làm mới, bố cục hẹp và kết quả bất đồng bộ đến muộn. FXML smoke và regression màn hình cũ đều đạt khi bật integration.
+
+### Tệp Prompt 2.4
+
+- Thêm `src/main/java/com/foodmanagement/ui/controller/StatisticsController.java`, `src/main/resources/fxml/statistics.fxml` và `src/test/java/com/foodmanagement/ui/StatisticsUiTest.java`.
+- Sửa `Main.java`, `AppControllerFactory.java`, `IconFactory.java`, `MainController.java`, `main.fxml` và `app.css` để đăng ký route, sidebar và giao diện.
+- Sửa `PROGRESS.md`, `docs/architecture.md` và `docs/ui-backlog.md`.
+
+### Giới hạn và nghiệm thu
+
+- Còn cảnh báo JavaFX unnamed module, API deprecated và unchecked trong mã hiện có. DPI 125%, thao tác bàn phím và mật độ biểu đồ với 366 ngày cần xem thêm trong đợt tinh chỉnh.
+- Không sửa schema, seed, cấu hình chính hay REQUIREMENTS.md. Không triển khai Dashboard, chatbot hoặc xuất báo cáo. Không commit hoặc push. HEAD vẫn là `653e09b`.
+- Sẵn sàng để người dùng review Prompt 2.4. Chưa bắt đầu Prompt 2.5.
+
+## Ngày 8 — Prompt 2.5 Dashboard ADMIN và STAFF
+
+**PASS WITH WARNINGS.** Người dùng đã nghiệm thu thủ công Prompt 2.4. Dashboard hoàn thành kiểm thử tự động, chờ nghiệm thu thủ công.
+
+- Mở rộng tuyến Tổng quan trước đây được dựng trong `MainController`. Dashboard mới dùng FXML, CSS và IconFactory hiện có theo hướng Warm Bistro Desktop của `$unslop`.
+- ADMIN thấy doanh thu hôm nay và tháng, hóa đơn hôm nay, đơn đang mở, biểu đồ 7 ngày, tình trạng phục vụ, top 5 món tháng và 5 hóa đơn gần nhất. Nút nhanh mở Bán hàng, Quản lý bàn, Lịch sử hóa đơn và Thống kê.
+- STAFF thấy bàn trống, đang phục vụ, ngừng hoạt động, đơn đang mở và hóa đơn gần nhất. Nút nhanh mở Bán hàng và Lịch sử hóa đơn. Nhánh STAFF không gọi StatisticsService và không nhận DTO doanh thu hoặc top món.
+- `DashboardDao` tổng hợp trạng thái bàn và số đơn OPEN trong một truy vấn chỉ đọc. `DashboardService` xác minh tài khoản, vai trò qua SalesAccess, dùng InvoiceHistoryService và StatisticsService theo quyền. Báo cáo tháng cung cấp cả KPI hôm nay và top món. Khi tuần đi qua tháng trước, Service đọc thêm các ngày còn thiếu.
+- Tải nền qua UiTaskRunner. Làm mới xóa dữ liệu cũ, bỏ callback của view đã rời màn hình và chặn dữ liệu khi phiên thay đổi. Không polling.
+
+### Đối chiếu database chính
+
+Đọc lúc 15/12/2026 theo giờ Việt Nam. Bàn trống 8, đang phục vụ 4, ngừng hoạt động 0, đơn OPEN 4. Không có bàn ngừng hoạt động còn đơn OPEN.
+
+| Chỉ số | Giá trị |
+| --- | ---: |
+| Doanh thu hôm nay | 0 VNĐ |
+| Hóa đơn hôm nay | 0 |
+| Doanh thu tháng 12 | 1.022.000 VNĐ |
+| 09/12 | 110.000 VNĐ |
+| 10/12–13/12 | 0 VNĐ mỗi ngày |
+| 14/12 | 244.000 VNĐ |
+| 15/12 | 0 VNĐ |
+
+Top tháng gồm Bánh flan 5, Bò lúc lắc 2, Phở bò 2, Bún bò Huế 2 và Cơm chiên dương châu 2. Năm hóa đơn gần nhất theo thứ tự là INV-2025, INV-2024, INV-1742, INV-634 và DEMO-2026-0101.
+
+Fingerprint SHA-256 của cả 9 bảng khớp trước và sau. Các giá trị trùng bảng fingerprint ở Prompt 2.3. Database chính giữ 163 dòng, 34 hóa đơn, 34 đơn PAID, 4 đơn OPEN và tổng doanh thu 2.247.000 VNĐ.
+
+### Kiểm thử và tệp
+
+- `mvn -o clean compile` thành công với 124 source. `mvn -o test` có 120 PASS, 80 SKIPPED, 0 FAIL/ERROR. `mvn -o '-Dfoodmanagement.integrationTest=true' test` có 200 PASS, 0 SKIPPED/FAIL/ERROR.
+- 13 test mới gồm 6 test Service, 2 integration và 5 JavaFX. Kiểm tra quyền, kỳ qua tháng, số liệu, điều hướng, làm mới, dữ liệu rỗng, lỗi, phiên thay đổi, callback muộn và cửa sổ hẹp. Integration dùng food_management_test với guard tài khoản food_test.
+- Ảnh JavaFX dùng dữ liệu thật nằm trong `target/ui-review`. Ảnh được tạo qua phiên hiển thị có kiểm soát và truy vấn chỉ đọc. Nghiệm thu đăng nhập và thao tác thủ công vẫn chờ người dùng.
+- Thêm DashboardDao, DashboardRepository, DashboardOperations, DashboardData, DashboardService, DashboardController, dashboard.fxml, DashboardFixture và các test DashboardServiceTest, DashboardIntegrationTest, DashboardUiTest.
+- Sửa Main.java, AppControllerFactory.java, AppNavigator.java, MainController.java, app.css, PROGRESS.md, docs/architecture.md và docs/ui-backlog.md.
+
+### Giới hạn
+
+- Còn cảnh báo JavaFX unnamed module, API deprecated và unchecked. DPI 125% và điều hướng bàn phím cần kiểm tra trong Ngày 10.
+- Giữ nguyên schema, seed, cấu hình database chính và REQUIREMENTS.md. Không triển khai AI, không commit hoặc push. HEAD vẫn là `653e09b`.
+- Sẵn sàng review Prompt 2.5. Chưa bắt đầu Prompt 3 hoặc Ngày 9.
+
+## Ngày 8 — Prompt 3 — Review tích hợp và tổng kiểm thử
+
+**PASS WITH WARNINGS**. Báo cáo chi tiết, danh sách tệp và fingerprint từng bảng nằm trong [báo cáo Prompt 3](docs/day8-prompt3-review.md).
+
+- Người dùng đã nghiệm thu thủ công Prompt 2.4, gồm khoảng 366 ngày, và Prompt 2.5 cho ADMIN và STAFF.
+- `mvn -o clean compile` thành công. `mvn -o test` đạt 122 PASS, 82 SKIPPED. `mvn -o '-Dfoodmanagement.integrationTest=true' test` đạt 204 PASS, 0 FAIL, 0 ERROR, 0 SKIPPED.
+- Bổ sung kiểm thử xuyên suốt POS, thanh toán, lịch sử, PDF, thống kê và Dashboard trên database kiểm thử. Smoke JavaFX đăng nhập và điều hướng cả hai vai trò trên database kiểm thử.
+- Sửa việc truy vấn phân quyền hoàn tất sau khi đổi phiên có thể kết thúc nhầm phiên mới. Kiểm thử chuyển phiên đã bổ sung.
+- Fingerprint cả 9 bảng của database chính và database kiểm thử trùng trước và sau. Baseline chính khi bắt đầu có 166 dòng, 36 hóa đơn, 36 PAID, 2 OPEN và doanh thu 2.391.000 VNĐ. Mốc này khác Prompt 2.5 từ trước kiểm thử, chưa xác định được tác nhân thay đổi.
+- Còn cảnh báo JavaFX unnamed module, API deprecated và unchecked. Các mục DPI và thẩm mỹ tiếp tục theo backlog Ngày 10.
+- Giữ nguyên REQUIREMENTS.md, schema và seed. Chưa commit, push hoặc bắt đầu Prompt 4. Sẵn sàng để người dùng review.

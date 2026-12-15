@@ -67,7 +67,7 @@ class OrderItemAddIntegrationTest {
     @BeforeEach
     void createIsolatedDatabaseFixture() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
-                        && Files.isRegularFile(Path.of("database.properties")),
+                        && com.foodmanagement.config.TestDatabaseSettings.isConfigured(),
                 "NOT TESTED: enable integration tests and configure local database.properties");
         baseline = snapshot();
         fixturePrefix = "testday6add_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12) + "_";

@@ -98,6 +98,11 @@ class PaymentServiceTest {
     }
 
     private static final class FakeInvoices implements InvoiceRepository {
+        @Override public com.foodmanagement.model.InvoiceHistoryPage searchPaidHistory(
+                com.foodmanagement.model.InvoiceHistoryQuery query) { throw new UnsupportedOperationException(); }
+        @Override public Optional<com.foodmanagement.model.InvoiceHistoryDetails> findPaidHistoryById(long id) {
+            throw new UnsupportedOperationException();
+        }
         private OrderPricingSnapshot snapshot = defaultSnapshot();
         private long settledBy;
         private RoleCode sessionRole;

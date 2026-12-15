@@ -11,7 +11,7 @@ Kế hoạch phân kỳ để mỗi giai đoạn có đầu ra rõ ràng. Chỉ 
 | 5 | Quản lý bàn và trạng thái phục vụ | CRUD bàn và ràng buộc đơn đang mở — đã nghiệm thu PASS WITH WARNINGS |
 | 6 | Quản lý khuyến mại trước; bán hàng, gọi món và chi tiết đơn | **Đã hoàn thành, nghiệm thu PASS WITH WARNINGS.** CRUD khuyến mại, tạo/mở đơn theo bàn, POS, gọi/cập nhật món và khuyến mại động; xem kết quả trong `PROGRESS.md` |
 | 7 | Thanh toán mô phỏng và hóa đơn PDF | **Đã hoàn thành và nghiệm thu PASS WITH WARNINGS.** Thanh toán transaction, chống trùng, xem hóa đơn vừa trả và PDF tiếng Việt; kết quả chi tiết trong `PROGRESS.md` |
-| 8 | Dashboard, lịch sử hóa đơn và thống kê | Truy vấn doanh thu và biểu đồ |
+| 8 | Dashboard, lịch sử hóa đơn và thống kê | **Hoàn thành, nghiệm thu PASS WITH WARNINGS.** Lịch sử/PDF, thống kê và Dashboard theo vai trò; 204/204 test PASS |
 | 9 | Tích hợp trợ lý AI gợi ý món ăn | Chat tiếng Việt, kiểm tra đề xuất, xác nhận thêm món và chế độ dự phòng |
 | 10 | Hoàn thiện UI/UX, kiểm thử tích hợp và xử lý lỗi | Ứng dụng ổn định, báo cáo kiểm thử |
 | 11 | Tài liệu, hướng dẫn demo, đóng gói Windows tùy chọn và bàn giao | README, hướng dẫn trình diễn, nghiệm thu; jpackage nếu phù hợp |
@@ -26,6 +26,8 @@ Kế hoạch phân kỳ để mỗi giai đoạn có đầu ra rõ ràng. Chỉ 
 - Đóng gói EXE/MSI bằng `jpackage` là tùy chọn, không phải điều kiện bắt buộc bàn giao.
 
 ## Hạng mục đã chốt lịch
+
+- **Ngày 8 hoàn tất.** Lịch sử hóa đơn, thống kê và Dashboard đã được nghiệm thu. Review và xác minh dữ liệu hoàn tất, kết quả trong `PROGRESS.md`. Ngày 9–11 giữ nguyên kế hoạch và chưa triển khai.
 
 - **Ngày 6 hoàn tất.** Tất cả Prompt 2.1–2.6 đã được triển khai và nghiệm thu; Prompt 3 review/tổng kiểm thử đạt PASS WITH WARNINGS; Prompt 4 hoàn thiện tài liệu và kết thúc Ngày 6. Không bắt đầu nghiệp vụ Ngày 7 trong đợt này.
 - **Ngày 7 hoàn tất.** Prompt 1 xác minh hiện trạng; Prompt 2.1–2.4 triển khai backend/UI thanh toán mô phỏng và xuất/xem PDF; Prompt 3 review, sửa callback muộn và tổng kiểm thử; Prompt 4 xác nhận nghiệm thu thủ công, cập nhật tài liệu, commit và push. Không thay đổi schema/seed. Ngày 8–11 giữ nguyên kế hoạch và chưa bắt đầu.

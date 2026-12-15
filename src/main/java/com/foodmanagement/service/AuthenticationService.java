@@ -57,18 +57,18 @@ public final class AuthenticationService {
         validatePasswordPair(newPassword, confirmation);
         UserAccountDetails details = accounts.findById(session.accountId()).orElse(null);
         if (details == null || !details.user().active()) {
-            sessions.end();
+            sessions.endIfCurrent(session);
             throw new BusinessException("Tài khoản không còn hoạt động. Vui lòng đăng nhập lại.");
         }
         RoleCode currentRole;
         try {
             currentRole = RoleCode.from(details.role().code());
         } catch (IllegalArgumentException exception) {
-            sessions.end();
+            sessions.endIfCurrent(session);
             throw new BusinessException("Quyền tài khoản đã thay đổi. Vui lòng đăng nhập lại.");
         }
         if (currentRole != session.role()) {
-            sessions.end();
+            sessions.endIfCurrent(session);
             throw new BusinessException("Quyền tài khoản đã thay đổi. Vui lòng đăng nhập lại.");
         }
         if (!passwords.verify(currentPassword, details.user().passwordHash())) {
@@ -78,6 +78,7 @@ public final class AuthenticationService {
             throw new BusinessException("Mật khẩu mới phải khác mật khẩu hiện tại.");
         }
         String newHash = passwords.hash(newPassword);
+        sessions.requireCurrent(session);
         if (!accounts.replacePassword(session.accountId(), details.user().passwordHash(), newHash)) {
             throw new BusinessException("Tài khoản vừa thay đổi. Hãy đăng nhập lại rồi thử lại.");
         }

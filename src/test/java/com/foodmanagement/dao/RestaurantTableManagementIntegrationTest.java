@@ -43,7 +43,7 @@ class RestaurantTableManagementIntegrationTest {
     @BeforeEach
     void loginAsAdminAndPrepareFixturePrefix() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
-                        && Files.isRegularFile(Path.of("database.properties")),
+                        && com.foodmanagement.config.TestDatabaseSettings.isConfigured(),
                 "NOT TESTED: enable integration tests and configure local database.properties");
         fixturePrefix = "testday5_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12) + "_";
         adminSessions = new SessionManager();

@@ -1,5 +1,9 @@
 # ERD sơ bộ
 
+## Đối chiếu Ngày 8
+
+Lịch sử, thống kê và Dashboard đọc các bảng hiện có, không thêm bảng hoặc quan hệ. `order_details` lưu tên và đơn giá món tại thời điểm gọi món, còn `invoices` lưu tổng, giảm giá và phương thức tại thanh toán. Schema chưa lưu snapshot tên bàn và tên nhân viên nên lịch sử hiển thị nhãn hiện hành. Không phân bổ giảm giá hóa đơn xuống từng món trong báo cáo.
+
 Mô hình logic được hiện thực trong `database/schema.sql` cho MySQL 8.0.16 trở lên.
 
 ```mermaid

@@ -4,6 +4,14 @@
 
 ## Trạng thái
 
+**Ngày 8 hoàn thành, PASS WITH WARNINGS.** ADMIN và STAFF có thể tìm kiếm, lọc, phân trang lịch sử hóa đơn, xem chi tiết và xuất lại PDF. Lịch sử dùng tên, đơn giá món và tổng tiền đã lưu. Tên bàn và nhân viên lấy theo dữ liệu hiện hành.
+
+ADMIN xem thống kê doanh thu trước/sau giảm giá, số và giá trị trung bình hóa đơn, số lượng món, phương thức thanh toán, biểu đồ theo ngày/tháng và top món. Khoảng thống kê tối đa 366 ngày theo giờ Asia/Ho_Chi_Minh. Dashboard ADMIN có KPI kinh doanh, biểu đồ 7 ngày, top 5 món tháng, trạng thái bàn và hóa đơn gần nhất. Dashboard STAFF hiển thị thông tin phục vụ, đơn OPEN và hóa đơn gần nhất, không tải báo cáo doanh thu hoặc top món. Cả hai có làm mới và điều hướng nhanh.
+
+Ứng dụng hỗ trợ đăng nhập và phân quyền, quản lý tài khoản, đổi mật khẩu, quản lý danh mục, món, bàn và khuyến mại, POS và gọi món, thanh toán tiền mặt hoặc chuyển khoản mô phỏng và xuất PDF tiếng Việt. Chuyển khoản không kết nối ngân hàng hay cổng thanh toán thật. Trợ lý AI chưa triển khai. Các tinh chỉnh UI/UX tiếp tục theo kế hoạch Ngày 10.
+
+Kết quả cuối Ngày 8 và giới hạn được ghi trong [PROGRESS.md](PROGRESS.md) và [báo cáo review](docs/day8-prompt3-review.md).
+
 Ngày 7 đã hoàn thành và được người dùng nghiệm thu sau khi kiểm thử toàn suite **162/162 PASS** và xác nhận checklist giao diện thủ công. Ngày 7 bổ sung thanh toán tiền mặt/chuyển khoản mô phỏng, lưu hóa đơn, xem hóa đơn vừa thanh toán và xuất PDF tiếng Việt. Chi tiết fingerprint, giới hạn và cảnh báo xem trong [PROGRESS.md](PROGRESS.md). Ngày 6 đã hoàn thành **PASS WITH WARNINGS** sau nghiệm thu thủ công: quản lý khuyến mại, bán hàng POS, đơn theo bàn, gọi món và tính khuyến mại động. Ngày 5 quản lý bàn đã hoàn thành **PASS WITH WARNINGS**; Ngày 4 quản lý danh mục/món ăn **PASS**; Ngày 3 đăng nhập, tài khoản và phân quyền đã hoàn thành. Cảnh báo kỹ thuật và UI/UX hoãn đến Ngày 10 được ghi trong [docs/ui-backlog.md](docs/ui-backlog.md).
 
 Trợ lý AI gợi ý món ăn đã được bổ sung vào phạm vi đồ án và dự kiến triển khai trong Ngày 9. **AI chưa được triển khai và hiện chưa có chatbot hoạt động.** Nhà cung cấp/model API sẽ được chọn khi bước vào ngày đó.
@@ -42,7 +50,7 @@ Trợ lý AI gợi ý món ăn đã được bổ sung vào phạm vi đồ án 
 - Sau khi thanh toán, dialog hiển thị kết quả và cho xem chi tiết hoặc lưu PDF nhiều trang. PDF dùng Apache PDFBox 3.0.8 và font Noto Sans Regular/Bold được nhúng để hỗ trợ tiếng Việt; giấy phép SIL Open Font License 1.1 và attribution nằm trong `src/main/resources/fonts/README.md` và `OFL.txt`. Tệp có sẵn không bị ghi đè.
 - PDF dùng tên món/đơn giá snapshot và các tổng đã lưu. Schema hiện không lưu snapshot tên bàn/nhân viên và không lưu discount riêng từng món; PDF dùng tên bàn/nhân viên hiện thời và giữ discount ở mức tổng hóa đơn. PDF là bản demo, không phải hóa đơn điện tử thuế.
 - Hướng dẫn: mở **Bán hàng**, chọn bàn và gọi món; nhấn **Thanh toán**, chọn **Tiền mặt** hoặc **Chuyển khoản mô phỏng**. Với tiền mặt nhập số khách đưa và kiểm tra tiền thừa; với chuyển khoản xác nhận giao dịch mô phỏng. Sau thành công, chọn **Xem chi tiết hóa đơn** hoặc **Xuất PDF**; có thể mở tệp bằng ứng dụng mặc định. Nếu tệp đích đã tồn tại, chọn tên khác.
-- Không có lịch sử hóa đơn đầy đủ, dashboard/thống kê, API thanh toán thật hoặc chức năng in hóa đơn thuế. Lịch sử và thống kê thuộc Ngày 8; trợ lý AI thuộc Ngày 9.
+- Ngày 7 chưa có lịch sử đầy đủ và Dashboard/thống kê. Các chức năng này đã được hoàn thành trong Ngày 8. Ứng dụng chưa tích hợp thanh toán thật hoặc hóa đơn điện tử thuế.
 - Lệnh build và kiểm thử: `mvn -o clean compile`, `mvn -o test`, `mvn -o '-Dfoodmanagement.integrationTest=true' test`. Suite tích hợp cuối chạy đủ 162/162 test, không skip. Baseline DB và giới hạn lịch sử được ghi trong [PROGRESS.md](PROGRESS.md).
 
 ## Yêu cầu môi trường
@@ -76,7 +84,7 @@ Hoặc dùng IntelliJ IDEA: mở thư mục chứa `pom.xml` dưới dạng Mave
    ```
 
 3. Mở `database.properties` bằng editor cục bộ và điền `db.url`, `db.username`, `db.password`. File này bị `.gitignore` loại khỏi Git. Không gửi mật khẩu trong chat hoặc commit file này.
-4. Mở MySQL Workbench hoặc MySQL Command Line Client và chạy `database/schema.sql`, sau đó chạy `database/seed.sql`. `schema.sql` dùng `CREATE DATABASE IF NOT EXISTS`, không xóa database. Seed dùng ID mẫu cố định, có thể chạy lại mà không tạo thêm bản ghi hoặc ghi đè các dòng trùng.
+4. Chỉ khi cài đặt mới, mở MySQL Workbench hoặc MySQL Command Line Client và chạy `database/schema.sql`, sau đó chạy `database/seed.sql`. `schema.sql` dùng `CREATE DATABASE IF NOT EXISTS`, không xóa database. Với database đã có dữ liệu, cấu hình kết nối và chạy ứng dụng trực tiếp. Không cần chạy lại schema hoặc seed khi mở ứng dụng.
 
 URL mặc định: `jdbc:mysql://localhost:3306/food_management?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh`. Có thể thay bằng URL phù hợp với cổng máy của bạn.
 
@@ -90,7 +98,7 @@ Chạy kiểm thử mặc định bằng Maven offline:
 mvn -o test
 ```
 
-Test JDBC/MySQL và JavaFX integration mặc định bị skip. Sau khi cấu hình database cục bộ, chạy toàn bộ test tích hợp bằng:
+Test JDBC/MySQL và JavaFX integration mặc định bị skip. Sau khi thiết lập database kiểm thử riêng theo mục bên dưới, chạy toàn bộ test tích hợp bằng:
 
 ```powershell
 mvn -o '-Dfoodmanagement.integrationTest=true' test
@@ -98,7 +106,7 @@ mvn -o '-Dfoodmanagement.integrationTest=true' test
 
 Unit test kiểm tra cấu hình, BCrypt, session, xác thực và quy tắc service. Integration test dùng MySQL và JavaFX; fixture có tiền tố `testday3_`, `testday4*`, `testday4ui_*`, `testday5*`, `testday6add_`, `testday6order_`, `testday6pos_`, `testday6promo*` và `testpay_`. Test dọn chính xác fixture đã tạo kể cả khi có lỗi, không dùng dữ liệu demo làm mục tiêu xóa/cập nhật. Surefire chạy từng test class trong fork riêng để tôn trọng vòng đời singleton của JavaFX; mỗi fork có timeout 180 giây.
 
-Kiểm thử cuối Ngày 7: `mvn -o clean compile` thành công với 97 source file. `mvn -o test` phát hiện 162 test; integration/UI test bị skip khi property chưa bật. Lệnh tích hợp ở trên chạy đủ 162/162, không có failure, error hoặc skip. MySQL cục bộ có thể cần được cho phép truy cập ngoài sandbox.
+Kiểm thử Ngày 8: `mvn -o clean compile` thành công. Bộ mặc định có 122 PASS và 82 SKIPPED. Bộ tích hợp đạt 204/204 PASS, không failure, error hoặc skip. MySQL cục bộ có thể cần được cho phép truy cập ngoài sandbox.
 
 Nếu ứng dụng được một công cụ chạy trong sandbox không kết nối được MySQL trong khi dịch vụ MySQL80 đang chạy và cấu hình cục bộ hợp lệ, có thể mở PowerShell trực tiếp và chạy:
 
@@ -133,3 +141,31 @@ Sandbox là một nguyên nhân khả dĩ của lỗi kết nối, chưa đượ
 - [Use Case](docs/usecase.md)
 - [ERD sơ bộ](docs/erd.md)
 - [UI/UX backlog](docs/ui-backlog.md)
+
+## Môi trường kiểm thử tích hợp riêng
+
+Integration test yêu cầu database `food_management_test`. Ứng dụng mặc định vẫn dùng `database.properties`. Khi bật integration test, mọi kết nối qua `DatabaseConnection` yêu cầu `database-test.properties`, URL đúng tên database kiểm thử và kết quả `SELECT DATABASE()` khớp. Thiếu cấu hình hoặc sai database sẽ dừng kết nối.
+
+Nhờ quản trị viên MySQL cấp tài khoản kiểm thử chỉ có quyền cần thiết trên `food_management_test`. Để khởi tạo database mới, tài khoản khởi tạo cần thêm quyền CREATE trên database đó. Không đưa thông tin đăng nhập vào Git.
+
+Sao chép mẫu `src/main/resources/database-test.properties.example` thành `database-test.properties` nếu file chưa tồn tại rồi điền cấu hình cục bộ. Nếu database kiểm thử chưa tồn tại, có thể khởi tạo bằng Java 21 và JDBC driver như sau.
+
+```powershell
+$driver = "$env:USERPROFILE\.m2\repository\com\mysql\mysql-connector-j\9.1.0\mysql-connector-j-9.1.0.jar"
+java scripts/InitializeTestDatabase.java --validate
+java --class-path $driver scripts/InitializeTestDatabase.java
+```
+
+Công cụ bỏ qua các lệnh chọn database gốc và xác minh database đích trước mỗi câu lệnh. Lệnh mặc định chỉ tạo database mới. Nếu database đã tồn tại, kiểm tra nguồn gốc và cấu trúc trước khi dùng. Công cụ không xóa hoặc nạp lại database có dữ liệu. Nếu khởi tạo lỗi giữa chừng, kiểm tra database kiểm thử với quản trị viên trước khi tiếp tục.
+
+Nếu quản trị viên đã tạo một database kiểm thử trống và cấp quyền cho `food_test`, dùng lệnh sau để khởi tạo. Công cụ từ chối database có bảng, routine, event hoặc trigger.
+
+```powershell
+java --class-path $driver scripts/InitializeTestDatabase.java --initialize-empty
+```
+
+Sau khi xác nhận cấu hình và quyền kiểm thử, chạy
+
+```powershell
+mvn -o '-Dfoodmanagement.integrationTest=true' test
+```

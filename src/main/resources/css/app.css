@@ -621,5 +621,135 @@
 .invoice-total-strong { -fx-padding: 6px 0 2px 0; -fx-border-color: -app-border transparent transparent transparent; }
 .invoice-total-strong .label { -fx-font-size: 14px; -fx-font-weight: bold; }
 .invoice-total-strong .label:last-child { -fx-text-fill: -app-primary; }
+
+.invoice-history-view { -fx-min-height: 0; }
+.history-filters {
+    -fx-padding: 12px 0;
+    -fx-border-color: -app-border transparent -app-border transparent;
+    -fx-border-width: 1px 0;
+}
+.history-table {
+    -fx-background-color: -app-surface;
+    -fx-border-color: -app-border;
+    -fx-table-cell-border-color: #EEEAE3;
+    -fx-padding: 0;
+}
+.history-table .column-header-background { -fx-background-color: #F5F2EC; }
+.history-table .column-header, .history-table .filler {
+    -fx-background-color: transparent;
+    -fx-size: 37px;
+    -fx-border-color: transparent transparent -app-border transparent;
+}
+.history-table .column-header .label {
+    -fx-text-fill: -app-muted;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 8px;
+}
+.history-table .table-row-cell {
+    -fx-cell-size: 40px;
+    -fx-background-color: -app-surface;
+    -fx-text-background-color: -app-text;
+}
+.history-table .table-row-cell:odd { -fx-background-color: #FEFDFC; }
+.history-table .table-row-cell:hover { -fx-background-color: #F8F5F0; }
+.history-table .table-row-cell:selected { -fx-background-color: -app-selected; }
+.history-table .table-row-cell:focused { -fx-border-color: -app-primary; }
+.history-table .table-cell { -fx-padding: 0 8px; -fx-border-color: transparent; }
+.history-table .history-action-column.table-cell { -fx-padding: 0 3px; }
+.history-detail-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -app-primary;
+    -fx-font-weight: bold;
+    -fx-padding: 5px 6px;
+    -fx-cursor: hand;
+}
+.history-detail-button:hover { -fx-background-color: -app-hover; }
+.history-detail-button:focused { -fx-border-color: -app-primary; }
+.history-detail-scroll, .history-detail-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.history-detail-dialog { -fx-pref-width: 760px; -fx-max-width: 900px; }
 .payment-dialog-footer { -fx-padding: 12px 20px 16px 20px; -fx-background-color: -app-surface; -fx-border-color: -app-border transparent transparent transparent; }
 .payment-dialog.dialog-busy { -fx-cursor: wait; }
+.statistics-view { -fx-padding: 0; }
+.statistics-filters {
+    -fx-padding: 12px 14px;
+    -fx-background-color: -app-surface;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.statistics-preset {
+    -fx-background-color: -app-surface;
+    -fx-border-color: -app-border;
+    -fx-text-fill: -app-text;
+}
+.statistics-preset:selected {
+    -fx-background-color: -app-selected;
+    -fx-border-color: -app-primary;
+    -fx-text-fill: -app-primary;
+    -fx-font-weight: bold;
+}
+.statistics-period { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.statistics-scroll, .statistics-scroll > .viewport { -fx-background-color: transparent; }
+.statistics-scroll { -fx-border-color: transparent; -fx-padding: 0; }
+.statistics-kpi, .statistics-panel {
+    -fx-background-color: -app-surface;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.statistics-kpi { -fx-padding: 12px; }
+.statistics-panel { -fx-padding: 16px; }
+.statistics-caption { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.statistics-value { -fx-text-fill: -app-primary; -fx-font-size: 20px; -fx-font-weight: bold; }
+.statistics-revenue-chart, .statistics-payment-chart { -fx-padding: 0; }
+.statistics-revenue-chart .chart-plot-background { -fx-background-color: transparent; }
+.statistics-revenue-chart .chart-vertical-grid-lines { -fx-stroke: transparent; }
+.statistics-revenue-chart .chart-horizontal-grid-lines { -fx-stroke: -app-border; }
+.statistics-revenue-chart .chart-series-line { -fx-stroke: -app-primary; -fx-stroke-width: 2px; }
+.statistics-revenue-chart .chart-line-symbol {
+    -fx-background-color: -app-primary, -app-surface;
+    -fx-background-insets: 0, 2px;
+    -fx-padding: 4px;
+}
+.statistics-payment-chart .payment-cash { -fx-pie-color: #783F16; }
+.statistics-payment-chart .payment-transfer { -fx-pie-color: #447765; }
+.payment-key-cash, .payment-key-transfer {
+    -fx-min-width: 10px; -fx-pref-width: 10px; -fx-max-width: 10px;
+    -fx-min-height: 10px; -fx-pref-height: 10px; -fx-max-height: 10px;
+}
+.payment-key-cash { -fx-background-color: #783F16; }
+.payment-key-transfer { -fx-background-color: #447765; }
+
+.dashboard-date, .dashboard-caption { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.dashboard-scroll, .dashboard-scroll > .viewport { -fx-background-color: transparent; }
+.dashboard-scroll { -fx-border-color: transparent; -fx-padding: 0; }
+.dashboard-kpi, .dashboard-panel {
+    -fx-background-color: -app-surface;
+    -fx-border-color: -app-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+.dashboard-kpi { -fx-padding: 12px; }
+.dashboard-panel { -fx-padding: 16px; }
+.dashboard-value { -fx-text-fill: -app-primary; -fx-font-size: 20px; -fx-font-weight: bold; }
+.dashboard-revenue-chart { -fx-padding: 0; }
+.dashboard-revenue-chart .chart-plot-background { -fx-background-color: transparent; }
+.dashboard-revenue-chart .chart-horizontal-grid-lines { -fx-stroke: -app-border; }
+.dashboard-revenue-chart .chart-vertical-grid-lines { -fx-stroke: transparent; }
+.dashboard-revenue-chart .chart-bar { -fx-bar-fill: -app-primary; }
+.dashboard-mark {
+    -fx-min-width: 9px; -fx-pref-width: 9px; -fx-max-width: 9px;
+    -fx-min-height: 9px; -fx-pref-height: 9px; -fx-max-height: 9px;
+    -fx-background-radius: 2px;
+}
+.dashboard-available { -fx-background-color: #447765; }
+.dashboard-occupied { -fx-background-color: -app-primary; }
+.dashboard-inactive { -fx-background-color: #91877C; }
+.dashboard-warning { -fx-text-fill: -app-danger; }
+.dashboard-rank { -fx-text-fill: -app-muted; -fx-min-width: 22px; }
+.dashboard-list-row { -fx-padding: 5px 0; -fx-border-color: transparent transparent -app-border transparent; }

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:id="viewRoot" spacing="14" VBox.vgrow="ALWAYS"
+      fx:controller="com.foodmanagement.ui.controller.InvoiceHistoryController" styleClass="invoice-history-view">
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label text="Lịch sử hóa đơn" styleClass="content-title"/>
+            <Label text="Tra cứu các hóa đơn đã thanh toán và xuất lại PDF." wrapText="true" styleClass="content-description"/>
+        </VBox>
+        <Button fx:id="refreshButton" text="Làm mới" onAction="#refresh" styleClass="secondary-button"/>
+    </HBox>
+    <FlowPane hgap="10" vgap="10" alignment="CENTER_LEFT" styleClass="history-filters">
+        <VBox spacing="4">
+            <Label text="Mã hóa đơn" styleClass="field-label"/>
+            <TextField fx:id="invoiceSearch" promptText="Nhập mã hóa đơn" prefWidth="175" onAction="#applyFilters"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label text="Từ ngày" styleClass="field-label"/>
+            <DatePicker fx:id="startDate" promptText="Chọn ngày" prefWidth="135"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label text="Đến ngày" styleClass="field-label"/>
+            <DatePicker fx:id="endDate" promptText="Chọn ngày" prefWidth="135"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label text="Thanh toán" styleClass="field-label"/>
+            <ComboBox fx:id="paymentFilter" prefWidth="145"/>
+        </VBox>
+        <HBox spacing="8" alignment="BOTTOM_LEFT">
+            <Button fx:id="applyButton" text="Tìm kiếm" onAction="#applyFilters" styleClass="primary-button"/>
+            <Button fx:id="clearButton" text="Xóa bộ lọc" onAction="#clearFilters" styleClass="secondary-button"/>
+        </HBox>
+    </FlowPane>
+    <HBox alignment="CENTER_LEFT" spacing="8">
+        <Label fx:id="countLabel" text="—" styleClass="section-heading"/>
+        <ProgressIndicator fx:id="loadingIndicator" prefWidth="20" prefHeight="20" maxWidth="20" maxHeight="20"/>
+        <Label fx:id="statusLabel" wrapText="true" styleClass="content-description"/>
+    </HBox>
+    <TableView fx:id="invoiceTable" VBox.vgrow="ALWAYS" minHeight="170" styleClass="history-table"/>
+    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="table-footer">
+        <Label fx:id="rangeLabel" styleClass="content-description"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="previousButton" text="Trước" onAction="#previousPage" styleClass="secondary-button"/>
+        <Label fx:id="pageLabel" styleClass="content-description"/>
+        <Button fx:id="nextButton" text="Sau" onAction="#nextPage" styleClass="secondary-button"/>
+    </HBox>
+</VBox>

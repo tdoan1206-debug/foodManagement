@@ -223,9 +223,10 @@ public final class FoodService {
         UserSession session = sessions.requireSession();
         UserAccountDetails current = accounts.findById(session.accountId()).orElse(null);
         if (current == null || !current.user().active() || !session.role().name().equals(current.role().code())) {
-            sessions.end();
+            sessions.endIfCurrent(session);
             throw new SecurityException("Tài khoản hoặc quyền truy cập đã thay đổi. Vui lòng đăng nhập lại.");
         }
+        sessions.requireCurrent(session);
         return session;
     }
 

@@ -1,0 +1,5 @@
+# Copy to database-test.properties locally. Never commit credentials.
+# Use a MySQL account restricted to food_management_test.
+db.url=jdbc:mysql://localhost:3306/food_management_test?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
+db.username=CHANGE_ME
+db.password=CHANGE_ME

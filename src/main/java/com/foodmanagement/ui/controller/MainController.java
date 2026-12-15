@@ -11,12 +11,10 @@ import com.foodmanagement.ui.UiErrors;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ToggleButton;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -39,6 +37,8 @@ public final class MainController {
     @FXML private ToggleButton promotionsNavButton;
     @FXML private ToggleButton tablesNavButton;
     @FXML private ToggleButton salesNavButton;
+    @FXML private ToggleButton historyNavButton;
+    @FXML private ToggleButton statisticsNavButton;
     @FXML private ToggleButton accountsNavButton;
     @FXML private MenuButton accountMenu;
     @FXML private MenuItem changePasswordItem;
@@ -68,10 +68,14 @@ public final class MainController {
         promotionsNavButton.setGraphic(IconFactory.create(IconFactory.Name.PROMOTION));
         tablesNavButton.setGraphic(IconFactory.create(IconFactory.Name.TABLES));
         salesNavButton.setGraphic(IconFactory.create(IconFactory.Name.SALES));
+        historyNavButton.setGraphic(IconFactory.create(IconFactory.Name.RECEIPT));
+        statisticsNavButton.setGraphic(IconFactory.create(IconFactory.Name.STATISTICS));
         accountsNavButton.setGraphic(IconFactory.create(IconFactory.Name.ACCOUNTS));
         changePasswordItem.setGraphic(IconFactory.create(IconFactory.Name.KEY));
         logoutItem.setGraphic(IconFactory.create(IconFactory.Name.LOGOUT));
         boolean isAdmin = session.role() == RoleCode.ADMIN;
+        statisticsNavButton.setVisible(isAdmin);
+        statisticsNavButton.setManaged(isAdmin);
         categoriesNavButton.setVisible(isAdmin);
         categoriesNavButton.setManaged(isAdmin);
         foodsNavButton.setVisible(isAdmin);
@@ -89,7 +93,18 @@ public final class MainController {
 
     @FXML
     private void showHome() {
-        UserSession session = sessions.requireSession();
+        if (sessions.current().isEmpty()) {
+            try { navigator.showLogin(); } catch (IOException exception) { showError(exception); }
+            return;
+        }
+        try {
+            Parent view = navigator.load("/fxml/dashboard.fxml", DashboardController.class,
+                    controller -> controller.setNavigation(this::openDashboardDestination));
+            contentArea.getChildren().setAll(view);
+        } catch (IOException exception) {
+            showError(exception);
+            return;
+        }
         homeNavButton.setSelected(true);
         categoriesNavButton.setSelected(false);
         foodsNavButton.setSelected(false);
@@ -98,45 +113,15 @@ public final class MainController {
         salesNavButton.setSelected(false);
         accountsNavButton.setSelected(false);
         sectionTitle.setText("Tổng quan");
+    }
 
-        VBox home = new VBox(20);
-        home.getStyleClass().add("home-content");
-
-        VBox introduction = new VBox(8);
-        introduction.getStyleClass().add("home-introduction");
-        Label title = new Label("Xin chào, " + session.fullName());
-        title.getStyleClass().add("home-title");
-        Label description = new Label(session.role() == RoleCode.ADMIN
-                ? "Bạn đang đăng nhập với quyền quản trị viên. Quản lý quyền truy cập của đội ngũ tại đây."
-                : "Bạn đang đăng nhập với quyền nhân viên. Tài khoản và quyền truy cập của bạn được quản lý tại đây.");
-        description.getStyleClass().add("home-note");
-        description.setWrapText(true);
-        description.setMaxWidth(620);
-        introduction.getChildren().addAll(title, description);
-
-        Label actionsTitle = new Label("Thao tác thường dùng");
-        actionsTitle.getStyleClass().add("section-heading");
-        HBox actions = new HBox(10);
-        actions.getStyleClass().add("home-actions");
-        Button passwordAction = new Button("Đổi mật khẩu");
-        passwordAction.getStyleClass().add("secondary-button");
-        passwordAction.setGraphic(IconFactory.create(IconFactory.Name.KEY));
-        passwordAction.setOnAction(event -> changePassword());
-        Button tablesAction = new Button("Xem trạng thái bàn");
-        tablesAction.setId("tablesActionButton");
-        tablesAction.getStyleClass().add("secondary-button");
-        tablesAction.setGraphic(IconFactory.create(IconFactory.Name.TABLES));
-        tablesAction.setOnAction(event -> showRestaurantTables());
-        actions.getChildren().addAll(tablesAction, passwordAction);
-        if (session.role() == RoleCode.ADMIN) {
-            Button accountAction = new Button("Quản lý tài khoản");
-            accountAction.getStyleClass().add("primary-button");
-            accountAction.setGraphic(IconFactory.create(IconFactory.Name.ACCOUNTS));
-            accountAction.setOnAction(event -> showAccounts());
-            actions.getChildren().add(0, accountAction);
+    private void openDashboardDestination(DashboardController.Destination destination) {
+        switch (destination) {
+            case SALES -> showSales();
+            case TABLES -> showRestaurantTables();
+            case HISTORY -> showHistory();
+            case STATISTICS -> showStatistics();
         }
-        home.getChildren().addAll(introduction, actionsTitle, actions);
-        contentArea.getChildren().setAll(home);
     }
 
     @FXML
@@ -276,6 +261,48 @@ public final class MainController {
             salesNavButton.setSelected(false);
             accountsNavButton.setSelected(false);
             view.lookup("#searchField").requestFocus();
+        } catch (IOException exception) {
+            showError(exception);
+        }
+    }
+
+    @FXML
+    private void showStatistics() {
+        UserSession session = sessions.current().orElse(null);
+        if (session == null) {
+            try { navigator.showLogin(); } catch (IOException exception) { showError(exception); }
+            return;
+        }
+        if (session.role() != RoleCode.ADMIN) {
+            showHome();
+            return;
+        }
+        try {
+            Parent view = navigator.load("/fxml/statistics.fxml");
+            contentArea.getChildren().setAll(view);
+            sectionTitle.setText("Thống kê");
+            statisticsNavButton.setSelected(true);
+        } catch (IOException exception) {
+            showError(exception);
+        }
+    }
+
+    @FXML
+    private void showHistory() {
+        UserSession session = sessions.current().orElse(null);
+        if (session == null) {
+            try { navigator.showLogin(); } catch (IOException exception) { showError(exception); }
+            return;
+        }
+        if (session.role() != RoleCode.ADMIN && session.role() != RoleCode.STAFF) {
+            showHome();
+            return;
+        }
+        try {
+            Parent view = navigator.load("/fxml/invoice-history.fxml");
+            contentArea.getChildren().setAll(view);
+            sectionTitle.setText("Lịch sử hóa đơn");
+            historyNavButton.setSelected(true);
         } catch (IOException exception) {
             showError(exception);
         }

@@ -36,6 +36,8 @@ public final class IconFactory {
         FOOD("M4 8h16l-1.5 12h-13L4 8ZM3 8l2-4h14l2 4M9 12v4M15 12v4"),
         PROMOTION("M20 13L12.5 20.5a2.1 2.1 0 0 1-3 0L3.5 14.5a2.1 2.1 0 0 1 0-3L11 4h8v8ZM15.5 8.5h.01"),
         TABLES("M3 7h18M5 7v13M19 7v13M3 12h18M3 17h18"),
+        RECEIPT("M6 3l3 2 3-2 3 2 3-2v18l-3-2-3 2-3-2-3 2V3ZM9 9h6M9 13h6M9 16h3"),
+        STATISTICS("M4 20h16M7 17v-5M12 17V8M17 17V4"),
         SALES("M4 5h2l2.2 11h9.7l2-8H7M9 20a1 1 0 1 0 0-.01M17 20a1 1 0 1 0 0-.01");
 
         private final String path;

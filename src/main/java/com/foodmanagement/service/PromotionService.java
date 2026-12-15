@@ -113,9 +113,10 @@ public final class PromotionService {
         }
         UserAccountDetails current = accounts.findById(session.accountId()).orElse(null);
         if (current == null || !current.user().active() || !RoleCode.ADMIN.name().equals(current.role().code())) {
-            sessions.end();
+            sessions.endIfCurrent(session);
             throw new SecurityException("Quyền quản trị đã thay đổi. Vui lòng đăng nhập lại.");
         }
+        sessions.requireCurrent(session);
         return session;
     }
 

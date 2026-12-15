@@ -15,6 +15,8 @@
             <Label text="LÀM VIỆC" styleClass="nav-section-label"/>
             <ToggleButton fx:id="homeNavButton" toggleGroup="$navGroup" text="Tổng quan" onAction="#showHome" selected="true" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="salesNavButton" toggleGroup="$navGroup" text="Bán hàng" onAction="#showSales" maxWidth="Infinity" styleClass="nav-button"/>
+            <ToggleButton fx:id="historyNavButton" toggleGroup="$navGroup" text="Lịch sử hóa đơn" onAction="#showHistory" maxWidth="Infinity" styleClass="nav-button"/>
+            <ToggleButton fx:id="statisticsNavButton" toggleGroup="$navGroup" text="Thống kê" onAction="#showStatistics" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="categoriesNavButton" toggleGroup="$navGroup" text="Danh mục" onAction="#showCategories" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="foodsNavButton" toggleGroup="$navGroup" text="Món ăn" onAction="#showFoods" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="promotionsNavButton" toggleGroup="$navGroup" text="Khuyến mại" onAction="#showPromotions" maxWidth="Infinity" styleClass="nav-button"/>

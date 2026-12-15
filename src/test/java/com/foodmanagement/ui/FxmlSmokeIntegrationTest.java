@@ -138,6 +138,87 @@ class FxmlSmokeIntegrationTest {
         assertNotNull(dialog.lookup("#invoiceDetailsPane"), "The invoice details panel should load");
     }
 
+    @Test
+    @Order(6)
+    void productionShellLogsInAndNavigatesForBothRolesOnTestDatabase() throws Exception {
+        Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest"));
+        try (var connection = DatabaseConnection.open(); var statement = connection.createStatement();
+             var rows = statement.executeQuery("SELECT DATABASE(), CURRENT_USER()")) {
+            assertTrue(rows.next());
+            assertEquals("food_management_test", rows.getString(1));
+            assertTrue(rows.getString(2).startsWith("food_test@"));
+        }
+        startJavaFxToolkit();
+        Stage stage = fx(() -> {
+            Stage created = new Stage();
+            new com.foodmanagement.Main().start(created);
+            return created;
+        });
+        try {
+            loginThroughScreen(stage, "admin");
+            awaitFxCondition(() -> visible(stage, "#dashboardScroll"), "ADMIN dashboard did not load");
+            navigateAndCheck(stage, "#salesNavButton", "#tableSelectionView");
+            navigateAndCheck(stage, "#historyNavButton", "#invoiceTable");
+            navigateAndCheck(stage, "#statisticsNavButton", "#reportScroll");
+            navigateAndCheck(stage, "#categoriesNavButton", "#categoryTable");
+            navigateAndCheck(stage, "#foodsNavButton", "#foodTable");
+            navigateAndCheck(stage, "#promotionsNavButton", "#promotionTable");
+            navigateAndCheck(stage, "#tablesNavButton", "#tableTiles");
+            navigateAndCheck(stage, "#accountsNavButton", "#accountTable");
+            logoutThroughScreen(stage);
+            loginThroughScreen(stage, "nhanvien1");
+            awaitFxCondition(() -> visible(stage, "#dashboardScroll"), "STAFF dashboard did not load");
+            fx(() -> {
+                Parent root = stage.getScene().getRoot();
+                assertFalse(root.lookup("#statisticsNavButton").isVisible());
+                assertFalse(root.lookup("#accountsNavButton").isVisible());
+                assertFalse(root.lookup("#categoriesNavButton").isVisible());
+                assertFalse(root.lookup("#foodsNavButton").isVisible());
+                assertFalse(root.lookup("#promotionsNavButton").isVisible());
+                assertFalse(root.lookup("#chartSection").isVisible());
+                assertFalse(root.lookup("#topSection").isVisible());
+            });
+            navigateAndCheck(stage, "#salesNavButton", "#tableSelectionView");
+            navigateAndCheck(stage, "#historyNavButton", "#invoiceTable");
+            logoutThroughScreen(stage);
+        } finally {
+            fx(() -> {
+                stage.getScene().setRoot(new StackPane());
+                stage.close();
+            });
+        }
+    }
+
+    private static void loginThroughScreen(Stage stage, String username) throws Exception {
+        fx(() -> {
+            Parent root = stage.getScene().getRoot();
+            ((TextField) root.lookup("#usernameField")).setText(username);
+            PasswordInput input = (PasswordInput) root.lookup("#passwordInput");
+            ((javafx.scene.control.PasswordField) input.getChildrenUnmodifiable().getFirst()).setText("Demo@123");
+            ((Button) root.lookup("#loginButton")).fire();
+        });
+        awaitFxCondition(() -> visible(stage, "#homeNavButton"), "Login did not open the application");
+    }
+
+    private static void logoutThroughScreen(Stage stage) throws Exception {
+        fx(() -> {
+            MenuButton menu = (MenuButton) stage.getScene().getRoot().lookup("#accountMenu");
+            menu.getItems().stream().filter(item -> "Đăng xuất".equals(item.getText()))
+                    .findFirst().orElseThrow().fire();
+        });
+        awaitFxCondition(() -> visible(stage, "#loginButton"), "Logout did not return to login");
+    }
+
+    private static void navigateAndCheck(Stage stage, String navigation, String content) throws Exception {
+        fx(() -> ((ToggleButton) stage.getScene().getRoot().lookup(navigation)).fire());
+        awaitFxCondition(() -> visible(stage, content), "Route did not load: " + navigation);
+    }
+
+    private static boolean visible(Stage stage, String selector) {
+        var node = stage.getScene().getRoot().lookup(selector);
+        return node != null && node.isVisible();
+    }
+
     private UiFixture createUiFixture() throws Exception {
         uiFixture = new UiFixture();
         uiFixture.prepare();
@@ -389,7 +470,7 @@ class FxmlSmokeIntegrationTest {
     @Order(3)
     void loginShellAccountAndPasswordViewsLoadOnJavaFx() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
-                        && Files.isRegularFile(Path.of("database.properties")),
+                        && com.foodmanagement.config.TestDatabaseSettings.isConfigured(),
                 "NOT TESTED: UI integration smoke test requires the local database environment");
 
         UiFixture fixture = createUiFixture();
@@ -530,7 +611,7 @@ class FxmlSmokeIntegrationTest {
     @Order(4)
     void restaurantTableCrudFlowsThroughJavaFxServiceDaoAndMySql() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
-                        && Files.isRegularFile(Path.of("database.properties")),
+                        && com.foodmanagement.config.TestDatabaseSettings.isConfigured(),
                 "NOT TESTED: full table UI integration requires the local MySQL environment");
 
         String fixtureName = "testday5ui_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);

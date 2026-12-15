@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:id="viewRoot" spacing="12" VBox.vgrow="ALWAYS"
+      fx:controller="com.foodmanagement.ui.controller.DashboardController" styleClass="dashboard-view">
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <VBox spacing="4" HBox.hgrow="ALWAYS">
+            <Label fx:id="titleLabel" styleClass="content-title"/>
+            <Label fx:id="welcomeLabel" wrapText="true" styleClass="content-description"/>
+        </VBox>
+        <Button fx:id="refreshButton" text="Làm mới" onAction="#refresh" styleClass="secondary-button"/>
+    </HBox>
+    <Label fx:id="dateLabel" styleClass="dashboard-date"/>
+    <VBox fx:id="stateBox" spacing="10" alignment="CENTER" VBox.vgrow="ALWAYS">
+        <ProgressIndicator fx:id="loadingIndicator" prefWidth="28" prefHeight="28" maxWidth="28" maxHeight="28"/>
+        <Label fx:id="stateLabel" wrapText="true" styleClass="content-description"/>
+    </VBox>
+    <ScrollPane fx:id="dashboardScroll" fitToWidth="true" visible="false" managed="false"
+                VBox.vgrow="ALWAYS" styleClass="dashboard-scroll">
+        <VBox fx:id="dashboardContent" spacing="16">
+            <GridPane fx:id="kpiGrid" hgap="12" vgap="12"/>
+            <VBox spacing="8">
+                <Label text="Thao tác nhanh" styleClass="section-heading"/>
+                <FlowPane fx:id="quickActions" hgap="8" vgap="8"/>
+            </VBox>
+            <VBox fx:id="chartSection" spacing="8" styleClass="dashboard-panel" visible="false" managed="false"/>
+            <VBox fx:id="operationsSection" spacing="12" styleClass="dashboard-panel">
+                <Label text="Tình trạng phục vụ" styleClass="section-heading"/>
+                <FlowPane fx:id="operationsValues" hgap="20" vgap="8"/>
+                <Label fx:id="inconsistencyLabel" wrapText="true" styleClass="dashboard-warning" visible="false" managed="false"/>
+            </VBox>
+            <VBox fx:id="topSection" spacing="8" styleClass="dashboard-panel" visible="false" managed="false"/>
+            <VBox spacing="8" styleClass="dashboard-panel">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Hóa đơn gần nhất" styleClass="section-heading"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="allHistoryButton" text="Xem tất cả" onAction="#openHistory" styleClass="secondary-button"/>
+                </HBox>
+                <TableView fx:id="recentTable" prefHeight="255" minHeight="255" styleClass="history-table"/>
+            </VBox>
+        </VBox>
+    </ScrollPane>
+</VBox>

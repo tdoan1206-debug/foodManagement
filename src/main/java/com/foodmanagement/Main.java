@@ -9,6 +9,8 @@ import com.foodmanagement.dao.PromotionDao;
 import com.foodmanagement.dao.RestaurantTableDao;
 import com.foodmanagement.dao.OrderDao;
 import com.foodmanagement.dao.InvoiceDao;
+import com.foodmanagement.dao.StatisticsDao;
+import com.foodmanagement.dao.DashboardDao;
 import com.foodmanagement.security.PasswordHasher;
 import com.foodmanagement.security.SessionManager;
 import com.foodmanagement.service.AccountManagementService;
@@ -19,6 +21,9 @@ import com.foodmanagement.service.PromotionService;
 import com.foodmanagement.service.RestaurantTableService;
 import com.foodmanagement.service.OrderService;
 import com.foodmanagement.service.PaymentService;
+import com.foodmanagement.service.InvoiceHistoryService;
+import com.foodmanagement.service.StatisticsService;
+import com.foodmanagement.service.DashboardService;
 import com.foodmanagement.ui.AppControllerFactory;
 import com.foodmanagement.ui.AppNavigator;
 
@@ -41,10 +46,14 @@ public final class Main extends Application {
         RestaurantTableService restaurantTables = new RestaurantTableService(new RestaurantTableDao(), accountDao,
                 sessions);
         OrderService orders = new OrderService(new OrderDao(), accountDao, sessions);
-        PaymentService payments = new PaymentService(new InvoiceDao(), accountDao, sessions);
+        InvoiceDao invoices = new InvoiceDao();
+        PaymentService payments = new PaymentService(invoices, accountDao, sessions);
+        InvoiceHistoryService history = new InvoiceHistoryService(invoices, accountDao, sessions);
+        StatisticsService statistics = new StatisticsService(new StatisticsDao(), accountDao, sessions);
+        DashboardService dashboard = new DashboardService(new DashboardDao(), history, statistics, accountDao, sessions);
         navigator.setControllerFactory(new AppControllerFactory(authentication, accountManagement,
                 categoryManagement, foodManagement, promotionManagement, restaurantTables,
-                orders, payments, sessions, navigator));
+                orders, payments, history, statistics, dashboard, sessions, navigator));
         navigator.showLogin();
     }
 

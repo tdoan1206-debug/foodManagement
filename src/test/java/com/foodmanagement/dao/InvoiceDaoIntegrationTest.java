@@ -86,7 +86,7 @@ class InvoiceDaoIntegrationTest {
     @BeforeEach
     void createIsolatedFixture() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
-                        && Files.isRegularFile(Path.of("database.properties")),
+                        && com.foodmanagement.config.TestDatabaseSettings.isConfigured(),
                 "NOT TESTED: enable integration tests and configure the local database");
         baseline = snapshot();
         fixturePrefix = "testpay_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12) + "_";

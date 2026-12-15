@@ -70,6 +70,15 @@ public final class AppNavigator {
         return root;
     }
 
+    public <T> Parent load(String resource, Class<T> type, Consumer<T> configure) throws IOException {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource(resource));
+        loader.setControllerFactory(controllerFactory::create);
+        Parent root = loader.load();
+        configure.accept(type.cast(loader.getController()));
+        root.getStylesheets().add(Objects.requireNonNull(getClass().getResource("/css/app.css")).toExternalForm());
+        return root;
+    }
+
     public <T> void openModal(String resource, String title, double width,
                               Class<T> controllerType, Consumer<T> configure) throws IOException {
         FXMLLoader loader = new FXMLLoader(getClass().getResource(resource));

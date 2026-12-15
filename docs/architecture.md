@@ -1,5 +1,24 @@
 # Kiến trúc hệ thống
 
+## Lịch sử hóa đơn và dữ liệu theo vai trò — Ngày 8
+
+- `InvoiceHistoryController` và `InvoiceHistoryDetailController` gọi `InvoiceHistoryService` qua `UiTaskRunner`. Service xác minh ADMIN/STAFF qua `SalesAccess`, kiểm tra bộ lọc và dùng `InvoiceRepository`/`InvoiceDao` để đọc đơn PAID, lọc và phân trang tại MySQL.
+- Chi tiết và PDF dùng tên món, đơn giá, số lượng và tổng đã lưu. `InvoicePdfService` tái sử dụng bộ xuất Ngày 7. Tên bàn và người thanh toán là nhãn hiện hành do schema chưa lưu snapshot hai tên này.
+- `StatisticsService` chỉ cấp báo cáo cho ADMIN. `StatisticsRepository` và `StatisticsDao` tổng hợp trong transaction chỉ đọc, trả DTO cho KPI, biểu đồ và bảng.
+- `DashboardService` đọc trạng thái vận hành qua `DashboardRepository`/`DashboardDao` và hóa đơn gần nhất qua lịch sử. ADMIN nhận báo cáo thống kê, STAFF nhận DTO riêng không chứa doanh thu hoặc top món.
+- `AppNavigator` và `AppControllerFactory` điều hướng và tạo controller theo phiên. `SessionManager` kiểm tra danh tính phiên, cho phép kết thúc đúng phiên đã kiểm tra. Các service xác minh lại phiên sau khi đọc tài khoản để tránh sử dụng kết quả cũ khi đổi tài khoản.
+- Controller bỏ kết quả tải cũ khi bộ lọc hoặc màn hình thay đổi. Cấu hình kiểm thử riêng qua `DatabaseConnection` kiểm tra URL và database thực tế trước khi cho phép integration test.
+
+## Thống kê doanh thu và món bán chạy (Ngày 8, Prompt 2.3)
+
+- `StatisticsService` chỉ cho ADMIN truy cập sau khi đọc lại trạng thái và vai trò tài khoản. Phiên bị kết thúc khi tài khoản không còn khớp. Quyền xem lịch sử của STAFF giữ nguyên.
+- `report(period, granularity)` trả báo cáo với top 5. Có thể truyền `topLimit` từ 1 đến 100 qua overload thứ ba. `today(granularity, topLimit)` và `currentMonth(granularity, topLimit)` dùng đồng hồ theo Asia/Ho_Chi_Minh.
+- `StatisticsPeriod` tính cả ngày đầu và ngày cuối, tối đa 366 ngày. MySQL lưu `paid_at` dạng DATETIME theo giờ địa phương. DAO truyền hai mốc LocalDateTime theo khoảng nửa mở, không đổi múi giờ lần nữa và không bọc cột trong hàm ở WHERE.
+- `StatisticsDao` tổng hợp bằng PreparedStatement trong một transaction chỉ đọc, REPEATABLE READ. Các phần báo cáo dùng cùng snapshot. Hóa đơn phải gắn đơn PAID, có dòng món, subtotal khớp tổng giá dòng, số tiền và phương thức hợp lệ. Không cộng hóa đơn sau khi JOIN trực tiếp với nhiều dòng món.
+- Doanh thu thực tế là tổng `invoices.total_amount`, giảm giá là tổng `discount_amount`, trước giảm là tổng `subtotal`. Trung bình chia doanh thu cho số hóa đơn, làm tròn HALF_UP đến hai chữ số. Số món là tổng `quantity`.
+- Giá trị bán món là tổng `order_details.unit_price * quantity` trước giảm giá cấp hóa đơn. Nhóm theo `food_id`, lấy tên snapshot mới nhất trong kỳ theo thời điểm thanh toán, ID hóa đơn và ID dòng. Không lọc theo trạng thái bán hiện tại. Xếp theo số lượng, giá trị bán và ID món.
+- Service bổ sung ngày/tháng và phương thức không có giao dịch với giá trị 0. DTO bất biến chứa dữ liệu cho các màn hình sau này.
+
 ## Tổng quan
 
 Ứng dụng desktop JavaFX theo MVC, bổ sung Service và DAO. Luồng phụ thuộc: View (FXML/CSS) → Controller → Service → DAO → JDBC/MySQL. Model chứa dữ liệu và kiểu miền; Config cung cấp kết nối; Security xử lý BCrypt và vai trò; Util chứa định dạng tiền/ngày. Ngày 7 đã hoàn thành thanh toán mô phỏng và xem/xuất hóa đơn PDF trên kiến trúc hiện có.
@@ -113,3 +132,17 @@ flowchart LR
 - Đặt timeout kết nối/đọc, giới hạn nội dung prompt/phản hồi và kiểm soát số lần gọi. Chạy lời gọi mạng ngoài JavaFX Application Thread bằng `Task`/`UiTaskRunner`; hỗ trợ hủy hoặc thử lại phù hợp.
 - Khi thiếu key, timeout, mất mạng hoặc API lỗi, hiển thị rõ chế độ AI không khả dụng và chuyển sang gợi ý quy tắc nếu có thể. Nhãn chế độ phải phân biệt rõ; không giả lập nội dung AI.
 - Không cần bảng lịch sử hội thoại mới. Chỉ xem xét lưu dữ liệu nếu sau này phát sinh yêu cầu nghiệp vụ và có quyết định riêng về thời hạn, quyền truy cập và dữ liệu cá nhân.
+## Giao diện thống kê kinh doanh — Ngày 8, Prompt 2.4
+
+- Sidebar mở `statistics.fxml` qua `MainController` và `AppControllerFactory` cho ADMIN. STAFF không thấy mục này và không tạo được controller thống kê.
+- `StatisticsController` gọi `StatisticsService.report` qua `UiTaskRunner`. Một báo cáo cung cấp KPI, chuỗi doanh thu, phương thức thanh toán và bảng món. Controller chỉ định dạng và trình bày kết quả.
+- Bộ lọc dùng ngày Việt Nam, tính cả hai đầu và giới hạn 366 ngày. Controller gộp yêu cầu trùng, bỏ kết quả hết hạn và xóa dữ liệu đang hiển thị khi đổi kỳ hoặc gặp lỗi.
+- JavaFX `LineChart`, `PieChart` và `TableView` dùng CSS chung. Bố cục chuyển hàng theo chiều rộng. Nhãn trục được giãn theo chiều rộng và chuỗi vẫn giữ mọi điểm.
+
+## Dashboard ADMIN và STAFF — Ngày 8, Prompt 2.5
+
+- Tuyến Tổng quan mở `dashboard.fxml` qua `MainController` và `DashboardController`. Nút nhanh dùng các tuyến Bán hàng, Bàn phục vụ, Lịch sử hóa đơn và Thống kê hiện có.
+- `DashboardService` xác minh phiên và tài khoản qua `SalesAccess`. `DashboardData.Staff` chỉ chứa trạng thái phục vụ và tối đa 5 hóa đơn gần nhất. Chỉ nhánh ADMIN gọi `StatisticsService`.
+- `DashboardDao` đọc số bàn theo trạng thái hoạt động và sự tồn tại của đơn OPEN. Số đơn OPEN được đếm độc lập. Bàn ngừng hoạt động có đơn OPEN được báo bất nhất.
+- Báo cáo tháng cung cấp doanh thu tháng, hôm nay và top món. Khi 7 ngày đi qua tháng trước, Service đọc thêm phần ngày thuộc tháng trước. `InvoiceHistoryService` cung cấp trang đầu 5 hóa đơn theo thứ tự thời gian và ID giảm dần.
+- `UiTaskRunner` chạy truy vấn nền. Controller xóa dữ liệu khi làm mới, bỏ callback của view đã rời màn hình và kiểm tra danh tính phiên trước khi hiển thị.

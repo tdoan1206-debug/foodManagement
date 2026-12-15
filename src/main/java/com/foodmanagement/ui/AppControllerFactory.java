@@ -6,6 +6,9 @@ import com.foodmanagement.service.AuthenticationService;
 import com.foodmanagement.service.CategoryService;
 import com.foodmanagement.service.FoodService;
 import com.foodmanagement.service.InvoicePdfService;
+import com.foodmanagement.service.InvoiceHistoryService;
+import com.foodmanagement.service.StatisticsService;
+import com.foodmanagement.service.DashboardService;
 import com.foodmanagement.service.OrderService;
 import com.foodmanagement.service.PaymentService;
 import com.foodmanagement.service.PromotionService;
@@ -25,6 +28,10 @@ import com.foodmanagement.ui.controller.PromotionsController;
 import com.foodmanagement.ui.controller.RestaurantTablesController;
 import com.foodmanagement.ui.controller.RestaurantTableFormController;
 import com.foodmanagement.ui.controller.SalesController;
+import com.foodmanagement.ui.controller.InvoiceHistoryController;
+import com.foodmanagement.ui.controller.InvoiceHistoryDetailController;
+import com.foodmanagement.ui.controller.StatisticsController;
+import com.foodmanagement.ui.controller.DashboardController;
 
 public final class AppControllerFactory {
     private final AuthenticationService authentication;
@@ -35,6 +42,9 @@ public final class AppControllerFactory {
     private final RestaurantTableService restaurantTables;
     private final OrderService orders;
     private final PaymentService payments;
+    private final InvoiceHistoryService history;
+    private final StatisticsService statistics;
+    private final DashboardService dashboard;
     private final InvoicePdfService invoicePdfs;
     private final InvoicePdfExportActions invoicePdfExportActions;
     private final SessionManager sessions;
@@ -66,10 +76,67 @@ public final class AppControllerFactory {
                 sessions, navigator, new InvoicePdfService(), new JavaFxInvoicePdfExportActions());
     }
 
+    public AppControllerFactory(AuthenticationService authentication, AccountManagementService accounts,
+                                CategoryService categories, FoodService foods, PromotionService promotions,
+                                RestaurantTableService restaurantTables, OrderService orders, PaymentService payments,
+                                InvoiceHistoryService history, SessionManager sessions, AppNavigator navigator) {
+        this(authentication, accounts, categories, foods, promotions, restaurantTables, orders, payments,
+                history, null, sessions, navigator, new InvoicePdfService(), new JavaFxInvoicePdfExportActions());
+    }
+
+    public AppControllerFactory(AuthenticationService authentication, AccountManagementService accounts,
+                                CategoryService categories, FoodService foods, PromotionService promotions,
+                                RestaurantTableService restaurantTables, OrderService orders, PaymentService payments,
+                                InvoiceHistoryService history, StatisticsService statistics,
+                                SessionManager sessions, AppNavigator navigator) {
+        this(authentication, accounts, categories, foods, promotions, restaurantTables, orders, payments,
+                history, statistics, sessions, navigator, new InvoicePdfService(), new JavaFxInvoicePdfExportActions());
+    }
+
+    public AppControllerFactory(AuthenticationService authentication, AccountManagementService accounts,
+                                CategoryService categories, FoodService foods, PromotionService promotions,
+                                RestaurantTableService restaurantTables, OrderService orders, PaymentService payments,
+                                InvoiceHistoryService history, StatisticsService statistics, DashboardService dashboard,
+                                SessionManager sessions, AppNavigator navigator) {
+        this(authentication, accounts, categories, foods, promotions, restaurantTables, orders, payments,
+                history, statistics, dashboard, sessions, navigator,
+                new InvoicePdfService(), new JavaFxInvoicePdfExportActions());
+    }
+
     AppControllerFactory(AuthenticationService authentication, AccountManagementService accounts,
                          CategoryService categories, FoodService foods, PromotionService promotions,
                          RestaurantTableService restaurantTables, OrderService orders,
                          PaymentService payments, SessionManager sessions, AppNavigator navigator,
+                         InvoicePdfService invoicePdfs, InvoicePdfExportActions invoicePdfExportActions) {
+        this(authentication, accounts, categories, foods, promotions, restaurantTables, orders, payments,
+                null, null, sessions, navigator, invoicePdfs, invoicePdfExportActions);
+    }
+
+    AppControllerFactory(AuthenticationService authentication, AccountManagementService accounts,
+                         CategoryService categories, FoodService foods, PromotionService promotions,
+                         RestaurantTableService restaurantTables, OrderService orders,
+                         PaymentService payments, InvoiceHistoryService history, SessionManager sessions,
+                         AppNavigator navigator, InvoicePdfService invoicePdfs,
+                         InvoicePdfExportActions invoicePdfExportActions) {
+        this(authentication, accounts, categories, foods, promotions, restaurantTables, orders, payments,
+                history, null, sessions, navigator, invoicePdfs, invoicePdfExportActions);
+    }
+
+    AppControllerFactory(AuthenticationService authentication, AccountManagementService accounts,
+                         CategoryService categories, FoodService foods, PromotionService promotions,
+                         RestaurantTableService restaurantTables, OrderService orders,
+                         PaymentService payments, InvoiceHistoryService history, StatisticsService statistics,
+                         SessionManager sessions, AppNavigator navigator, InvoicePdfService invoicePdfs,
+                         InvoicePdfExportActions invoicePdfExportActions) {
+        this(authentication, accounts, categories, foods, promotions, restaurantTables, orders, payments,
+                history, statistics, null, sessions, navigator, invoicePdfs, invoicePdfExportActions);
+    }
+
+    private AppControllerFactory(AuthenticationService authentication, AccountManagementService accounts,
+                         CategoryService categories, FoodService foods, PromotionService promotions,
+                         RestaurantTableService restaurantTables, OrderService orders,
+                         PaymentService payments, InvoiceHistoryService history, StatisticsService statistics,
+                         DashboardService dashboard, SessionManager sessions, AppNavigator navigator,
                          InvoicePdfService invoicePdfs, InvoicePdfExportActions invoicePdfExportActions) {
         this.authentication = authentication;
         this.accounts = accounts;
@@ -79,6 +146,9 @@ public final class AppControllerFactory {
         this.restaurantTables = restaurantTables;
         this.orders = orders;
         this.payments = payments;
+        this.history = history;
+        this.statistics = statistics;
+        this.dashboard = dashboard;
         this.invoicePdfs = invoicePdfs;
         this.invoicePdfExportActions = invoicePdfExportActions;
         this.sessions = sessions;
@@ -88,6 +158,27 @@ public final class AppControllerFactory {
     public Object create(Class<?> type) {
         if (type == LoginController.class) return new LoginController(authentication, navigator);
         if (type == MainController.class) return new MainController(authentication, sessions, navigator);
+        if (type == DashboardController.class) {
+            sessions.requireSession();
+            return new DashboardController(dashboard, sessions);
+        }
+        if (type == StatisticsController.class) {
+            if (sessions.requireSession().role() != com.foodmanagement.security.RoleCode.ADMIN) {
+                throw new SecurityException("Chỉ quản trị viên được xem thống kê.");
+            }
+            if (statistics == null) throw new IllegalStateException("StatisticsService is not configured.");
+            return new StatisticsController(statistics);
+        }
+        if (type == InvoiceHistoryController.class || type == InvoiceHistoryDetailController.class) {
+            var session = sessions.requireSession();
+            if (session.role() != com.foodmanagement.security.RoleCode.ADMIN
+                    && session.role() != com.foodmanagement.security.RoleCode.STAFF) {
+                throw new SecurityException("Bạn không có quyền xem hóa đơn.");
+            }
+            if (history == null) throw new IllegalStateException("InvoiceHistoryService is not configured.");
+            if (type == InvoiceHistoryController.class) return new InvoiceHistoryController(history, navigator);
+            return new InvoiceHistoryDetailController(history, invoicePdfExportActions);
+        }
         if (type == AccountsController.class) return new AccountsController(accounts, sessions, navigator);
         if (type == CategoriesController.class) return new CategoriesController(categories, sessions, navigator);
         if (type == CategoryFormController.class) return new CategoryFormController(categories, sessions, navigator);

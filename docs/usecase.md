@@ -17,8 +17,8 @@
 | UC-06 | Quản lý món ăn và khuyến mại | Admin | Món ăn theo trạng thái bán; CRUD khuyến mại — Ngày 4/6 hoàn tất |
 | UC-07 | Tạo và cập nhật đơn | Nhân viên, Admin | Một đơn mở mỗi bàn; giá snapshot và khuyến mại động — Ngày 6 hoàn tất |
 | UC-08 | Thanh toán | Nhân viên, Admin | Thanh toán mô phỏng trong transaction, tạo hóa đơn và giải phóng bàn — Ngày 7 hoàn tất |
-| UC-09 | Xem/xuất hóa đơn vừa thanh toán | Nhân viên, Admin | Xem chi tiết và xuất/mở PDF tiếng Việt — Ngày 7 hoàn tất; lịch sử đầy đủ thuộc Ngày 8 |
-| UC-10 | Xem dashboard/thống kê | Admin, Nhân viên | Số liệu từ DB, doanh thu hóa đơn đã trả — dự kiến Ngày 8, chưa triển khai |
+| UC-09 | Xem và xuất hóa đơn | Nhân viên, Admin | Xem chi tiết, tìm kiếm, lọc, phân trang và xuất lại PDF — Ngày 7–8 hoàn tất |
+| UC-10 | Xem Dashboard và thống kê | Admin, Nhân viên | Dashboard theo vai trò; thống kê kinh doanh chỉ dành cho Admin — Ngày 8 hoàn tất |
 | UC-11 | Trợ lý AI gợi ý món ăn | Admin, Nhân viên | Hội thoại/gợi ý từ menu hợp lệ; chỉ thêm vào đơn sau xác nhận — dự kiến Ngày 9, chưa triển khai |
 
 ## UC-06/UC-07 — Khuyến mại và bán hàng theo bàn (Ngày 6, hoàn tất)
@@ -39,6 +39,16 @@
 `PaymentService` thực hiện phân quyền ADMIN/STAFF; `InvoiceDao` quản lý transaction và khóa; DB giữ ràng buộc UNIQUE theo order và mã invoice. Tổng tiền được tính phía server bằng `BigDecimal`; tiền mặt ghi số nhận/tiền thừa, chuyển khoản lưu `TRANSFER_SIMULATED` với số tiền bằng tổng.
 
 ## UC-09 — Xem và xuất hóa đơn vừa thanh toán (Ngày 7, hoàn tất)
+
+### Mở rộng Ngày 8 — Lịch sử hóa đơn
+
+- ADMIN và STAFF xem toàn bộ hóa đơn của đơn PAID. Có thể tìm theo mã, lọc ngày và phương thức, chuyển trang, xem chi tiết và xuất lại PDF. Tên và giá món lấy từ snapshot, tổng lấy từ hóa đơn. Tên bàn và nhân viên lấy theo nhãn hiện hành.
+
+## UC-10 — Dashboard và thống kê (Ngày 8, hoàn tất)
+
+- Dashboard ADMIN hiển thị doanh thu hôm nay/tháng, số hóa đơn, đơn OPEN, biểu đồ 7 ngày, top 5 món tháng, trạng thái bàn và 5 hóa đơn gần nhất. Có thể làm mới và mở nhanh màn hình liên quan.
+- Dashboard STAFF hiển thị trạng thái bàn, đơn OPEN, hóa đơn gần nhất và điều hướng bán hàng/lịch sử. STAFF không truy cập báo cáo doanh thu hoặc top món.
+- ADMIN xem thống kê theo ngày hoặc tháng trong khoảng tối đa 366 ngày theo giờ Asia/Ho_Chi_Minh. Doanh thu thực là tổng tiền phải trả đã lưu của hóa đơn PAID. Doanh thu món dùng đơn giá snapshot nhân số lượng trước giảm giá cấp hóa đơn.
 
 - Sau khi thanh toán thành công, ADMIN/STAFF xem chi tiết invoice vừa tạo, gồm dòng món với tên/đơn giá snapshot, số lượng, các tổng đã lưu, phương thức và thời điểm.
 - Người dùng có thể xuất PDF và mở tệp bằng ứng dụng mặc định. PDFBox 3.0.8 dùng font Noto Sans nhúng để hiển thị tiếng Việt; tên tệp an toàn và đích đã tồn tại không bị ghi đè.

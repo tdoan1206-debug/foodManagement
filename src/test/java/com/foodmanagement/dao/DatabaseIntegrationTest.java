@@ -1,6 +1,6 @@
 package com.foodmanagement.dao;
 
-import com.foodmanagement.config.DatabaseConfig;
+import com.foodmanagement.config.TestDatabaseSettings;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class DatabaseIntegrationTest {
     private boolean localDatabaseConfigured() {
         return Boolean.getBoolean("foodmanagement.integrationTest")
-                && Files.isRegularFile(Path.of("database.properties"));
+                && TestDatabaseSettings.isConfigured();
     }
 
     @Test
@@ -31,8 +31,6 @@ class DatabaseIntegrationTest {
     void queriesCategoriesThroughDao() throws Exception {
         Assumptions.assumeTrue(localDatabaseConfigured(),
                 "NOT TESTED: enable integration tests, configure database.properties, and apply schema.sql/seed.sql first");
-        DatabaseConfig.loadDefault();
-
         assertFalse(new CategoryDao().findActive().isEmpty());
     }
 }

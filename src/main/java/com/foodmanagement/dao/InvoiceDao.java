@@ -3,6 +3,12 @@ package com.foodmanagement.dao;
 import com.foodmanagement.config.DatabaseConnection;
 import com.foodmanagement.model.Invoice;
 import com.foodmanagement.model.InvoiceDetails;
+import com.foodmanagement.model.Invoice;
+import com.foodmanagement.model.InvoiceHistoryDetails;
+import com.foodmanagement.model.InvoiceHistoryEntry;
+import com.foodmanagement.model.InvoiceHistoryPage;
+import com.foodmanagement.model.InvoiceHistoryQuery;
+import com.foodmanagement.model.FoodOrder;
 import com.foodmanagement.model.OrderDetail;
 import com.foodmanagement.model.OrderPricingSnapshot;
 import com.foodmanagement.model.OrderStatus;
@@ -17,6 +23,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -27,6 +34,11 @@ import java.util.Optional;
 
 /** JDBC invoice persistence and atomic order settlement. */
 public final class InvoiceDao implements InvoiceRepository {
+    private static final String INVOICE_COLUMNS = "i.id AS invoice_id, i.invoice_number, i.order_id, i.settled_by, "
+            + "i.subtotal, i.discount_amount, i.total_amount, i.amount_received, i.change_amount, "
+            + "i.payment_method, i.paid_at";
+    private static final String HISTORY_FROM = " FROM invoices i JOIN orders o ON o.id = i.order_id "
+            + "LEFT JOIN restaurant_tables t ON t.id = o.table_id LEFT JOIN users u ON u.id = i.settled_by ";
     private final InvoiceConnectionProvider connections;
     private final OrderPricingService pricing;
 
@@ -141,6 +153,116 @@ public final class InvoiceDao implements InvoiceRepository {
         try (Connection connection = connections.open()) {
             return findDetails(connection, "i.order_id = ?", orderId);
         }
+    }
+
+    @Override
+    public InvoiceHistoryPage searchPaidHistory(InvoiceHistoryQuery query) throws SQLException {
+        Objects.requireNonNull(query);
+        if (query.pageIndex() < 0 || query.pageSize() < 1 || query.pageSize() > 100) {
+            throw new IllegalArgumentException("Invalid history pagination.");
+        }
+        StringBuilder where = new StringBuilder(" WHERE o.status = 'PAID'");
+        List<Object> parameters = new ArrayList<>();
+        if (query.invoiceNumber() != null) {
+            where.append(" AND i.invoice_number LIKE ? ESCAPE '!'");
+            String literal = query.invoiceNumber().replace("!", "!!").replace("%", "!%").replace("_", "!_");
+            parameters.add("%" + literal + "%");
+        }
+        if (query.fromInclusive() != null) {
+            where.append(" AND i.paid_at >= ?");
+            parameters.add(query.fromInclusive());
+        }
+        if (query.toExclusive() != null) {
+            where.append(" AND i.paid_at < ?");
+            parameters.add(query.toExclusive());
+        }
+        if (query.paymentMethod() != null) {
+            where.append(" AND i.payment_method = ?");
+            parameters.add(query.paymentMethod().name());
+        }
+        try (Connection connection = connections.open()) {
+            connection.setReadOnly(true);
+            connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            connection.setAutoCommit(false);
+            long total;
+            try (PreparedStatement count = connection.prepareStatement("SELECT COUNT(*)" + HISTORY_FROM + where)) {
+                bindHistory(count, parameters);
+                try (ResultSet rows = count.executeQuery()) {
+                    rows.next();
+                    total = rows.getLong(1);
+                }
+            }
+            List<InvoiceHistoryEntry> entries = new ArrayList<>();
+            String sql = "SELECT " + INVOICE_COLUMNS + ", t.table_name, u.full_name" + HISTORY_FROM + where
+                    + " ORDER BY i.paid_at DESC, i.id DESC LIMIT ? OFFSET ?";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                bindHistory(statement, parameters);
+                statement.setInt(parameters.size() + 1, query.pageSize());
+                statement.setLong(parameters.size() + 2, (long) query.pageIndex() * query.pageSize());
+                try (ResultSet rows = statement.executeQuery()) {
+                    while (rows.next()) {
+                        entries.add(new InvoiceHistoryEntry(readInvoice(rows), requiredLabel(rows, "table_name"),
+                                requiredLabel(rows, "full_name")));
+                    }
+                }
+            }
+            connection.commit();
+            return new InvoiceHistoryPage(entries, total, query.pageIndex(), query.pageSize());
+        }
+    }
+
+    @Override
+    public Optional<InvoiceHistoryDetails> findPaidHistoryById(long invoiceId) throws SQLException {
+        if (invoiceId <= 0) return Optional.empty();
+        String sql = "SELECT o.id AS linked_order_id, o.table_id, o.created_by, o.status, o.opened_at, o.closed_at, "
+                + "t.table_name, u.full_name FROM invoices i LEFT JOIN orders o ON o.id = i.order_id "
+                + "LEFT JOIN restaurant_tables t ON t.id = o.table_id LEFT JOIN users u ON u.id = i.settled_by "
+                + "WHERE i.id = ?";
+        try (Connection connection = connections.open()) {
+            connection.setReadOnly(true);
+            connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            connection.setAutoCommit(false);
+            FoodOrder order;
+            String tableName;
+            String cashierName;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setLong(1, invoiceId);
+                try (ResultSet row = statement.executeQuery()) {
+                    if (!row.next()) return Optional.empty();
+                    String status = row.getString("status");
+                    if (status == null) throw new SQLIntegrityConstraintViolationException("Hóa đơn thiếu đơn hàng liên kết.");
+                    if (!OrderStatus.PAID.name().equals(status)) return Optional.empty();
+                    order = new FoodOrder(row.getLong("linked_order_id"), row.getLong("table_id"),
+                            row.getLong("created_by"), OrderStatus.PAID,
+                            row.getObject("opened_at", LocalDateTime.class), row.getObject("closed_at", LocalDateTime.class));
+                    tableName = requiredLabel(row, "table_name");
+                    cashierName = requiredLabel(row, "full_name");
+                }
+            }
+            InvoiceDetails details = findDetails(connection, "i.id = ?", invoiceId)
+                    .orElseThrow(() -> new SQLIntegrityConstraintViolationException("Không đọc được hóa đơn liên kết."));
+            if (details.lines().isEmpty()) {
+                throw new SQLIntegrityConstraintViolationException("Hóa đơn không có chi tiết món.");
+            }
+            connection.commit();
+            return Optional.of(new InvoiceHistoryDetails(details, order, tableName, cashierName));
+        }
+    }
+
+    private static void bindHistory(PreparedStatement statement, List<Object> parameters) throws SQLException {
+        for (int index = 0; index < parameters.size(); index++) {
+            Object value = parameters.get(index);
+            if (value instanceof LocalDateTime dateTime) statement.setObject(index + 1, dateTime);
+            else statement.setString(index + 1, (String) value);
+        }
+    }
+
+    private static String requiredLabel(ResultSet row, String column) throws SQLException {
+        String label = row.getString(column);
+        if (label == null || label.isBlank()) {
+            throw new SQLIntegrityConstraintViolationException("Hóa đơn thiếu thông tin bàn hoặc nhân viên liên kết.");
+        }
+        return label;
     }
 
     private static void verifyActor(Connection connection, long actorId, RoleCode sessionRole) throws SQLException {
@@ -292,22 +414,15 @@ public final class InvoiceDao implements InvoiceRepository {
 
     private static Optional<InvoiceDetails> findDetails(Connection connection, String predicate, long value)
             throws SQLException {
-        String sql = "SELECT i.id AS invoice_id, i.invoice_number, i.order_id, i.settled_by, i.subtotal, "
-                + "i.discount_amount, i.total_amount, i.amount_received, i.change_amount, i.payment_method, "
-                + "i.paid_at, d.id AS detail_id, d.food_id, d.food_name_snapshot, d.quantity, d.unit_price, d.note "
+        String sql = "SELECT " + INVOICE_COLUMNS
+                + ", d.id AS detail_id, d.food_id, d.food_name_snapshot, d.quantity, d.unit_price, d.note "
                 + "FROM invoices i LEFT JOIN order_details d ON d.order_id = i.order_id WHERE " + predicate
                 + " ORDER BY d.id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, value);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) return Optional.empty();
-                Invoice invoice = new Invoice(resultSet.getLong("invoice_id"), resultSet.getString("invoice_number"),
-                        resultSet.getLong("order_id"), resultSet.getLong("settled_by"),
-                        resultSet.getBigDecimal("subtotal"), resultSet.getBigDecimal("discount_amount"),
-                        resultSet.getBigDecimal("total_amount"), resultSet.getBigDecimal("amount_received"),
-                        resultSet.getBigDecimal("change_amount"),
-                        PaymentMethod.valueOf(resultSet.getString("payment_method")),
-                        localDateTime(resultSet.getTimestamp("paid_at")));
+                Invoice invoice = readInvoice(resultSet);
                 List<OrderDetail> lines = new ArrayList<>();
                 do {
                     long detailId = resultSet.getLong("detail_id");
@@ -320,6 +435,14 @@ public final class InvoiceDao implements InvoiceRepository {
                 return Optional.of(new InvoiceDetails(invoice, lines));
             }
         }
+    }
+
+    private static Invoice readInvoice(ResultSet row) throws SQLException {
+        return new Invoice(row.getLong("invoice_id"), row.getString("invoice_number"),
+                row.getLong("order_id"), row.getLong("settled_by"), row.getBigDecimal("subtotal"),
+                row.getBigDecimal("discount_amount"), row.getBigDecimal("total_amount"),
+                row.getBigDecimal("amount_received"), row.getBigDecimal("change_amount"),
+                PaymentMethod.valueOf(row.getString("payment_method")), row.getObject("paid_at", LocalDateTime.class));
     }
 
     private static LocalDateTime localDateTime(Timestamp timestamp) {

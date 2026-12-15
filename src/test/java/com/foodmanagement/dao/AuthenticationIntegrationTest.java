@@ -37,7 +37,7 @@ class AuthenticationIntegrationTest {
     @Test
     void adminStaffAccountLifecycleAndPasswordFlowsUseMySql() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
-                        && Files.isRegularFile(Path.of("database.properties")),
+                        && com.foodmanagement.config.TestDatabaseSettings.isConfigured(),
                 "NOT TESTED: enable integration tests and configure local database.properties");
 
         UserAccountDao dao = new UserAccountDao();
@@ -90,7 +90,7 @@ class AuthenticationIntegrationTest {
     @Test
     void disablingTemporaryStaffInvalidatesItsExistingSession() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
-                        && Files.isRegularFile(Path.of("database.properties")),
+                        && com.foodmanagement.config.TestDatabaseSettings.isConfigured(),
                 "NOT TESTED: enable integration tests and configure local database.properties");
 
         UserAccountDao dao = new UserAccountDao();
@@ -117,7 +117,7 @@ class AuthenticationIntegrationTest {
     @Test
     void roleChangeInvalidatesExistingAdminSession() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("foodmanagement.integrationTest")
-                        && Files.isRegularFile(Path.of("database.properties")),
+                        && com.foodmanagement.config.TestDatabaseSettings.isConfigured(),
                 "NOT TESTED: enable integration tests and configure local database.properties");
 
         UserAccountDao dao = new UserAccountDao();

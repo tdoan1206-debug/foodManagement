@@ -1,5 +1,9 @@
 # UI/UX backlog — Food Management
 
+## Chuyển tiếp sau nghiệm thu Ngày 8
+
+Người dùng đã nghiệm thu lịch sử, thống kê và Dashboard theo vai trò. Ngày 10 tiếp tục rà soát tính nhất quán, spacing, typography, mật độ, cửa sổ nhỏ, DPI 125%, bàn phím, biểu đồ và bảng dữ liệu. Giữ nguyên các mục chưa xử lý bên dưới. Không redesign trong Prompt 4.
+
 ## Chiến lược
 
 - Ưu tiên hoàn thiện toàn bộ chức năng demo trước; Warm Bistro Desktop hiện tại được tạm chấp nhận.
@@ -58,6 +62,23 @@ Các mục dưới đây được thấy khi review giao diện JavaFX thực t�
 - [ ] Đánh giá cấu hình JavaFX module để xử lý cảnh báo unnamed module khi chạy/test/đóng gói.
 - [ ] Thay API deprecated `TableView.CONSTRAINED_RESIZE_POLICY` trong `AccountsController` khi chỉnh sửa màn hình bảng.
 - [ ] Xác minh lại các mục UI/UX đã hoãn ở DPI 125%, kích thước cửa sổ khác nhau và thao tác bàn phím trước khi sửa.
+
+## Lịch sử hóa đơn — Ngày 8
+
+- Đã kiểm tra bố cục JavaFX bằng ảnh ở chiều rộng cửa sổ thông thường và 1000×600. Cột thao tác được tăng chiều rộng để giữ nguyên nhãn “Xem chi tiết”.
+- [ ] Kiểm tra thủ công DPI Windows 125%, điều hướng bàn phím và tooltip với tên bàn, nhân viên, ghi chú dài trong đợt tinh chỉnh Ngày 10.
+- [ ] Đánh giá độ gọn của bộ lọc khi xuống hai hàng ở cửa sổ hẹp trong đợt tinh chỉnh Ngày 10.
+
+## Thống kê kinh doanh — Ngày 8
+
+- Đã xem ảnh JavaFX với dữ liệu thật ở 1360×780 và 1000×600. Bố cục KPI và hai vùng cuối tự chuyển hàng theo chiều rộng.
+- [ ] Kiểm tra thao tác bàn phím, tooltip và DPI Windows 125% khi tinh chỉnh Ngày 10.
+- [ ] Đánh giá mật độ điểm và khả năng đọc nhãn khi có đủ 366 ngày trên màn hình nhỏ.
+
+## Dashboard — Ngày 8
+
+- [ ] Kiểm tra thao tác bàn phím và DPI Windows 125% cho Dashboard trong đợt tinh chỉnh Ngày 10.
+- [ ] Kiểm tra lại độ dễ đọc khi tên món hoặc mã hóa đơn dài ở cửa sổ nhỏ.
 
 ## Tham chiếu
 
