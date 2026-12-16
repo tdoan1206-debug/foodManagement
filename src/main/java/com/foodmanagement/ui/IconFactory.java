@@ -38,7 +38,8 @@ public final class IconFactory {
         TABLES("M3 7h18M5 7v13M19 7v13M3 12h18M3 17h18"),
         RECEIPT("M6 3l3 2 3-2 3 2 3-2v18l-3-2-3 2-3-2-3 2V3ZM9 9h6M9 13h6M9 16h3"),
         STATISTICS("M4 20h16M7 17v-5M12 17V8M17 17V4"),
-        SALES("M4 5h2l2.2 11h9.7l2-8H7M9 20a1 1 0 1 0 0-.01M17 20a1 1 0 1 0 0-.01");
+        SALES("M4 5h2l2.2 11h9.7l2-8H7M9 20a1 1 0 1 0 0-.01M17 20a1 1 0 1 0 0-.01"),
+        ASSISTANT("M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H11l-5 4v-4.2A2.5 2.5 0 0 1 4 14.5v-9ZM8 8h8M8 12h5");
 
         private final String path;
         Name(String path) { this.path = path; }

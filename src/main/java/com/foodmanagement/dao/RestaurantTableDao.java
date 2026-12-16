@@ -82,7 +82,8 @@ public final class RestaurantTableDao implements RestaurantTableRepository {
 
     @Override
     public List<RestaurantTable> findStatusInconsistencies() throws SQLException {
-        return query(SELECT_FROM + "WHERE t.is_active = FALSE AND " + OPEN_ORDER_COUNT + " > 0" + STABLE_ORDER,
+        return query(SELECT_FROM + "WHERE (t.is_active = FALSE AND " + OPEN_ORDER_COUNT + " > 0) OR ("
+                + OPEN_ORDER_COUNT + " > 1)" + STABLE_ORDER,
                 null);
     }
 

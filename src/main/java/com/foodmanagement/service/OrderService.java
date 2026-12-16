@@ -59,6 +59,50 @@ public final class OrderService {
         return read(() -> orders.hasOpenOrder(tableId));
     }
 
+    public UserSession validateSalesSession() throws SQLException { return requireSalesAccess(); }
+
+    public com.foodmanagement.dao.RecommendationOrderAddResult addRecommendationToTable(long tableId,
+            Long expectedOpenOrderId,
+            List<com.foodmanagement.dao.RecommendationLineRequest> lines) throws SQLException {
+        UserSession session = requireSalesAccess();
+        validateId(tableId, "Mã bàn");
+        if (lines == null || lines.isEmpty()) throw new BusinessException("Phương án không có món hợp lệ.");
+        java.util.Map<Long, Integer> merged = new java.util.TreeMap<>();
+        java.util.Map<Long, com.foodmanagement.dao.RecommendationLineRequest> firstLines = new java.util.HashMap<>();
+        for (var line : lines) {
+            if (line == null || line.foodId() <= 0 || line.quantity() < 1 || line.quantity() > 1000
+                    || line.expectedUnitPrice() == null || line.expectedUnitPrice().signum() < 0)
+                throw new BusinessException("Dữ liệu món trong phương án không hợp lệ.");
+            try { merged.merge(line.foodId(), line.quantity(), Math::addExact); }
+            catch (ArithmeticException overflow) {
+                throw new BusinessException("Tổng số lượng sau khi gộp vượt giới hạn cho phép.");
+            }
+            var previous = firstLines.putIfAbsent(line.foodId(), line);
+            if (previous != null && (!previous.expectedUnitPrice().equals(line.expectedUnitPrice())
+                    || !java.util.Objects.equals(previous.expectedLinkedPromotionId(), line.expectedLinkedPromotionId())
+                    || !java.util.Objects.equals(previous.expectedEffectivePromotionId(), line.expectedEffectivePromotionId())
+                    || !java.util.Objects.equals(previous.expectedPromotionName(), line.expectedPromotionName())
+                    || !java.util.Objects.equals(previous.expectedPromotionPercent(), line.expectedPromotionPercent())))
+                throw new BusinessException("Dữ liệu giá hoặc khuyến mại của món trùng lặp không nhất quán.");
+        }
+        if (merged.values().stream().anyMatch(quantity -> quantity > 1000))
+            throw new BusinessException("Số lượng món vượt giới hạn 1000.");
+        List<com.foodmanagement.dao.RecommendationLineRequest> normalized = merged.entrySet().stream()
+                .map(entry -> firstLines.get(entry.getKey()))
+                .map(line -> new com.foodmanagement.dao.RecommendationLineRequest(line.foodId(),
+                        merged.get(line.foodId()), line.expectedUnitPrice(), line.expectedLinkedPromotionId(),
+                        line.expectedEffectivePromotionId(), line.expectedPromotionName(),
+                        line.expectedPromotionPercent())).toList();
+        try {
+            return orders.addRecommendationToTable(tableId, expectedOpenOrderId, session.accountId(), () -> {
+                UserSession current = requireSalesAccess();
+                if (!session.equals(current)) throw new SecurityException("Phiên bán hàng đã thay đổi.");
+            }, normalized);
+        } catch (OrderDataIntegrityException exception) {
+            throw new BusinessException(exception.getMessage());
+        } catch (SQLException exception) { throw translate(exception); }
+    }
+
     public List<OrderDetail> findDetailsByOrderId(long orderId) throws SQLException {
         requireSalesAccess();
         validateId(orderId, "Mã đơn hàng");

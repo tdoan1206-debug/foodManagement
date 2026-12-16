@@ -1,4 +1,331 @@
+# Ngày 9 — Prompt 4 — Tài liệu và nghiệm thu cuối
+
+Đã cập nhật README, kế hoạch 11 ngày, kiến trúc AI, use case chatbot/POS, UI/UX backlog và phần tổng kết này. `docs/erd.md` được đối chiếu với schema và giữ nguyên vì không có thay đổi cấu trúc database trong Ngày 9.
+
+- Ngày 9 gồm Gemini Interactions API (`gemini-3.1-flash-lite` mặc định), backend gợi ý, chatbot JavaFX, local fallback, xác thực dữ liệu và transaction POS; người dùng xác nhận nghiệm thu thủ công Prompt 2.3 10/10, 2.4 12/12, 2.5 14/14. Smoke test Gemini là do người dùng xác nhận riêng; automated tests dùng fake AI và gọi Gemini thật 0 lần.
+- Kết quả kế thừa Prompt 3.3: compile 153 source files thành công; 297 tests full integration PASS, 0 failure/error/skip; trước/sau 18/18 fingerprint khớp; `INV-2098` và `INV-131` nguyên vẹn; fixture được dọn. Baseline DB được ghi như snapshot nghiệm thu, không phải seed bắt buộc. `AUTO_INCREMENT` không đo riêng trước/sau.
+- Giữ lịch sử Prompt 3.1 bị chặn do sandbox JDBC; Prompt 3.2 khôi phục probe read-only ngoài sandbox; Prompt 3.3 chạy full regression ngoài sandbox. Không viết lại những lượt blocked thành thành công ngay từ đầu.
+- Tài liệu ghi rõ cấu hình key/model, model override, test-database profile, fallback trên PowerShell process, kịch bản demo, giới hạn runtime, bảo mật, dị ứng/chế độ ăn, phân quyền, flow Gemini/fallback/POS và backlog Ngày 10. Quota/model availability tùy chính sách provider; không cam kết miễn phí.
+- `REQUIREMENTS.md` giữ nguyên hash `BACEADF11B1B7656F945C0C09E198A2014A0EA6EE18A7E8F3C69DB87765F1482`; file có diff sẵn của người dùng, không được stage hoặc commit. Chưa triển khai Ngày 10.
+
+# Ngày 9 — Prompt 3.3 — Hoàn tất full regression
+
+**Kết luận Prompt 3 / 3.1 / 3.2 / 3.3: PASS WITH WARNINGS.** Full regression hoàn tất sau khi baseline test 144 hàng được người dùng chấp thuận; `INV-131` được giữ nguyên. Review trước đó giữ nguyên ba sửa lỗi Prompt 3. Không gọi Gemini thật.
+
+- Trước test: fingerprint 18/18 khớp Prompt 3.2; main 170 hàng, 37 PAID, 2 OPEN, doanh thu 2.531.800.00; test 144 hàng, 31 PAID, 0 OPEN, doanh thu 2.151.000.00. `INV-2098` và `INV-131` cùng các dòng chi tiết đã được đọc trực tiếp và đúng baseline. Grants/principals đúng schema. Không có tiến trình JavaFX/FoodManagement đang chạy.
+- Rà soát assumption: test thống kê/dashboard so sánh kết quả với fixture hoặc trạng thái DB đang đọc, không hardcode 141 hàng / 30 invoices / doanh thu cũ / order 131 OPEN. Test POS tạo bàn/đơn fixture riêng và dọn theo ID; test seed riêng vẫn kiểm tra file seed. Không đổi seed, schema hay assertion.
+- Mở rộng duy nhất `src/test/java/com/foodmanagement/dao/AIRecommendationIntegrationTest.java`: fake provider có cấu hình thiếu key dẫn tới local fallback; đọc menu DB thật, kiểm tra source/ngân sách; tạo preview; chọn bàn active không có OPEN order; xác nhận qua `RecommendationOrderService`; truy vấn lại xác nhận transaction đã ghi đúng bàn, order OPEN, food IDs, quantity, snapshot unit price và không có invoice. `finally` xóa chi tiết theo đúng order fixture ID rồi chỉ xóa order fixture đang OPEN, trước khi dọn food/promotion fixture. Test này PASS trong full suite, chứng minh ghi thật và cleanup.
+- Transaction/rollback coverage hiện có được chạy lại: atomic combo, rollback sau dòng đã ghi, stale price/promotion, session guard, operation UUID, concurrency một OPEN order/bàn và không tạo invoice đều PASS trong `OrderItemAddIntegrationTest` 26/26; invoice, statistics, table, order, FXML và POS UI integration cũng PASS.
+- `mvn -o clean compile`: BUILD SUCCESS, 153 main sources.
+- `mvn -o test`: 297 tests, 206 PASS, 0 failure, 0 error, 91 skipped (integration opt-in).
+- `mvn -o '-Dfoodmanagement.integrationTest=true' test` ngoài sandbox: **297 tests, 297 PASS, 0 failure, 0 error, 0 skipped**, BUILD SUCCESS. Gemini API thật: 0 lời gọi.
+- Sau test, probe ngoài sandbox cùng Connector/J 9.1.0/serializer chụp fingerprint mới và so trực tiếp output trước/sau: **18/18 khớp**. Main vẫn 170 / 39 orders / 44 details / 37 invoices / 37 PAID / 2 OPEN / 2.531.800 VNĐ; test vẫn 144 / 31 orders / 33 details / 31 invoices / 31 PAID / 0 OPEN / 2.151.000 VNĐ. Không còn fixture; không cần cleanup bổ sung.
+- Sau test, `INV-2098` vẫn invoice 473/order 2098/Bàn 06/PAID/CASH, subtotal 154.000, discount 13.200, total 140.800 VNĐ; details 1225 (food 1 ×2, 55.000) và 1226 (food 16 ×2, 22.000). `INV-131` vẫn invoice 1244/order 131/Bàn 07/PAID/TRANSFER_SIMULATED, subtotal 155.000, discount 7.000, total 148.000 VNĐ; details 131 (food 1 ×1, 55.000, note “Ít cay”), 2081 (food 9 ×2, 35.000), 2082 (food 17 ×2, 15.000). Main không chứa INV-131; test không chứa INV-2098.
+- Giữ cảnh báo lịch sử hash promotions: hiện khớp Prompt 2.5/3 (`…ed91`), giá trị Prompt 2.4.1 (`…ed71`) nhiều khả năng là lỗi chép nhưng chưa thể chứng minh do thiếu snapshot thô. Foods được đối chiếu bằng Connector/J 9.1.0 như đã chốt.
+- Giới hạn còn lại: heuristic nhóm món theo tên danh mục; fallback cần DB; tối đa 8 khách/30 ứng viên/3 gợi ý; dị ứng/thành phần chưa có metadata xác minh; idempotency trong tiến trình; JavaFX cảnh báo unnamed module/deprecated/unchecked. Đây là warnings/backlog, không chặn full regression.
+- `REQUIREMENTS.md` giữ nguyên hash `BACEADF11B1B7656F945C0C09E198A2014A0EA6EE18A7E8F3C69DB87765F1482`. Chưa commit/push, chưa bắt đầu Prompt 4.
+
+# Ngày 9 — Prompt 3.2 — Khôi phục kết nối kiểm thử MySQL
+
+**Kết quả tại Prompt 3.2: PASS cho xác minh read-only.** Dùng quyền chạy Java ngoài sandbox với Connector/J 9.1.0. Mỗi tiến trình probe bị giới hạn 20 giây; JDBC connection timeout 5 giây, socket/network timeout 8 giây và query timeout 5 giây. Prompt 3.2 không chạy integration, không gọi Gemini, không ghi DB. Prompt 3.3 sau đó hoàn tất full regression như mục trên.
+
+- Kết nối main: `SELECT DATABASE()`=`food_management`, `CURRENT_USER()`=`food_app@localhost`; grants gồm `USAGE ON *.*` và `ALL PRIVILEGES ON food_management.*`.
+- Kết nối test: `SELECT DATABASE()`=`food_management_test`, `CURRENT_USER()`=`food_test@localhost`; grants gồm `USAGE ON *.*` và `ALL PRIVILEGES ON food_management_test.*`. Không dùng root; credential không được in.
+- Counts/summary khớp: main 170 hàng, 37 invoice/PAID, 2 OPEN, doanh thu 2.531.800.00; test 144 hàng, 31 invoice/PAID, 0 OPEN, doanh thu 2.151.000.00.
+- Truy vấn riêng main xác nhận invoice 473 / `INV-2098`, order 2098, Bàn 06, PAID, subtotal 154.000, discount 13.200, total 140.800 VNĐ, CASH; chi tiết order giữ 2 Cơm gà nướng ×55.000 và 2 Trà tắc ×22.000. Test DB không có `INV-2098`, như mong đợi.
+- Truy vấn riêng test xác nhận invoice 1244 / `INV-131`, order 131, Bàn 07, PAID, subtotal 155.000, discount 7.000, total 148.000 VNĐ, TRANSFER_SIMULATED; chi tiết giữ Cơm gà nướng ×1 (55.000, “Ít cay”), Gỏi cuốn tôm thịt ×2 (35.000), Nước suối ×2 (15.000). Main DB không có `INV-131`.
+- Fingerprint cả 9 bảng của hai DB khớp chính xác snapshot Prompt 3 sau khi dùng cùng serializer của `InvoiceDaoIntegrationTest.snapshot()` (null marker + độ dài 4-byte big-endian + UTF-8; Connector/J 9.1.0):
+
+| Bảng | Main rows / SHA-256 | Test rows / SHA-256 |
+|---|---|---|
+| roles | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` |
+| users | 4 / `9e67eff18749c7f895b2485a7ca12202b1cf6c73aeffbb8713e531a28cb3c468` | 4 / `58d912e28e2f746694a78c5f15e47230bd3739a62ead2f5aca1d84aef7d4e83a` |
+| restaurant_tables | 12 / `70d1e17401bd20c4240e1f45dc15dc8c82c7ff57cf1b31c8bf1e4b99d53460bd` | 12 / `4bd05e87774ef9a1fa16f231a10d9fbeaec7d05667156130da5569f5afd340d2` |
+| categories | 5 / `a650ad0d10749e7f3b261154d226f0965d1040899395341f01993521098d1a72` | 5 / `cfa998520645e8ce7892e2d866a6e89223d26b41681c510de348bb4f3f46b242` |
+| promotions | 3 / `02277d9d30ad3a4e0bb55f04586b5aeac72796f60fbf7657c831d6ec05e766bf` | 2 / `3480f2996723535568d0e41ed3e7477afd9adf8cbafbaccb1dd42bd63f14ed91` |
+| foods | 24 / `ac8697d6544d217baeec4954aeb51655b0f83b1c5a7a43e074b613fd4fe3a8b2` | 24 / `dbf27a25abb8abd209a61065b36a7605b135eabd6b2e3b27690a42779832c26b` |
+| orders | 39 / `165ee0e5e489dd6e892c8329ea9048c080a3454f2d011cabdf630c2a4edca620` | 31 / `b20ac82c23d13dab480fbd886e1221239065eef4ce1f23a97694d994e0c4fc7d` |
+| order_details | 44 / `9a0fb869d42fa97a8ffa9dd8dbecb6b6d9ca5b51fdf58bd903cd09f9453baf8a` | 33 / `1a657810d5ab48929823542bebc2160c1374af5f49f5c27ac0889f989515a960` |
+| invoices | 37 / `70b5ef2d63067c40e589a96524a07280d96e94ba181e1a5ca15ea78ff7d5b9c9` | 31 / `a034fc16e7c921164e361dc3ec613bf423faca18c9ea9c9265e301c125c8dc9d` |
+
+- Bất nhất promotions lịch sử vẫn chỉ có thể được đánh giá là nhiều khả năng lỗi chép ở Prompt 2.4.1 (`…ed71`), vì hiện tại khớp Prompt 2.5/3 (`…ed91`) và thiếu snapshot thô cũ. Hash foods hiện tại khớp các snapshot cùng Connector/J 9.1.0.
+- Tại thời điểm Prompt 3.2 chưa chạy full integration theo phạm vi prompt đó. Blocker Prompt 3.1 về sau được giải quyết trong Prompt 3.3; xem báo cáo đầu tài liệu.
+
+# Ngày 9 — Prompt 3.1 — Regression sau khi chốt baseline test
+
+**Kết luận: BLOCKED / chưa nghiệm thu full regression.** Người dùng xác nhận order 131 / `INV-131` tại Bàn 07 là giao dịch thử nghiệm có chủ ý và yêu cầu giữ nguyên. Kế thừa baseline test mới 144 hàng từ Prompt 3; không khôi phục baseline 141 hoặc sửa/xóa giao dịch đó.
+
+- `mvn -o clean compile`: BUILD SUCCESS, 153 source files.
+- `mvn -o test`: **297 tests, 206 PASS, 0 failures, 0 errors, 91 skipped** theo chế độ integration opt-in. Đây là unit/default suite, không phải full regression.
+- Test classes thuộc ba bản sửa Prompt 3 đều PASS trong suite: `LocalRecommendationEngineTest` 9/9, `AIRecommendationServiceTest` 12/12; parser/validator cùng service cũng PASS.
+- Full integration chưa chạy. Probe JDBC fingerprint Connector/J 9.1.0 bị treo khi sandbox kết nối MySQL loopback ngay cả với timeout; đã dừng probe. Không thể lập fingerprint đầu vào mới hoặc xác minh riêng hai invoice trước khi test. Kiểm tra tiến trình JavaFX bằng CIM cũng bị từ chối quyền, nên không thể xác nhận chắc chắn không có app người dùng đang chạy. Để giữ điều kiện Prompt 3.1 về snapshot trước/sau, grants và không chạy đồng thời với thao tác người dùng, không mở test có thể ghi DB trong lần này. Không có integration test nào được chạy trong Prompt 3.1 và không có DB write nào do lượt này thực hiện.
+- Do không có snapshot đầu vào/kết quả sau integration, chưa nghiệm thu Local Fallback→POS có transaction thật, cleanup fixture, 18 fingerprint trước/sau hoặc INV-2098/INV-131 sau regression. Dữ liệu test giữ nguyên theo xác nhận người dùng.
+- `REQUIREMENTS.md` không sửa trong lượt này; hash xác nhận `BACEADF11B1B7656F945C0C09E198A2014A0EA6EE18A7E8F3C69DB87765F1482`. Không commit/push, không bắt đầu Prompt 4.
+
+# Ngày 9 — Prompt 3 — Review tổng thể, bảo mật và regression
+
+**Kết luận: FAIL (regression integration bị chặn bởi dữ liệu test ngoài baseline).** Phần review, compile, unit suite và các kiểm tra JavaFX chỉ đọc đã hoàn tất; không thể xác nhận tiêu chí full integration hoặc không còn fixture. Dừng tại đây để người dùng review, không bắt đầu Prompt 4.
+
+### Nghiệm thu và giới hạn thực hiện
+
+- Người dùng xác nhận nghiệm thu thủ công Prompt 2.5: **14/14 PASS**; người dùng nói không thêm món hoặc thanh toán trong đợt nghiệm thu đó. Đây là xác nhận thủ công của người dùng, không phải thao tác do Codex thực hiện.
+- Trước khi chạy test có thể ghi, kiểm tra ban đầu cho thấy `food_management` khớp baseline Prompt 2.5 nhưng `food_management_test` đã đổi: 141→144 hàng; order details 31→33; invoices 30→31; PAID 30→31; OPEN 1→0; doanh thu 2.003.000→2.151.000 VNĐ. Orders vẫn 31. Không có row-level baseline đủ để quy nguồn thay đổi; do đó không chạy các integration test ghi dữ liệu và không sửa/xóa bản ghi không rõ nguồn.
+- Thay đổi được quan sát ở test DB gồm order 131, bàn 07, `PAID`, mở lúc `2026-12-15 16:55:48`, đóng lúc `2026-12-16 19:31:12`, người tạo `nhanvien1`; invoice 1244 / `INV-131`, `TRANSFER_SIMULATED`, subtotal 155.000, giảm 7.000, tổng 148.000 VNĐ, paid lúc `2026-12-16 19:31:12`. Chi tiết hiện tại: detail 131, món 1 Cơm gà nướng ×1, 55.000 VNĐ, ghi chú “Ít cay”; detail 2081 món 9 Gỏi cuốn tôm thịt ×2, 35.000 VNĐ; detail 2082 món 17 Nước suối ×2, 15.000 VNĐ. Không có cột thời gian ở `order_details`; không thể xác định chính xác lúc thêm hai dòng hay ai đã thêm chúng. Không kết luận order này chắc chắn là thao tác nghiệm thu Prompt 2.5.
+- Không chạy schema/seed/reset, không gọi Gemini thật, không ghi MySQL trong lượt review này. Hai smoke test JavaFX được chạy có chọn lọc theo luồng chỉ đọc: `AIRecommendationChatIntegrationTest` 1/1 PASS với fake AI; FXML đăng nhập/điều hướng trên test DB 1/1 PASS. Không chạy test Local Fallback→POS cần transaction/fixture.
+
+### Review, sửa lỗi và kiểm thử an toàn
+
+- Sửa phân nhóm món không nhận diện được: thay vì gán sai thành `MAIN`, engine dùng nhóm `UNKNOWN` và không để món đó thỏa nhóm bắt buộc.
+- Sửa parser số khách để từ chối số 0, âm, thập phân, số lớn hơn giới hạn 8 và yêu cầu mơ hồ/nhiều số người; không còn âm thầm kẹp yêu cầu 9/20/100 người về 8. Thêm regression tests cho các trường hợp này và nhóm món không nhận diện.
+- Sửa guard dị ứng/chế độ ăn để kiểm tra cả ngữ cảnh local query nối tiếp; câu “gợi ý món khác” không gọi Gemini khi lượt trước có yêu cầu dị ứng. Bổ sung test đảm bảo provider không được gọi.
+- Test liên quan sau sửa: 24/24 PASS. Lặp `AIRecommendationServiceTest` 3 lần (12/12 mỗi lượt) và `DashboardUiTest` 2 lần (5/5 mỗi lượt), không phát sinh lỗi. `mvn -o clean compile`: BUILD SUCCESS (153 main sources). `mvn -o test`: 297 phát hiện, 206 PASS, 0 failure, 0 error, 91 skip do integration opt-in. Full integration 297 test **không chạy** vì DB test lệch baseline; đây là gate bảo vệ dữ liệu, không phải test thất bại.
+- Các điểm review kiến trúc/bảo mật được xác nhận trong phạm vi source: Gemini client không có JDBC/POS/filesystem capability; gọi tối đa một lần, không retry/đổi model tự động; API key lấy từ biến môi trường và được che khỏi `toString()`/log; Structured Output được validate và Java tự tính giá; local fallback không ghi DB; API/Gemini không nhận thông tin đăng nhập hay dữ liệu hóa đơn không liên quan; dữ liệu dị ứng chưa có metadata xác minh nên hướng dẫn hỏi nhân viên.
+- Profile `test-database` truyền JVM flags cho JavaFX; `DatabaseConnection` fail-closed kiểm tra URL `/food_management_test`, `SELECT DATABASE()`, từ chối `root`. Tệp cấu hình local bị ignore; không in password. Đã xác minh grants ở snapshot trước: `food_app@localhost` có quyền trên main schema; `food_test@localhost` chỉ trên test schema. Lệnh fingerprint chốt sau test bị treo khi sandbox kết nối loopback MySQL và đã dừng; không có lệnh ghi nào gửi. Vì vậy “sau” dưới đây là trạng thái đọc gần nhất đã quan sát trong cùng lượt trước các test chỉ đọc; không tuyên bố có đo DB sau suite.
+
+### Fingerprint đọc được và baseline
+
+Baseline là Prompt 2.5; snapshot hiện tại ban đầu bằng snapshot sau đó dùng cho các smoke test đọc-only. Mỗi hash là SHA-256 64 ký tự hex với Connector/J 9.1.0, `SELECT * ORDER BY id`, null marker, độ dài UTF-8 4 byte big-endian và UTF-8 value.
+
+| Bảng | Main rows / hash hiện tại (baseline khớp) | Test rows / hash hiện tại (Prompt 2.5 → hiện tại) |
+|---|---|---|
+| roles | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` |
+| users | 4 / `9e67eff18749c7f895b2485a7ca12202b1cf6c73aeffbb8713e531a28cb3c468` | 4 / `58d912e28e2f746694a78c5f15e47230bd3739a62ead2f5aca1d84aef7d4e83a` |
+| restaurant_tables | 12 / `70d1e17401bd20c4240e1f45dc15dc8c82c7ff57cf1b31c8bf1e4b99d53460bd` | 12 / `4bd05e87774ef9a1fa16f231a10d9fbeaec7d05667156130da5569f5afd340d2` |
+| categories | 5 / `a650ad0d10749e7f3b261154d226f0965d1040899395341f01993521098d1a72` | 5 / `cfa998520645e8ce7892e2d866a6e89223d26b41681c510de348bb4f3f46b242` |
+| promotions | 3 / `02277d9d30ad3a4e0bb55f04586b5aeac72796f60fbf7657c831d6ec05e766bf` | 2 / `3480f2996723535568d0e41ed3e7477afd9adf8cbafbaccb1dd42bd63f14ed91` |
+| foods | 24 / `ac8697d6544d217baeec4954aeb51655b0f83b1c5a7a43e074b613fd4fe3a8b2` | 24 / `dbf27a25abb8abd209a61065b36a7605b135eabd6b2e3b27690a42779832c26b` |
+| orders | 39 / `165ee0e5e489dd6e892c8329ea9048c080a3454f2d011cabdf630c2a4edca620` | 31 / `b20ac82c23d13dab480fbd886e1221239065eef4ce1f23a97694d994e0c4fc7d` |
+| order_details | 44 / `9a0fb869d42fa97a8ffa9dd8dbecb6b6d9ca5b51fdf58bd903cd09f9453baf8a` | 33 / `1a657810d5ab48929823542bebc2160c1374af5f49f5c27ac0889f989515a960` |
+| invoices | 37 / `70b5ef2d63067c40e589a96524a07280d96e94ba181e1a5ca15ea78ff7d5b9c9` | 31 / `a034fc16e7c921164e361dc3ec613bf423faca18c9ea9c9265e301c125c8dc9d` |
+
+- Main fingerprint/summary khớp baseline đã nêu: 170 hàng; orders 39, details 44, invoices/PAID 37, OPEN 2, doanh thu 2.531.800 VNĐ. Không có bằng chứng thay đổi main. Giao dịch `INV-2098` vẫn được bảo vệ; chưa chạy được truy vấn chốt riêng trong bước đọc sau cùng do loopback connection timeout, nhưng hash toàn bộ bảng `orders`, `order_details`, `invoices` khớp baseline.
+- Test DB hiện tại 144 hàng (2 roles, 4 users, 12 tables, 5 categories, 2 promotions, 24 foods, 31 orders, 33 details, 31 invoices); 31 PAID, 0 OPEN, doanh thu 2.151.000 VNĐ. Promotions hash hiện tại khớp giá trị Prompt 2.5 (`…ed91`), không khớp chữ số cuối trong báo cáo Prompt 2.4.1 (`…ed71`). Bằng chứng gợi ý lỗi chép báo cáo cũ, nhưng thiếu raw snapshot Prompt 2.4.1 để chứng minh nguyên nhân tuyệt đối. Foods hash hiện tại khớp các lần ghi nhận cùng Connector/J 9.1.0 ở Prompt 2.2/2.3/2.5; hash cũ dùng Connector/J 9.7 không thể so sánh trực tiếp.
+- Không dọn `INV-131` hay bản ghi nào khác. Cần người dùng xác nhận nguồn gốc/ý định giữ hoặc cho phép dọn chính xác các dòng đã nhận diện trước khi mở lại test ghi DB.
+
+### Giới hạn và trạng thái Git
+
+- Không kiểm chứng được Fallback→POS transaction end-to-end, full MySQL integration, UI manual/DPI hoặc lệnh chốt fingerprint sau test. Các cảnh báo JavaFX unnamed module còn tồn tại. Phân nhóm local vẫn dựa heuristic tên danh mục; fallback cần DB; tối đa 8 khách/30 ứng viên/3 gợi ý; thành phần/dị ứng không được xác nhận khi thiếu metadata; UUID chống gửi lặp chỉ trong tiến trình.
+- `REQUIREMENTS.md` không được sửa trong lượt review; SHA-256 vẫn `BACEADF11B1B7656F945C0C09E198A2014A0EA6EE18A7E8F3C69DB87765F1482` (đã có thay đổi người dùng từ trước và được giữ nguyên). `git diff --check` không phát hiện lỗi whitespace; chỉ có cảnh báo chuẩn hóa CRLF. Mã nguồn có các thay đổi Ngày 9 chưa commit và được giữ nguyên; không commit/push. Không bắt đầu Prompt 4.
+
+# Ngày 9 — Prompt 2.5 — Bảo mật, local fallback và khả năng chịu lỗi
+
+**Kết luận: PASS WITH WARNINGS.** Prompt 2.4: người dùng đã xác nhận 12/12 hạng mục nghiệm thu thủ công PASS. Prompt 2.4.1 đã chốt baseline mới sau giao dịch demo có chủ ý tại Bàn 06: order 2098 / invoice `INV-2098`, giữ nguyên không sửa/xóa. Baseline được người dùng nêu trong Prompt 2.5 và được xác minh lại trước/sau kiểm thử: database chính 170 hàng, 39 orders, 44 order details, 37 invoices/PAID, 2 OPEN, doanh thu 2.531.800 VNĐ; database test 141 hàng, 31 orders, 31 details, 30 invoices/PAID, 1 OPEN, doanh thu 2.003.000 VNĐ.
+
+### Thiết kế và giới hạn
+
+- Tích hợp deterministic `LocalRecommendationEngine` vào `AIRecommendationService` hiện tại. Không tạo chatbot/service độc lập, không gọi dịch vụ ngoài khi fallback. Fallback vẫn cần đọc menu từ MySQL; không tuyên bố ứng dụng hoạt động hoàn toàn offline.
+- Fallback chạy khi thiếu/cấu hình provider sai, lỗi provider có mã kiểu (authentication, 429, 5xx/not found, network, timeout, empty/oversize/invalid response), hoặc structured output/food ID/validation nghiệp vụ không hợp lệ. Gemini được gọi tối đa một lần mỗi lượt, không retry và không đổi model tự động.
+- Không fallback nếu input sai/vượt 500 Unicode code points, chưa đăng nhập/không có quyền ADMIN hoặc STAFF, logout/session đổi/hết hiệu lực, hủy/reset/dispose, request đang chạy, cooldown 3 giây, hoặc menu/database không thể xác minh. Database/menu lỗi trả lỗi an toàn và không dùng snapshot cũ.
+- Local algorithm chỉ nhận tối đa 30 ứng viên hợp lệ từ FoodService/CategoryService, không hardcode món/giá/ID. Dùng parser ngân sách và ngữ cảnh tiếp nối hiện có, phân nhóm món qua tên danh mục hiện hành, lọc món/ngân sách/khuyến mại, ước tính qua `OrderPricingService` với BigDecimal, xếp hạng ổn định và giới hạn 3 phương án. Mỗi phương án tối đa các nhóm cần thiết; tối đa 8 khách; tối đa 90 phương án trung gian (30 anchors × 3 biến thể), không dò toàn bộ tổ hợp. Kết quả vẫn qua `AIRecommendationValidator` chung.
+- Khuyến mại chỉ được tính theo trạng thái/thời điểm hiện tại. `RecommendationOrderService.preview()` xử lý promotion đã hết hạn như giá không khuyến mại; khi thêm vào POS tiếp tục dùng preview và transaction hiện có để xác nhận lại giá/khuyến mại. Thông tin giá trong gợi ý không bị coi là giá cố định.
+- Metadata `Source` do Java xác định (`GEMINI`, `LOCAL_FALLBACK`, `NONE`); UI dùng cùng card và thêm nhãn nguồn nhỏ, không banner lỗi lớn. Thiếu key hiển thị chế độ gợi ý từ thực đơn; lỗi provider hiển thị thông báo ngắn. Yêu cầu dị ứng/chay/halal/gluten/đường/cay được chuyển sang hỏi nhân viên vì menu không có thành phần đã xác minh.
+
+### Bảo mật, session và database launch
+
+- API key chỉ lấy từ `GEMINI_API_KEY`; không đưa vào prompt/payload, không ghi log, `toString()` che key. Prompt builder chỉ gửi lịch sử giới hạn, món whitelist, ngân sách đã parse và nội dung user; đánh dấu menu/lịch sử/user là dữ liệu không tin cậy, không cho quyền SQL/POS/tiết lộ secrets. Không tin source do model trả về.
+- Session/role được kiểm tra trước và sau provider/fallback, hội thoại gắn theo identity session và xóa khi đổi tài khoản. Cancellation hủy future; reset/logout ngăn callback muộn cập nhật ngữ cảnh. Một worker/request tại một thời điểm; cooldown áp dụng cả fallback. Không lưu hội thoại vào database.
+- Profile Maven `test-database` đã được chạy và quan sát command line JavaFX child process thực tế có `-Dfoodmanagement.integrationTest=true` và `-Dfoodmanagement.testConfig=database-test.properties`. `DatabaseConnection` xác minh URL chính xác, `SELECT DATABASE(), CURRENT_USER()` và cấm root; profile fail-closed, không đổi cấu hình chạy mặc định. Lệnh dùng cho nghiệm thu test là `mvn -o -Ptest-database javafx:run`.
+- Trước/sau integration: `food_app@localhost` chỉ có `USAGE ON *.*` và `ALL PRIVILEGES ON food_management.*`; `food_test@localhost` chỉ có `USAGE ON *.*` và `ALL PRIVILEGES ON food_management_test.*`. Probe fingerprint dùng Connector/J 9.1.0 và cùng serializer `InvoiceDaoIntegrationTest.snapshot()`; không chạy schema/seed/reset. Không ghi database chính.
+
+### Kiểm thử và database fingerprint
+
+- `mvn -o clean compile`: BUILD SUCCESS, 153 main sources.
+- `mvn -o test`: 295 test, 0 failures, 0 errors, 91 skipped (integration opt-in; các test đã skip do chế độ mặc định). BUILD SUCCESS.
+- `mvn -o '-Dfoodmanagement.integrationTest=true' test`: 295/295 PASS, 0 failures, 0 errors, 0 skipped. Bao gồm fallback đọc menu MySQL thật, không gọi provider khi thiếu key, xác thực giá/ngân sách, preview POS read-only, cleanup fixture và JavaFX integration. Unit/UI dùng fake AI.
+- Lượt full integration đầu tiên có 2 test failure: assertion hủy future không chờ latch dù service đã hủy theo lifecycle, và integration test cũ kỳ vọng stale recommendation trả SERVICE_ERROR thay vì local fallback. Đồng bộ assertion bằng latch sự kiện hủy (không sleep, không bỏ assertion); cập nhật regression để yêu cầu fallback dùng menu mới sau khi món ngừng bán. Hai lớp test chạy lại 12/12 PASS và full regression sau đó 295/295 PASS.
+- Tổng số lời gọi Gemini thật trong tất cả test: **0**. JavaFX chạy dưới test profile chỉ kiểm tra command-line propagation; không đăng nhập, không gọi Gemini, không ghi dữ liệu.
+
+| Bảng | Main rows / SHA-256 trước = sau | Test rows / SHA-256 trước = sau |
+|---|---|---|
+| roles | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` |
+| users | 4 / `9e67eff18749c7f895b2485a7ca12202b1cf6c73aeffbb8713e531a28cb3c468` | 4 / `58d912e28e2f746694a78c5f15e47230bd3739a62ead2f5aca1d84aef7d4e83a` |
+| restaurant_tables | 12 / `70d1e17401bd20c4240e1f45dc15dc8c82c7ff57cf1b31c8bf1e4b99d53460bd` | 12 / `4bd05e87774ef9a1fa16f231a10d9fbeaec7d05667156130da5569f5afd340d2` |
+| categories | 5 / `a650ad0d10749e7f3b261154d226f0965d1040899395341f01993521098d1a72` | 5 / `cfa998520645e8ce7892e2d866a6e89223d26b41681c510de348bb4f3f46b242` |
+| promotions | 3 / `02277d9d30ad3a4e0bb55f04586b5aeac72796f60fbf7657c831d6ec05e766bf` | 2 / `3480f2996723535568d0e41ed3e7477afd9adf8cbafbaccb1dd42bd63f14ed91` |
+| foods | 24 / `ac8697d6544d217baeec4954aeb51655b0f83b1c5a7a43e074b613fd4fe3a8b2` | 24 / `dbf27a25abb8abd209a61065b36a7605b135eabd6b2e3b27690a42779832c26b` |
+| orders | 39 / `165ee0e5e489dd6e892c8329ea9048c080a3454f2d011cabdf630c2a4edca620` | 31 / `80e3885c24289227de30b3d7982c6a943408025da2184d48334e914be2e3312c` |
+| order_details | 44 / `9a0fb869d42fa97a8ffa9dd8dbecb6b6d9ca5b51fdf58bd903cd09f9453baf8a` | 31 / `431f51309a04c8c5ac3291198a7dcfb9b521778e9f3d843919b662d84e0b70b9` |
+| invoices | 37 / `70b5ef2d63067c40e589a96524a07280d96e94ba181e1a5ca15ea78ff7d5b9c9` | 30 / `2a6393ace0e0d959f66284f06dbab6b899dd839bbbbc49b71dc0f7b64b9ed71f` |
+
+### Files và nghiệm thu thủ công
+
+- Prompt 2.5 thêm/cập nhật local engine, fallback orchestration, typed result source/failures, POS preview xử lý promotion hết hạn, source label CSS/UI, Maven `test-database` profile, cùng unit/integration/UI tests cho parser, engine, failure mapping, prompt safety, session lifecycle, fallback, POS preview và fail-closed database. Tài liệu này được cập nhật; `REQUIREMENTS.md` giữ nguyên (SHA-256 hiện tại vẫn `BACEADF11B1B7656F945C0C09E198A2014A0EA6EE18A7E8F3C69DB87765F1482`). Không đổi schema/seed.
+- Đã đọc và áp dụng `$unslop` (`SKILL.md`, `references/signs.md`, `references/tokens.md`): giữ Warm Bistro Desktop, chỉ thêm nhãn nguồn muted nhỏ vào card hiện tại, không redesign.
+- Nghiệm thu Gemini: chạy app bình thường bằng `mvn -o javafx:run`, gửi một yêu cầu và kiểm tra nhãn Gemini/giá thực đơn. Nghiệm thu local: trong PowerShell tiến trình riêng, bỏ `GEMINI_API_KEY` chỉ ở process đó rồi chạy `mvn -o -Ptest-database javafx:run`; yêu cầu combo và kiểm tra nhãn/thông báo, món, giá, khuyến mại, ngân sách; mở POS preview rồi Hủy. Không nhấn thêm/xác nhận hoặc thanh toán. Không xóa biến môi trường lưu lâu dài.
+- Cảnh báo: phân nhóm món local dựa tên danh mục nên là heuristic; không xác nhận thành phần/dị ứng/chay/halal khi dữ liệu chưa có. Fallback không hoạt động nếu DB/menu không đọc được. JavaFX test log vẫn có cảnh báo unnamed module đã tồn tại.
+- Chưa commit/push; chưa bắt đầu Prompt 3/Ngày 10. Giữ nguyên mọi chỉnh sửa Git có trước Prompt 2.5 và nội dung người dùng đang sửa trong `REQUIREMENTS.md`.
+
+# Ngày 9 — Prompt 2.4 — Tích hợp gợi ý AI vào POS
+
+**Kết quả kỹ thuật: PASS WITH WARNINGS.** Báo cáo ban đầu chờ nghiệm thu UI; sau đó người dùng xác nhận cả 12 hạng mục nghiệm thu thủ công Prompt 2.4 đều PASS. Ghi nhận Prompt 2.3: người dùng cũng xác nhận cả 10 hạng mục đều PASS. Các kết quả thủ công tách biệt với kiểm thử Maven/fake AI. Prompt 2.4 không gọi Gemini, không sửa `REQUIREMENTS.md`, schema hoặc seed; trạng thái chưa bắt đầu Prompt 2.5 trong báo cáo lịch sử đã được thay bằng phần nghiệm thu Prompt 2.5 ở đầu tài liệu.
+
+### Luồng và bảo vệ nghiệp vụ
+
+- Mỗi card gợi ý đã được backend xác thực, có danh sách món, thêm nút **Thêm vào đơn**. Bấm nút chỉ tải lại bàn/giá/khuyến mại và mở dialog; không ghi DB. Dialog không tự chọn bàn, cho bàn trống và bàn có đơn OPEN hợp lệ; bỏ bàn inactive hoặc dữ liệu OPEN không nhất quán. Hiển thị số lượng, giá đơn vị hiện tại, tên/giảm khuyến mại, tổng và cảnh báo khi giá/khuyến mại khác gợi ý.
+- Giá và trạng thái khuyến mại được đọc lại. Transaction khóa promotion, food và các detail liên quan; nếu giá/khuyến mại thay đổi, trả trạng thái làm mới và mở lại preview, yêu cầu người dùng xác nhận lần nữa. Món lỗi không bị thay bằng món khác. DTO hiện không có ngân sách parser đáng tin; dialog không tuyên bố combo phù hợp ngân sách.
+- `OrderService` xác thực ADMIN/STAFF và session; callback xác minh lại session ngay trước commit. Mã bàn/đơn OPEN dự kiến được gửi cùng xác nhận. Nếu bàn chuyển trạng thái hoặc đơn đổi sau preview, transaction rollback và yêu cầu tải lại.
+- `OrderDao.addRecommendationToTable` dùng đúng một connection/transaction. Thứ tự khóa: table → order → category ID tăng dần → promotion ID tăng dần → food ID tăng dần → order detail ID tăng dần. Không gọi các hàm POS riêng lẻ có commit trong vòng lặp. Bàn AVAILABLE được tạo đơn và thêm combo trong cùng transaction; bàn OCCUPIED dùng đúng đơn OPEN đã xem trước. Khuyến mại vẫn động cho đến lúc thanh toán; unit price/name của dòng mới được snapshot.
+- Gộp món giữ điều kiện POS hiện có: cùng food ID, tên snapshot, unit price snapshot và note `NULL`; không ghi đè ghi chú hoặc snapshot cũ. Món trùng trong combo được chuẩn hóa, tổng quantity/tiền được kiểm tra. UUID chống thao tác lặp trong tiến trình; UUID đã hoàn tất bị từ chối, operation ID mới được phép thêm lại. Nếu commit không xác định, UI không tự retry và yêu cầu tải lại.
+- Thành công điều hướng đến Sales chỉ bằng thao tác đọc đơn đã commit, xác thực đúng bàn/đơn ID và reload nội dung/tổng từ DB. Điều hướng không gọi mở/tạo đơn. Lỗi route không gửi lại lệnh ghi. Không có luồng thanh toán.
+
+### `$unslop` và kiểm thử
+
+- Đã đọc `C:\Users\vuman\.agents\skills\unslop\SKILL.md`, `references/signs.md`, `references/tokens.md`. Giữ Warm Bistro, spacing/controls/màu hiện có; chỉ thêm dialog JavaFX gọn bên trong chatbot, không redesign sidebar/chatbot/POS, không thêm HTML/WebView hoặc CSS/FXML mới cho dialog.
+- UI test fake: `AIChatUiTest` 8/8 PASS, gồm nút chỉ xuất hiện với card recommendation hợp lệ. Các kiểm thử POS database trong `OrderItemAddIntegrationTest` 26/26 PASS: thêm combo bàn trống, dùng lại đơn OCCUPIED, gộp/snapshot/note, stale bàn/giá/khuyến mại, cạnh tranh hai thao tác, chống lặp cùng operation ID nhưng cho phép thao tác mới, rollback sau khi dòng thứ hai thực sự INSERT, và rollback khi session kết thúc trước commit. Không tạo hóa đơn.
+- `mvn -o clean compile`: BUILD SUCCESS. `mvn -o test`: **283 test**, 0 failures, 0 errors, **91 skipped** (integration opt-in). Lượt đầu unit có một assertion timing ở `AIRecommendationServiceTest` cancellation đã tồn tại từ trước; test được đồng bộ bằng latch theo sự kiện hủy (không dùng sleep/giảm assertion), chạy riêng 8/8 và full suite chạy lại PASS. `mvn -o '-Dfoodmanagement.integrationTest=true' test`: **283/283 PASS**, 0 skipped.
+- Test tự động gọi Gemini thật: **0**. UI test không gọi Gemini; integration UI dùng fake AI. Rollback test ghi tạm trong test database rồi xác nhận DB rollback/fixture cleanup.
+
+### Database và đối chiếu `foods`
+
+- JDBC guard yêu cầu URL `food_management_test`, xác nhận `SELECT DATABASE(), CURRENT_USER()` là `food_management_test / food_test@localhost` và cấm root. `SHOW GRANTS` chỉ có `USAGE ON *.*` và `ALL PRIVILEGES ON food_management_test.*`; tài khoản test không được cấp database chính. Database chính được snapshot chỉ đọc bằng `food_app@localhost`.
+- Fingerprint dùng cùng Connector/J 9.1 và serializer của `InvoiceDaoIntegrationTest.snapshot()` (`SELECT * ORDER BY id`, SHA-256 trên null marker, độ dài UTF-8 big-endian 4 byte, rồi chuỗi UTF-8). Snapshot trước/sau giống hệt đủ 9 bảng. Main giữ 166 hàng, 36 invoice/đơn PAID, 2 đơn OPEN, doanh thu 2.391.000 VNĐ. Test giữ 141 hàng (30 PAID, 1 OPEN, 2.003.000 VNĐ doanh thu hóa đơn).
+- Soát hash lịch sử: Prompt 2.2 và Prompt 2.3 trong `PROGRESS.md` đều ghi `foods` test = `dbf27a25abb8abd209a61065b36a7605b135eabd6b2e3b27690a42779832c26b`. Snapshot hiện tại với đúng Connector/J 9.1 khớp giá trị đó trước/sau. Hash `94782c...` từng xuất hiện khi dùng helper ngoài phiên bản Connector/J 9.7; phép đo đó không dùng để kết luận dữ liệu đổi. Đây là sai khác của công cụ/driver fingerprint, không phải sai khác giữa hai báo cáo Prompt 2.2 và 2.3. Không sửa/xóa dữ liệu để ép hash.
+
+| Bảng | Main: hàng / SHA-256 trước = sau | Test: hàng / SHA-256 trước = sau |
+|---|---|---|
+| roles | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` |
+| users | 4 / `9e67eff18749c7f895b2485a7ca12202b1cf6c73aeffbb8713e531a28cb3c468` | 4 / `58d912e28e2f746694a78c5f15e47230bd3739a62ead2f5aca1d84aef7d4e83a` |
+| restaurant_tables | 12 / `70d1e17401bd20c4240e1f45dc15dc8c82c7ff57cf1b31c8bf1e4b99d53460bd` | 12 / `4bd05e87774ef9a1fa16f231a10d9fbeaec7d05667156130da5569f5afd340d2` |
+| categories | 5 / `a650ad0d10749e7f3b261154d226f0965d1040899395341f01993521098d1a72` | 5 / `cfa998520645e8ce7892e2d866a6e89223d26b41681c510de348bb4f3f46b242` |
+| promotions | 3 / `02277d9d30ad3a4e0bb55f04586b5aeac72796f60fbf7657c831d6ec05e766bf` | 2 / `3480f2996723535568d0e41ed3e7477afd9adf8cbafbaccb1dd42bd63f14ed91` |
+| foods | 24 / `ac8697d6544d217baeec4954aeb51655b0f83b1c5a7a43e074b613fd4fe3a8b2` | 24 / `dbf27a25abb8abd209a61065b36a7605b135eabd6b2e3b27690a42779832c26b` |
+| orders | 38 / `0f1da59ae311da4b794d5a2a503cdf3d30f0eefcf41831dfa60363d612a8c9ba` | 31 / `80e3885c24289227de30b3d7982c6a943408025da2184d48334e914be2e3312c` |
+| order_details | 42 / `794d0dc21824fce5cd0c59df08737114e0b81f9b0824270df0b8713c604d1522` | 31 / `431f51309a04c8c5ac3291198a7dcfb9b521778e9f3d843919b662d84e0b70b9` |
+| invoices | 36 / `0f038a6c3d4489723ecda4dbea356ea1f664c7546540a454d8f3d9e6ab319caf` | 30 / `2a6393ace0e0d959f66284f06dbab6b899dd839bbbbc49b71dc0f7b64b9ed71f` |
+
+### Files and manual acceptance
+
+- Prompt 2.4 changes: `src/main/java/com/foodmanagement/dao/{OrderDao,OrderRepository,RecommendationLineRequest,RecommendationOrderAddResult,RecommendationCommitGuard}.java`; `src/main/java/com/foodmanagement/service/{OrderService,RecommendationOrderService,RecommendationOrderPreview}.java`; `src/main/java/com/foodmanagement/dao/RestaurantTableDao.java`; `src/main/java/com/foodmanagement/ui/AppControllerFactory.java`; `src/main/java/com/foodmanagement/ui/controller/{AIChatController,MainController,SalesController}.java`; `src/test/java/com/foodmanagement/dao/OrderItemAddIntegrationTest.java`; `src/test/java/com/foodmanagement/ui/AIChatUiTest.java`; and cancellation synchronization in `src/test/java/com/foodmanagement/ai/AIRecommendationServiceTest.java`. No schema/seed change.
+- **Cập nhật sau nghiệm thu:** người dùng xác nhận 12/12 hạng mục thủ công Prompt 2.4 PASS. Tiếp đó Prompt 2.4.1 xác định giao dịch tại Bàn 06 là demo có chủ ý và giữ nguyên order 2098 / `INV-2098`; số liệu 166/36/2 ở bảng lịch sử phía trên là baseline trước giao dịch, được thay bằng baseline mới 170/37/2 ghi ở phần Prompt 2.5 đầu tài liệu. Giao dịch và dữ liệu hiện tại không bị reset hoặc dọn.
+- Cảnh báo Prompt 2.4 tại thời điểm nghiệm thu: test UI tự động không thay thế kiểm tra giao diện thủ công; người dùng sau đó đã xác nhận đầy đủ 12/12 hạng mục. Cách chạy test database được cải tiến và kiểm chứng thực tế trong Prompt 2.5 bằng Maven profile `test-database`.
+
 # Tiến độ dự án
+
+## Ngày 9 — Prompt 2.3 — Giao diện trợ lý AI gợi ý món ăn
+
+**Hoàn thành kiểm thử tự động và nghiệm thu thủ công của người dùng.** Người dùng xác nhận cả 10 hạng mục nghiệm thu Prompt 2.3 đều PASS. Xác nhận thủ công này được ghi riêng, không thay thế kết quả Maven hay kiểm thử fake AI nêu dưới đây. Tạo màn hình JavaFX/FXML trong vùng nội dung chính và thêm điều hướng sidebar cho ADMIN/STAFF. Không sửa `REQUIREMENTS.md`, schema hoặc seed; không commit/push.
+
+### Giao diện, luồng và bảo mật
+
+- Thêm `ai-chat.fxml` và controller mỏng gọi `AIRecommendationGateway`/`AIRecommendationService`. Một service/client dùng chung cấp ứng dụng, đóng trong `Main.stop()`; không gọi JDBC hay HTTP trên JavaFX Application Thread.
+- Sidebar có mục Trợ lý AI, toggle trạng thái đang chọn và vector line icon cùng bộ hiện hành. `MainController` và `AppControllerFactory` kiểm tra session và chỉ cho ADMIN/STAFF. Các mục cũ giữ nguyên; STAFF không có đường vào thống kê/quản trị từ chatbot.
+- Màn hình có header, Hội thoại mới, ScrollPane, lời mở đầu/câu hỏi mẫu, TextArea, bộ đếm Unicode code point, Gửi/Dừng và trạng thái. Câu hỏi mẫu chỉ điền input. Enter gửi, Shift+Enter xuống dòng; rỗng và trên 500 code point không gửi.
+- Render văn bản và DTO đã được validator/backend xác minh; không hiển thị JSON. Card tối đa ba phương án thể hiện tên món, số lượng, giá, khuyến mại và tổng bằng `InvoiceHistoryPresentation.money()`. Ngân sách không hiện vì `AIRecommendationResult` hiện không mang trường ngân sách đã phân tích; UI không tự kết luận phù hợp ngân sách. Không có nút POS.
+- Lỗi backend được ánh xạ thành tiếng Việt ngắn, không đưa raw HTTP, API key, system prompt hay stack trace lên UI. Loading không khóa sidebar; Dừng hủy future backend. Callback có identity/lifecycle guard. Transcript UI và backend ở RAM, tối đa sáu lượt đã hoàn tất, được giữ khi điều hướng trong cùng session; request đang chờ bị hủy mà không xóa lượt đã hoàn tất. Hội thoại mới xóa cả UI/backend context; logout/chuyển session xóa state cũ.
+- Không dùng WebView/HTML, không tự mở URL, không truyền dữ liệu nhạy cảm. Khóa API chỉ tiếp tục lấy từ `GEMINI_API_KEY`; không có ô nhập key.
+
+### UI/UX review theo `$unslop`
+
+- Đã đọc `C:\Users\vuman\.agents\skills\unslop\SKILL.md`, `references/signs.md` và `references/tokens.md`. Hướng thiết kế: bistro ấm, rõ ràng, thực dụng; giữ Segoe UI và màu gỗ Warm Bistro, chrome yên tĩnh, đường viền gỗ mảnh ở phản hồi trợ lý; điểm nhấn nằm ở giá/ưu đãi thật của phương án.
+- Review screenshot JavaFX tại `target/ui-review/ai-chat.png`: hierarchy header → hội thoại → composer rõ; tiếng Việt xuống dòng; nội dung phương án nằm trong vùng đọc rộng; số tiền căn thẳng, có giá gốc/giảm/tổng; composer không che nội dung. Không thấy gradient, emoji, HTML, tràn ngang hoặc nút giả. Screenshot dùng fixture fake để kiểm tra hiển thị, không phải dữ liệu Gemini thật.
+- Chỉ bổ sung CSS cho màn hình chatbot và một icon line mới; không redesign sidebar/dashboard hoặc CSS toàn hệ thống.
+
+### Kiểm thử và database
+
+- Test UI fake: 7/7 PASS — câu hỏi mẫu, Unicode 500/501, Enter/Shift+Enter, chống gửi lặp, card VNĐ, loading/cancel, hội thoại mới, callback muộn, lỗi thiếu key và chuyển session.
+- Integration UI: `AIRecommendationChatIntegrationTest` 1/1 PASS trên `food_management_test`: JavaFX Controller → service thật → menu/khuyến mại DB → fake AI → validator → render UI. So sánh toàn bộ hàng `orders`, `order_details`, `invoices`, `restaurant_tables` trước/sau, không thay đổi. `FxmlSmokeIntegrationTest` điều hướng ADMIN/STAFF qua chatbot và các route cũ đều PASS.
+- `mvn -o clean compile`: BUILD SUCCESS. `mvn -o test`: 275 test, 0 failure, 0 error, 84 skipped (integration opt-in). `mvn -o '-Dfoodmanagement.integrationTest=true' test`: 275 test, 0 failure, 0 error, 0 skipped. **Gemini API thật được gọi 0 lần** trong mọi test.
+- Lần unit suite đầu có 1 assertion race trong test cancellation (assert đọc trạng thái trước khi fake future hoàn tất cancellation). Đổi sang latch theo sự kiện cancellation, test riêng PASS và full unit suite chạy lại PASS. Không bỏ test hoặc giảm assertion.
+- Lần đầu integration trong sandbox timeout khi mở MySQL loopback. Sau đó chạy bằng quyền truy cập MySQL cục bộ; `DatabaseConnection` tiếp tục guard URL/database/principal. Kết nối kiểm tra xác nhận URL chọn `food_management`/`food_management_test`, `SELECT DATABASE(), CURRENT_USER()` là `food_management/food_app@localhost` và `food_management_test/food_test@localhost`. `SHOW GRANTS`: `food_test` chỉ có `USAGE ON *.*` và `ALL PRIVILEGES ON food_management_test.*`; tài khoản nhìn thấy **0 bảng main**.
+- Fingerprint trước/sau full regression khớp chính xác cả 9 bảng. Main giữ 166 hàng, gồm 36 hóa đơn PAID, 2 đơn OPEN, doanh thu 2.391.000 VNĐ; test giữ 141 hàng. Integration fixture được dọn; không reset, chạy schema/seed hoặc ghi main.
+
+| Bảng | Main: hàng / SHA-256 | Test: hàng / SHA-256 |
+|---|---|---|
+| roles | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` |
+| users | 4 / `9e67eff18749c7f895b2485a7ca12202b1cf6c73aeffbb8713e531a28cb3c468` | 4 / `58d912e28e2f746694a78c5f15e47230bd3739a62ead2f5aca1d84aef7d4e83a` |
+| restaurant_tables | 12 / `70d1e17401bd20c4240e1f45dc15dc8c82c7ff57cf1b31c8bf1e4b99d53460bd` | 12 / `4bd05e87774ef9a1fa16f231a10d9fbeaec7d05667156130da5569f5afd340d2` |
+| categories | 5 / `a650ad0d10749e7f3b261154d226f0965d1040899395341f01993521098d1a72` | 5 / `cfa998520645e8ce7892e2d866a6e89223d26b41681c510de348bb4f3f46b242` |
+| promotions | 3 / `02277d9d30ad3a4e0bb55f04586b5aeac72796f60fbf7657c831d6ec05e766bf` | 2 / `3480f2996723535568d0e41ed3e7477afd9adf8cbafbaccb1dd42bd63f14ed91` |
+| foods | 24 / `ac8697d6544d217baeec4954aeb51655b0f83b1c5a7a43e074b613fd4fe3a8b2` | 24 / `dbf27a25abb8abd209a61065b36a7605b135eabd6b2e3b27690a42779832c26b` |
+| orders | 38 / `0f1da59ae311da4b794d5a2a503cdf3d30f0eefcf41831dfa60363d612a8c9ba` | 31 / `80e3885c24289227de30b3d7982c6a943408025da2184d48334e914be2e3312c` |
+| order_details | 42 / `794d0dc21824fce5cd0c59df08737114e0b81f9b0824270df0b8713c604d1522` | 31 / `431f51309a04c8c5ac3291198a7dcfb9b521778e9f3d843919b662d84e0b70b9` |
+| invoices | 36 / `0f038a6c3d4489723ecda4dbea356ea1f664c7546540a454d8f3d9e6ab319caf` | 30 / `2a6393ace0e0d959f66284f06dbab6b899dd839bbbbc49b71dc0f7b64b9ed71f` |
+
+### Nghiệm thu thủ công Prompt 2.3
+
+- Người dùng xác nhận toàn bộ 10 hạng mục nghiệm thu thủ công Prompt 2.3: PASS. Đây là nghiệm thu do người dùng thực hiện; Codex không gọi Gemini thật trong Maven test và không suy rộng kết quả đó thành kiểm chứng nguyên nhân lỗi model Gemini 3.8.
+
+## Ngày 9 — Prompt 2.2 — Backend trợ lý AI gợi ý món ăn
+
+**Hoàn thành, nghiệm thu kỹ thuật PASS WITH WARNINGS.** Chỉ thêm backend; chưa kết nối UI/chatbot. Model mặc định và AI Client của Prompt 2.1.2 được giữ nguyên.
+
+### Kiến trúc và luồng xử lý
+
+- Thêm `AIRecommendationService` làm đầu mối bất đồng bộ. `AIRecommendationRequest` nhận nội dung người dùng; `AIRecommendationResult` phân biệt câu trả lời, có gợi ý, không phù hợp, cần làm rõ, menu rỗng, lỗi, bận, cooldown, phiên hết hiệu lực và hủy. `AIRecommendationOption`/`AIRecommendedItem` chỉ mang ID và lựa chọn đã xác minh; nguồn có `AI`/`LOCAL_FALLBACK` để dành cho Prompt 2.5.
+- `FoodService.findAvailableForSales()` và `CategoryService.findActiveForSales()` cấp menu đọc-only. Menu chỉ giữ ID món, tên, danh mục, mô tả, giá và ưu đãi đang hiệu lực; không chứa account, lịch sử bán, ảnh hoặc dữ liệu xác thực. `AIMenuSelector` giới hạn 30 món theo cách xác định, chấm mức liên quan/ngân sách và luân phiên qua danh mục.
+- `AIPromptBuilder` đặt chỉ dẫn hệ thống trong `system_instruction` riêng của Gemini Interactions API. Phần `input` là JSON do Gson serialize, gồm riêng menu, tối đa sáu lượt lịch sử, ngân sách đã phân tích và câu hiện tại. Tên/mô tả món, lịch sử và nội dung người dùng được coi là dữ liệu không tin cậy.
+- Schema Structured Outputs chỉ nhận kind/message/đề xuất, tối đa ba phương án, tám món mỗi phương án; không sinh giá, discount, SQL hay thao tác POS. `AIRecommendationValidator` kiểm tra shape, trường dư/thiếu, kiểu, giới hạn, ID trong menu gửi đi và trạng thái menu đọc lại sau khi Gemini hoàn tất. Phương án sai bị loại; không tự thay món. Khi có gợi ý, message hiển thị là câu do Java tạo, không dùng văn bản AI thô có thể mâu thuẫn giá.
+- `OrderPricingService.estimate()` được dùng chung cho đơn hàng và gợi ý: BigDecimal, discount trên từng dòng, HALF_UP, giới hạn số lượng/tổng tiền hiện hành. Java tính lại giá gốc, giá sau ưu đãi và tổng theo menu mới đọc; kiểm tra lại ngân sách đã phân tích. Không tạo/sửa khuyến mại hoặc ghi order.
+- `AIBudgetParser` nhận 100000, 100.000 đồng/VNĐ, 100k, 100 nghìn/ngàn; không coi số người hoặc ID món là ngân sách. Số mơ hồ yêu cầu làm rõ; ngân sách vượt giới hạn bị từ chối.
+- Hội thoại ở RAM, gắn bằng identity của `UserSession`, tối đa sáu lượt hoàn chỉnh; service có clear/start-new/cancel. Listener của `SessionManager` hủy việc đang chờ và xóa context khi logout/đổi session. Quyền ADMIN/STAFF và account active/role được kiểm tra trước khi đọc menu và trước khi trả kết quả.
+- Một worker daemon riêng đọc menu/kiểm tra kết quả; worker không chờ mạng. Tối đa một yêu cầu AI đang chạy toàn service; cooldown 3 giây đo bằng nano clock có thể thay thế trong test; không xếp hàng/retry. Hủy future truyền xuống request; `close()` hủy tác vụ, gỡ listener, đóng executor và client có thể đóng.
+- Ví dụ unit với fake menu: AI chọn Phở (50.000đ) có ưu đãi 10%; backend trả dòng đã tính lại là tổng 45.000đ. Đây là fixture kiểm thử, không phải dữ liệu hardcode trong nghiệp vụ. Integration test tạo món/khuyến mại mang marker riêng trong DB test, kiểm tra số lượng 2, giá 12.345,67đ, giảm 4.938,27đ, tổng 19.753,07đ rồi xác minh món ngừng bán khi request đang chờ sẽ bị loại.
+
+### Kiểm thử và database
+
+- Unit groups: budget parser 3/3; menu selector 1/1; prompt serialization 1/1; service/session/async/cooldown/cancel 8/8; validator/pricing 5/5; Gemini client wire format/error/security 37/37. Tất cả dùng fake client, fake repositories hoặc HTTP loopback; **Gemini API thật được gọi 0 lần**.
+- Integration MySQL `AIRecommendationIntegrationTest`: 1/1 PASS trên `food_management_test`, dùng service/DAO thật và fake AI. So sánh orders/order_details/invoices, trạng thái bàn trước/sau; dọn chỉ hai bản ghi marker riêng. Xác nhận không thêm order, detail, invoice hay thay bàn.
+- `mvn -o clean compile`: BUILD SUCCESS. `mvn -o test`: 267 test, 0 failure, 0 error, 83 skipped (các integration test opt-in). `mvn -o '-Dfoodmanagement.integrationTest=true' test`: 267 test, 0 failure, 0 error, 0 skipped.
+- Trước/sau full regression, URL chính/test lần lượt trỏ `food_management`/`food_management_test`; `SELECT DATABASE(), CURRENT_USER()` cho `food_app@localhost`/`food_test@localhost`. Grant test chỉ là `USAGE ON *.*` và `ALL PRIVILEGES ON food_management_test.*`; account test nhìn thấy 0 bảng main.
+- Fingerprint SHA-256 cả 9 bảng ở main và test giống hoàn toàn trước/sau. Main giữ 166 hàng, 36 hóa đơn PAID, 2 đơn OPEN, doanh thu 2.391.000 VNĐ; test giữ 141 hàng. Không còn fixture AI; không reset DB, chạy schema/seed hoặc ghi main.
+
+| Bảng | Main: hàng / SHA-256 | Test: hàng / SHA-256 |
+|---|---|---|
+| roles | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` | 2 / `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` |
+| users | 4 / `9e67eff18749c7f895b2485a7ca12202b1cf6c73aeffbb8713e531a28cb3c468` | 4 / `58d912e28e2f746694a78c5f15e47230bd3739a62ead2f5aca1d84aef7d4e83a` |
+| restaurant_tables | 12 / `70d1e17401bd20c4240e1f45dc15dc8c82c7ff57cf1b31c8bf1e4b99d53460bd` | 12 / `4bd05e87774ef9a1fa16f231a10d9fbeaec7d05667156130da5569f5afd340d2` |
+| categories | 5 / `a650ad0d10749e7f3b261154d226f0965d1040899395341f01993521098d1a72` | 5 / `cfa998520645e8ce7892e2d866a6e89223d26b41681c510de348bb4f3f46b242` |
+| promotions | 3 / `02277d9d30ad3a4e0bb55f04586b5aeac72796f60fbf7657c831d6ec05e766bf` | 2 / `3480f2996723535568d0e41ed3e7477afd9adf8cbafbaccb1dd42bd63f14ed91` |
+| foods | 24 / `ac8697d6544d217baeec4954aeb51655b0f83b1c5a7a43e074b613fd4fe3a8b2` | 24 / `dbf27a25abb8abd209a61065b36a7605b135eabd6b2e3b27690a42779832c26b` |
+| orders | 38 / `0f1da59ae311da4b794d5a2a503cdf3d30f0eefcf41831dfa60363d612a8c9ba` | 31 / `80e3885c24289227de30b3d7982c6a943408025da2184d48334e914be2e3312c` |
+| order_details | 42 / `794d0dc21824fce5cd0c59df08737114e0b81f9b0824270df0b8713c604d1522` | 31 / `431f51309a04c8c5ac3291198a7dcfb9b521778e9f3d843919b662d84e0b70b9` |
+| invoices | 36 / `0f038a6c3d4489723ecda4dbea356ea1f664c7546540a454d8f3d9e6ab319caf` | 30 / `2a6393ace0e0d959f66284f06dbab6b899dd839bbbbc49b71dc0f7b64b9ed71f` |
+
+### Cảnh báo và ranh giới
+
+- Một lần chạy `mvn -o test` đầu tiên gặp lỗi UI hiện hữu/flaky tại `DashboardUiTest` do lookup nút nhanh trả null. Test đó chạy riêng PASS và toàn bộ unit suite chạy lại PASS; UI không được sửa trong Prompt 2.2.
+- Không gọi Gemini API thật trong Prompt 2.2. Integration kiểm tra riêng cấu trúc request bằng HTTP loopback/fake. Tài liệu Gemini nêu `response_format` nhận JSON Schema; `maxLength` bị bỏ qua nên độ dài chuỗi được validator Java ép buộc. [Structured Outputs](https://ai.google.dev/gemini-api/docs/structured-output), [Interactions API](https://ai.google.dev/gemini-api/docs/interactions).
+- Chưa triển khai local fallback thật, chatbot/UI, thêm món vào POS, hoặc wiring trong `Main`; chưa bắt đầu Prompt 2.3. Không sửa `REQUIREMENTS.md`, schema/seed; không commit/push.
+
+## Ngày 9 — Prompt 2.1.2 — Chốt model Gemini và nghiệm thu AI Client
+
+**Hoàn thành triển khai và kiểm thử.** Model mặc định của AI Client được chốt là `gemini-3.1-flash-lite`; có thể ghi đè bằng `GEMINI_MODEL`. Giữ nguyên endpoint Interactions API, Java HttpClient + Gson, Structured Outputs, timeout kết nối 5 giây, timeout yêu cầu 15 giây, giới hạn response 64 KB và output tối đa 2.048 token. Client không tự đổi model khi gặp lỗi.
+
+### Prompt 2.1 — triển khai
+
+- Thêm `GeminiConfig`, interface `AIClient`, `GeminiAIClient`, DTO JSON, lỗi phân loại an toàn và body subscriber giới hạn response khi đang nhận. Dependency duy nhất mới là Gson 2.13.2.
+- 41 test AI ban đầu đã đạt PASS bằng khóa giả và HTTP server loopback. Không gọi Gemini thật trong Maven test.
+- `mvn -o clean compile` thành công; full suite trước khi chốt model đạt **245/245 PASS**, trong đó có 204 test baseline.
+- Đã chuẩn bị `scripts/GeminiSmoke.java` để người dùng chủ động thử kết nối bằng một request giả lập. Không chạy request smoke thật trong Prompt 2.1 ở phiên Codex.
+
+### Prompt 2.1.1 — chẩn đoán kết nối
+
+- Codex ghi nhận `GEMINI_API_KEY` **NOT AVAILABLE** trong tiến trình hiện hành nên không thể gửi request thật hoặc xác minh mạng từ phiên đó. Lỗi `SERVICE_UNAVAILABLE` và `TIMEOUT` do người dùng báo chưa đủ bằng chứng xác định nguyên nhân chính xác phía Google.
+- Người dùng đã kiểm tra và xác nhận: API danh sách model trả HTTP 200; `gemini-3.8-flash` tồn tại nhưng request sinh nội dung không thành công. Java smoke hai lần báo `SERVICE_UNAVAILABLE` và `TIMEOUT`; PowerShell `generateContent` gặp `KeepAliveFailure`; curl model 3.8 hết thời gian chờ sau 90,012633 giây và nhận HTTP 000.
+- Người dùng thử `gemini-3.1-flash-lite` bằng curl `generateContent` và xác nhận HTTP 200, nội dung OK, mất 6,028008 giây, tổng 4 token. Smoke test Java với biến môi trường model này được người dùng xác nhận PASS.
+- Các phép thử thực tế trên do người dùng chạy và xác nhận. Codex không lặp lại request Gemini thật trong Prompt 2.1.2.
+
+### Prompt 2.1.2 — model và nghiệm thu
+
+- Đổi hằng mặc định trong `GeminiConfig` sang `gemini-3.1-flash-lite`. Cập nhật test mặc định và kiểm tra JSON gửi đi dùng model đã cấu hình. `GEMINI_MODEL` vẫn cho phép chọn model hợp lệ; giá trị rỗng dùng mặc định hiện hành, giá trị sai tiếp tục bị từ chối theo validation hiện có.
+- Các ghi nhận về lỗi và kết quả trước đây của `gemini-3.8-flash` được giữ ở phần lịch sử này. Chưa xác định nguyên nhân chính xác khiến request model 3.8 không phản hồi. Không xác nhận hạn mức Free Tier cụ thể của project.
+- `mvn -o clean compile`: BUILD SUCCESS. `mvn -o test`: 247 test, 0 failure, 0 error, 82 skipped (các integration test opt-in). Full regression `mvn -o '-Dfoodmanagement.integrationTest=true' test`: 247 test, 0 failure, 0 error, 0 skipped. Tổng gồm 204 test baseline và 43 test AI/config; không có test nào gọi Gemini API thật.
+- Integration test chỉ chạy sau khi xác minh JDBC URL, `SELECT DATABASE()` và principal `food_test@localhost`. Grant của account test chỉ có `USAGE ON *.*` và `ALL PRIVILEGES ON food_management_test.*`; account không nhìn thấy bảng database chính. Fingerprint SHA-256 đủ 9 bảng của cả hai database trước/sau giống hệt. Database chính giữ 166 hàng, 36 invoice PAID, 2 order OPEN, doanh thu 2.391.000 VNĐ; database test giữ 141 hàng. Không phát hiện hàng test tồn đọng mới.
+- Fingerprint dưới đây là kết quả trước kiểm thử; sau kiểm thử cả số hàng và SHA-256 từng bảng trùng khớp chính xác.
+
+| Bảng | Hàng chính | SHA-256 chính | Hàng test | SHA-256 test |
+|---|---:|---|---:|---|
+| roles | 2 | `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` | 2 | `cffe0cd7ede14846f21c6e9920d5b40d3587b552cc8a62a9094ec63afcff7896` |
+| users | 4 | `9e67eff18749c7f895b2485a7ca12202b1cf6c73aeffbb8713e531a28cb3c468` | 4 | `58d912e28e2f746694a78c5f15e47230bd3739a62ead2f5aca1d84aef7d4e83a` |
+| restaurant_tables | 12 | `70d1e17401bd20c4240e1f45dc15dc8c82c7ff57cf1b31c8bf1e4b99d53460bd` | 12 | `4bd05e87774ef9a1fa16f231a10d9fbeaec7d05667156130da5569f5afd340d2` |
+| categories | 5 | `a650ad0d10749e7f3b261154d226f0965d1040899395341f01993521098d1a72` | 5 | `cfa998520645e8ce7892e2d866a6e89223d26b41681c510de348bb4f3f46b242` |
+| promotions | 3 | `02277d9d30ad3a4e0bb55f04586b5aeac72796f60fbf7657c831d6ec05e766bf` | 2 | `3480f2996723535568d0e41ed3e7477afd9adf8cbafbaccb1dd42bd63f14ed91` |
+| foods | 24 | `ac8697d6544d217baeec4954aeb51655b0f83b1c5a7a43e074b613fd4fe3a8b2` | 24 | `dbf27a25abb8abd209a61065b36a7605b135eabd6b2e3b27690a42779832c26b` |
+| orders | 38 | `0f1da59ae311da4b794d5a2a503cdf3d30f0eefcf41831dfa60363d612a8c9ba` | 31 | `80e3885c24289227de30b3d7982c6a943408025da2184d48334e914be2e3312c` |
+| order_details | 42 | `794d0dc21824fce5cd0c59df08737114e0b81f9b0824270df0b8713c604d1522` | 31 | `431f51309a04c8c5ac3291198a7dcfb9b521778e9f3d843919b662d84e0b70b9` |
+| invoices | 36 | `0f038a6c3d4489723ecda4dbea356ea1f664c7546540a454d8f3d9e6ab319caf` | 30 | `2a6393ace0e0d959f66284f06dbab6b899dd839bbbbc49b71dc0f7b64b9ed71f` |
+- Một lần chạy integration trong sandbox không kết nối được MySQL và được dừng; lần chạy chính thức với quyền truy cập MySQL cục bộ đã BUILD SUCCESS như trên. Lần unit đầu có 1 assertion sai do test chưa khớp hợp đồng model rỗng; đã sửa test để xác nhận giá trị rỗng dùng default, sau đó cả unit suite và full regression đều PASS.
+- `GEMINI_API_KEY` được đọc từ môi trường, không in hoặc ghi vào tài liệu. Không đổi schema/seed, không gọi Gemini API từ test, không sửa `REQUIREMENTS.md`, không commit/push. Chưa bắt đầu Prompt 2.2.
 
 ## Ngày 8 — Prompt 4 — Nghiệm thu cuối
 

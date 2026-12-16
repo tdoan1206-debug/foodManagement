@@ -1,8 +1,16 @@
 # UI/UX backlog — Food Management
 
-## Chuyển tiếp sau nghiệm thu Ngày 8
+## Chuyển tiếp sau nghiệm thu Ngày 9
 
-Người dùng đã nghiệm thu lịch sử, thống kê và Dashboard theo vai trò. Ngày 10 tiếp tục rà soát tính nhất quán, spacing, typography, mật độ, cửa sổ nhỏ, DPI 125%, bàn phím, biểu đồ và bảng dữ liệu. Giữ nguyên các mục chưa xử lý bên dưới. Không redesign trong Prompt 4.
+Người dùng đã nghiệm thu chatbot (Prompt 2.3: 10/10), tích hợp POS (Prompt 2.4: 12/12) và local fallback (Prompt 2.5: 14/14). Ngày 10 tiếp tục rà soát tính nhất quán, spacing, typography, mật độ, cửa sổ nhỏ, DPI 125%, bàn phím, biểu đồ và bảng dữ liệu. Các hạng mục dưới đây là backlog, chưa được xác nhận hoàn tất trong Ngày 9. Không redesign trong Prompt 4.
+
+## Rà soát toàn giao diện Ngày 10
+
+- [ ] Kiểm tra nhất quán typography, spacing, màu sắc, focus/hover/disabled/loading/error và trạng thái tương tác.
+- [ ] Rà soát sidebar/header, dashboard và biểu đồ, POS, chatbot, dialog chọn bàn và preview combo.
+- [ ] Kiểm tra cửa sổ ở nhiều kích thước và Windows DPI 125%; bảo đảm nội dung tiếng Việt, card và nút không bị cắt.
+- [ ] Kiểm tra trạng thái loading, empty và error trên các màn hình; xác minh nội dung dài vẫn đọc/cuộn được.
+- [ ] Thử điều hướng và thao tác bằng bàn phím vật lý; xác minh focus order, Enter, Escape và hủy request.
 
 ## Chiến lược
 

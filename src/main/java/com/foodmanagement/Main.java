@@ -10,6 +10,10 @@ import com.foodmanagement.dao.RestaurantTableDao;
 import com.foodmanagement.dao.OrderDao;
 import com.foodmanagement.dao.InvoiceDao;
 import com.foodmanagement.dao.StatisticsDao;
+import com.foodmanagement.ai.AIRecommendationService;
+import com.foodmanagement.ai.GeminiAIClient;
+import com.foodmanagement.config.GeminiConfig;
+import com.foodmanagement.ui.AIChatConversationState;
 import com.foodmanagement.dao.DashboardDao;
 import com.foodmanagement.security.PasswordHasher;
 import com.foodmanagement.security.SessionManager;
@@ -31,6 +35,8 @@ import java.io.IOException;
 
 /** Entry point for the JavaFX desktop application. */
 public final class Main extends Application {
+    private AIRecommendationService aiRecommendations;
+    private AIChatConversationState aiChatConversation;
     @Override
     public void start(Stage stage) throws IOException {
         UserAccountDao accountDao = new UserAccountDao();
@@ -51,10 +57,21 @@ public final class Main extends Application {
         InvoiceHistoryService history = new InvoiceHistoryService(invoices, accountDao, sessions);
         StatisticsService statistics = new StatisticsService(new StatisticsDao(), accountDao, sessions);
         DashboardService dashboard = new DashboardService(new DashboardDao(), history, statistics, accountDao, sessions);
-        navigator.setControllerFactory(new AppControllerFactory(authentication, accountManagement,
+        aiRecommendations = new AIRecommendationService(foodManagement, categoryManagement, accountDao, sessions,
+                new GeminiAIClient(GeminiConfig.fromEnvironment()));
+        aiChatConversation = new AIChatConversationState(sessions);
+        AppControllerFactory controllers = new AppControllerFactory(authentication, accountManagement,
                 categoryManagement, foodManagement, promotionManagement, restaurantTables,
-                orders, payments, history, statistics, dashboard, sessions, navigator));
+                orders, payments, history, statistics, dashboard, sessions, navigator);
+        controllers.configureAI(aiRecommendations, aiChatConversation);
+        navigator.setControllerFactory(controllers);
         navigator.showLogin();
+    }
+
+    @Override
+    public void stop() {
+        if (aiRecommendations != null) aiRecommendations.close();
+        if (aiChatConversation != null) aiChatConversation.close();
     }
 
     public static void main(String[] args) {

@@ -26,6 +26,13 @@ public interface OrderRepository {
     /** Locks the table, OPEN order, category and food before adding a price snapshot. */
     OrderItemAddResult addFoodToOpenOrder(long orderId, long foodId, int quantity) throws SQLException;
 
+    /** Adds all lines to an AVAILABLE table or its current OPEN order in one transaction. */
+    default RecommendationOrderAddResult addRecommendationToTable(long tableId, Long expectedOpenOrderId,
+            long createdBy, RecommendationCommitGuard commitGuard,
+            List<RecommendationLineRequest> lines) throws SQLException {
+        throw new UnsupportedOperationException("Atomic recommendation add is not supported.");
+    }
+
     OrderDetailMutationResult changeDetailQuantity(long orderId, long detailId, int delta) throws SQLException;
 
     OrderDetailMutationResult updateDetailNote(long orderId, long detailId, String note) throws SQLException;

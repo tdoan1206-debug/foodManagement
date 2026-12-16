@@ -149,6 +149,162 @@ class OrderItemAddIntegrationTest {
 
     @Test
     @Timeout(value = 25, unit = TimeUnit.SECONDS)
+    void recommendationComboRollsBackOrderAndFirstWrittenLineWhenSecondInsertFails() throws Exception {
+        RestaurantTable available = tableService.create(fixturePrefix + "rollback_table", 4,
+                "Atomic recommendation rollback");
+        var failingDao = new OrderDao(() -> failAfterSecondComboInsert(DatabaseConnection.open()));
+        var comboOrders = new OrderService(failingDao, accounts, adminSessions);
+        long beforeDetails = count("SELECT COUNT(*) FROM order_details WHERE order_id IN "
+                + "(SELECT id FROM orders WHERE table_id = ?)", available.id());
+
+        assertThrows(SQLException.class, () -> comboOrders.addRecommendationToTable(available.id(), null, List.of(
+                new RecommendationLineRequest(regularFood.id(), 1, regularFood.price(), regularFood.promotionId(), null, null, null),
+                new RecommendationLineRequest(inactivePromotionFood.id(), 1, inactivePromotionFood.price(),
+                        inactivePromotionFood.promotionId(), null, null, null))));
+
+        assertEquals(0, count("SELECT COUNT(*) FROM orders WHERE table_id = ?", available.id()),
+                "New OPEN order must roll back with the failed combo.");
+        assertEquals(beforeDetails, count("SELECT COUNT(*) FROM order_details WHERE order_id IN "
+                + "(SELECT id FROM orders WHERE table_id = ?)", available.id()));
+        assertFalse(tableDao.findAll().stream().filter(row -> row.id() == available.id())
+                .findFirst().orElseThrow().hasOpenOrder());
+    }
+
+    @Test
+    @Timeout(value = 25, unit = TimeUnit.SECONDS)
+    void recommendationComboCreatesOnceThenMergesBySnapshotOnOccupiedTable() throws Exception {
+        RestaurantTable available = tableService.create(fixturePrefix + "combo_table", 4,
+                "Atomic recommendation success");
+        List<RecommendationLineRequest> combo = List.of(
+                new RecommendationLineRequest(regularFood.id(), 1, regularFood.price(), regularFood.promotionId(), null, null, null),
+                new RecommendationLineRequest(inactivePromotionFood.id(), 1, inactivePromotionFood.price(),
+                        inactivePromotionFood.promotionId(), null, null, null));
+        var first = adminOrders.addRecommendationToTable(available.id(), null, combo);
+        assertEquals(RecommendationOrderAddResult.Status.ADDED, first.status());
+        assertEquals(2, orderDao.findDetailsByOrderId(first.order().id()).size());
+        assertEquals(1, count("SELECT COUNT(*) FROM orders WHERE table_id = ? AND status = 'OPEN'", available.id()));
+        assertEquals(0, count("SELECT COUNT(*) FROM invoices WHERE order_id = ?", first.order().id()));
+
+        OrderDetail original = orderDao.findDetailsByOrderId(first.order().id()).stream()
+                .filter(detail -> detail.foodId() == regularFood.id()).findFirst().orElseThrow();
+        adminOrders.updateDetailNote(first.order().id(), original.id(), "Không hành lá");
+        var second = adminOrders.addRecommendationToTable(available.id(), first.order().id(), List.of(
+                new RecommendationLineRequest(regularFood.id(), 1, regularFood.price(), regularFood.promotionId(),
+                        null, null, null)));
+        assertEquals(first.order().id(), second.order().id(), "Occupied table must reuse its OPEN order.");
+        List<OrderDetail> lines = orderDao.findDetailsByOrderId(first.order().id());
+        OrderDetail noted = lines.stream().filter(detail -> detail.id() == original.id()).findFirst().orElseThrow();
+        assertEquals("Không hành lá", noted.note());
+        assertEquals(1, noted.quantity(), "A noted line must not be merged or overwritten.");
+        assertEquals(3, lines.size(), "The repeat add must create a separate line beside a noted snapshot.");
+        assertEquals(1, count("SELECT COUNT(*) FROM orders WHERE table_id = ? AND status = 'OPEN'", available.id()));
+        assertEquals(0, count("SELECT COUNT(*) FROM invoices WHERE order_id = ?", first.order().id()));
+    }
+
+    @Test
+    @Timeout(value = 25, unit = TimeUnit.SECONDS)
+    void recommendationPreviewCannotWriteAfterTableOrFoodPriceChanges() throws Exception {
+        RestaurantTable available = tableService.create(fixturePrefix + "stale_table", 4, "Stale preview");
+        FoodOrder appeared = adminOrders.openOrCreateForTable(available.id());
+        var tableChanged = adminOrders.addRecommendationToTable(available.id(), null, List.of(
+                new RecommendationLineRequest(regularFood.id(), 1, regularFood.price(), regularFood.promotionId(),
+                        null, null, null)));
+        assertEquals(RecommendationOrderAddResult.Status.ORDER_CHANGED, tableChanged.status());
+        assertTrue(orderDao.findDetailsByOrderId(appeared.id()).isEmpty());
+
+        BigDecimal oldPrice = regularFood.price();
+        foodDao.update(regularFood.id(), regularFood.name(), regularFood.categoryId(), regularFood.promotionId(),
+                oldPrice.add(new BigDecimal("1.00")), regularFood.description(), regularFood.imagePath(), true);
+        RestaurantTable another = tableService.create(fixturePrefix + "stale_price_table", 4, "Stale price");
+        var priceChanged = adminOrders.addRecommendationToTable(another.id(), null, List.of(
+                new RecommendationLineRequest(regularFood.id(), 1, oldPrice, regularFood.promotionId(), null, null, null)));
+        assertEquals(RecommendationOrderAddResult.Status.PRICE_CHANGED, priceChanged.status());
+        assertEquals(0, count("SELECT COUNT(*) FROM orders WHERE table_id = ?", another.id()));
+    }
+
+    @Test
+    @Timeout(value = 25, unit = TimeUnit.SECONDS)
+    void recommendationPreviewCannotWriteWhenLinkedPromotionChanges() throws Exception {
+        long linkedPromotionId = inactivePromotionFood.promotionId();
+        assertNotNull(linkedPromotionId);
+        assertTrue(promotionDao.setActive(linkedPromotionId, true));
+        RestaurantTable available = tableService.create(fixturePrefix + "stale_promo_table", 4,
+                "Stale promotion");
+        var changed = adminOrders.addRecommendationToTable(available.id(), null, List.of(
+                new RecommendationLineRequest(inactivePromotionFood.id(), 1, inactivePromotionFood.price(),
+                        linkedPromotionId, null, null, null)));
+        assertEquals(RecommendationOrderAddResult.Status.PRICE_CHANGED, changed.status());
+        assertEquals(0, count("SELECT COUNT(*) FROM orders WHERE table_id = ?", available.id()));
+    }
+
+    @Test
+    @Timeout(value = 25, unit = TimeUnit.SECONDS)
+    void recommendationRollsBackIfInitiatingSessionEndsBeforeCommit() throws Exception {
+        RestaurantTable available = tableService.create(fixturePrefix + "session_table", 4, "Session guard");
+        var guardedDao = new OrderDao(() -> endSessionAfterFirstComboInsert(DatabaseConnection.open(),
+                adminSessions, adminSessions.requireSession()));
+        var guardedOrders = new OrderService(guardedDao, accounts, adminSessions);
+        assertThrows(SecurityException.class, () -> guardedOrders.addRecommendationToTable(available.id(), null,
+                List.of(new RecommendationLineRequest(regularFood.id(), 1, regularFood.price(),
+                        regularFood.promotionId(), null, null, null))));
+        assertEquals(0, count("SELECT COUNT(*) FROM orders WHERE table_id = ?", available.id()));
+        assertEquals(0, count("SELECT COUNT(*) FROM order_details WHERE order_id IN "
+                + "(SELECT id FROM orders WHERE table_id = ?)", available.id()));
+    }
+
+    @Test
+    @Timeout(value = 25, unit = TimeUnit.SECONDS)
+    void recommendationOperationIdIsIdempotentAndLaterOperationRemainsAllowed() throws Exception {
+        RestaurantTable available = tableService.create(fixturePrefix + "idempotent_table", 4, "Idempotent add");
+        var recommendationService = new com.foodmanagement.service.RecommendationOrderService(adminOrders,
+                null, null, new com.foodmanagement.service.OrderPricingService());
+        var preview = new com.foodmanagement.service.RecommendationOrderPreview("Validated option", List.of(
+                new com.foodmanagement.service.RecommendationOrderPreview.Line(regularFood.id(), regularFood.name(),
+                        1, regularFood.price(), null, BigDecimal.ZERO.setScale(2), regularFood.price(), false,
+                        regularFood.promotionId(), null, null)), regularFood.price());
+        UUID operationId = UUID.randomUUID();
+        var first = recommendationService.add(operationId, adminSessions.requireSession(), available.id(), null, preview);
+        assertThrows(BusinessException.class, () -> recommendationService.add(operationId,
+                adminSessions.requireSession(), available.id(), null, preview));
+
+        var later = recommendationService.add(UUID.randomUUID(), adminSessions.requireSession(), available.id(),
+                first.order().id(), preview);
+        assertEquals(first.order().id(), later.order().id());
+        assertEquals(1, count("SELECT COUNT(*) FROM orders WHERE table_id = ? AND status = 'OPEN'", available.id()));
+        assertEquals(2, orderDao.findDetailsByOrderId(first.order().id()).getFirst().quantity());
+    }
+
+    @Test
+    @Timeout(value = 25, unit = TimeUnit.SECONDS)
+    void concurrentRecommendationAddsForSameAvailableTableDoNotCreateTwoOrders() throws Exception {
+        RestaurantTable available = tableService.create(fixturePrefix + "concurrent_combo_table", 4,
+                "Concurrent recommendation");
+        var combo = List.of(new RecommendationLineRequest(regularFood.id(), 1, regularFood.price(),
+                regularFood.promotionId(), null, null, null));
+        var start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<RecommendationOrderAddResult> first = executor.submit(() -> {
+                start.await(); return adminOrders.addRecommendationToTable(available.id(), null, combo);
+            });
+            Future<RecommendationOrderAddResult> second = executor.submit(() -> {
+                start.await(); return adminOrders.addRecommendationToTable(available.id(), null, combo);
+            });
+            start.countDown();
+            List<RecommendationOrderAddResult> results = List.of(first.get(15, TimeUnit.SECONDS),
+                    second.get(15, TimeUnit.SECONDS));
+            assertEquals(1, results.stream().filter(result -> result.status()
+                    == RecommendationOrderAddResult.Status.ADDED).count());
+            assertEquals(1, results.stream().filter(result -> result.status()
+                    == RecommendationOrderAddResult.Status.ORDER_CHANGED).count());
+            assertEquals(1, count("SELECT COUNT(*) FROM orders WHERE table_id = ? AND status = 'OPEN'", available.id()));
+            assertEquals(1, count("SELECT COUNT(*) FROM order_details WHERE order_id IN "
+                    + "(SELECT id FROM orders WHERE table_id = ?)", available.id()));
+        } finally { executor.shutdownNow(); }
+    }
+
+    @Test
+    @Timeout(value = 25, unit = TimeUnit.SECONDS)
     void recalculatesAnOpenOrderFromTheCurrentPromotionStateAndFoodLink() throws Exception {
         adminOrders.addFoodToOpenOrder(order.id(), regularFood.id(), 1);
         var undiscounted = adminOrders.findSummaryByOrderId(order.id());
@@ -727,6 +883,43 @@ class OrderItemAddIntegrationTest {
         });
     }
 
+    private static Connection failAfterSecondComboInsert(Connection delegate) {
+        java.util.concurrent.atomic.AtomicInteger inserts = new java.util.concurrent.atomic.AtomicInteger();
+        return proxy(Connection.class, delegate, (connection, method, arguments) -> {
+            Object result = invoke(delegate, method, arguments);
+            if ("prepareStatement".equals(method.getName()) && arguments != null && arguments.length > 0
+                    && arguments[0] instanceof String sql && sql.startsWith("INSERT INTO order_details(")) {
+                PreparedStatement statement = (PreparedStatement) result;
+                return proxy(PreparedStatement.class, statement, (prepared, preparedMethod, preparedArgs) -> {
+                    Object executed = invoke(prepared, preparedMethod, preparedArgs);
+                    if ("executeUpdate".equals(preparedMethod.getName()) && inserts.incrementAndGet() == 2)
+                        throw new SQLException("Injected failure after second combo line write.", "HY000");
+                    return executed;
+                });
+            }
+            return result;
+        });
+    }
+
+    private static Connection endSessionAfterFirstComboInsert(Connection delegate, SessionManager sessions,
+            com.foodmanagement.security.UserSession session) {
+        java.util.concurrent.atomic.AtomicBoolean invalidated = new java.util.concurrent.atomic.AtomicBoolean();
+        return proxy(Connection.class, delegate, (connection, method, arguments) -> {
+            Object result = invoke(delegate, method, arguments);
+            if ("prepareStatement".equals(method.getName()) && arguments != null && arguments.length > 0
+                    && arguments[0] instanceof String sql && sql.startsWith("INSERT INTO order_details(")) {
+                PreparedStatement statement = (PreparedStatement) result;
+                return proxy(PreparedStatement.class, statement, (prepared, preparedMethod, preparedArgs) -> {
+                    Object executed = invoke(prepared, preparedMethod, preparedArgs);
+                    if ("executeUpdate".equals(preparedMethod.getName()) && invalidated.compareAndSet(false, true))
+                        sessions.endIfCurrent(session);
+                    return executed;
+                });
+            }
+            return result;
+        });
+    }
+
     private static <T> T proxy(Class<T> type, Object delegate, ProxyAction action) {
         Object instance = Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type},
                 (proxy, method, arguments) -> action.invoke(delegate, method, arguments));
@@ -818,6 +1011,17 @@ class OrderItemAddIntegrationTest {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, id);
             statement.executeUpdate();
+        }
+    }
+
+    private static long count(String sql, long value) throws SQLException {
+        try (Connection connection = DatabaseConnection.open();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, value);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) throw new SQLException("Count query returned no row.");
+                return result.getLong(1);
+            }
         }
     }
 

@@ -8,6 +8,7 @@ import com.foodmanagement.ui.AppNavigator;
 import com.foodmanagement.ui.IconFactory;
 import com.foodmanagement.ui.UiDialogs;
 import com.foodmanagement.ui.UiErrors;
+import com.foodmanagement.ui.controller.AIChatController;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
@@ -38,11 +39,15 @@ public final class MainController {
     @FXML private ToggleButton tablesNavButton;
     @FXML private ToggleButton salesNavButton;
     @FXML private ToggleButton historyNavButton;
+    @FXML private ToggleButton aiChatNavButton;
     @FXML private ToggleButton statisticsNavButton;
     @FXML private ToggleButton accountsNavButton;
     @FXML private MenuButton accountMenu;
     @FXML private MenuItem changePasswordItem;
     @FXML private MenuItem logoutItem;
+    private AIChatController activeAIChat;
+    private Long pendingSalesTableId;
+    private Long pendingSalesOrderId;
 
     public MainController(AuthenticationService authentication, SessionManager sessions, AppNavigator navigator) {
         this.authentication = authentication;
@@ -69,6 +74,7 @@ public final class MainController {
         tablesNavButton.setGraphic(IconFactory.create(IconFactory.Name.TABLES));
         salesNavButton.setGraphic(IconFactory.create(IconFactory.Name.SALES));
         historyNavButton.setGraphic(IconFactory.create(IconFactory.Name.RECEIPT));
+        aiChatNavButton.setGraphic(IconFactory.create(IconFactory.Name.ASSISTANT));
         statisticsNavButton.setGraphic(IconFactory.create(IconFactory.Name.STATISTICS));
         accountsNavButton.setGraphic(IconFactory.create(IconFactory.Name.ACCOUNTS));
         changePasswordItem.setGraphic(IconFactory.create(IconFactory.Name.KEY));
@@ -100,7 +106,7 @@ public final class MainController {
         try {
             Parent view = navigator.load("/fxml/dashboard.fxml", DashboardController.class,
                     controller -> controller.setNavigation(this::openDashboardDestination));
-            contentArea.getChildren().setAll(view);
+            showContent(view);
         } catch (IOException exception) {
             showError(exception);
             return;
@@ -141,7 +147,7 @@ public final class MainController {
         }
         try {
             Parent view = navigator.load("/fxml/categories.fxml");
-            contentArea.getChildren().setAll(view);
+            showContent(view);
             sectionTitle.setText("Danh mục");
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(true);
@@ -172,7 +178,7 @@ public final class MainController {
         }
         try {
             Parent view = navigator.load("/fxml/foods.fxml");
-            contentArea.getChildren().setAll(view);
+            showContent(view);
             sectionTitle.setText("Món ăn");
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(false);
@@ -194,7 +200,7 @@ public final class MainController {
         }
         try {
             Parent view = navigator.load("/fxml/accounts.fxml");
-            contentArea.getChildren().setAll(view);
+            showContent(view);
             sectionTitle.setText("Tài khoản");
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(false);
@@ -225,7 +231,7 @@ public final class MainController {
         }
         try {
             Parent view = navigator.load("/fxml/promotions.fxml");
-            contentArea.getChildren().setAll(view);
+            showContent(view);
             sectionTitle.setText("Khuyến mại");
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(false);
@@ -251,7 +257,7 @@ public final class MainController {
         }
         try {
             Parent view = navigator.load("/fxml/restaurant-tables.fxml");
-            contentArea.getChildren().setAll(view);
+            showContent(view);
             sectionTitle.setText("Bàn phục vụ");
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(false);
@@ -279,7 +285,7 @@ public final class MainController {
         }
         try {
             Parent view = navigator.load("/fxml/statistics.fxml");
-            contentArea.getChildren().setAll(view);
+            showContent(view);
             sectionTitle.setText("Thống kê");
             statisticsNavButton.setSelected(true);
         } catch (IOException exception) {
@@ -300,7 +306,7 @@ public final class MainController {
         }
         try {
             Parent view = navigator.load("/fxml/invoice-history.fxml");
-            contentArea.getChildren().setAll(view);
+            showContent(view);
             sectionTitle.setText("Lịch sử hóa đơn");
             historyNavButton.setSelected(true);
         } catch (IOException exception) {
@@ -324,8 +330,13 @@ public final class MainController {
             return;
         }
         try {
-            Parent view = navigator.load("/fxml/sales.fxml");
-            contentArea.getChildren().setAll(view);
+            Parent view = navigator.load("/fxml/sales.fxml", SalesController.class, controller -> {
+                if (pendingSalesTableId != null && pendingSalesOrderId != null)
+                    controller.openOrderFromRecommendation(pendingSalesTableId, pendingSalesOrderId);
+                pendingSalesTableId = null;
+                pendingSalesOrderId = null;
+            });
+            showContent(view);
             sectionTitle.setText("Bán hàng");
             homeNavButton.setSelected(false);
             categoriesNavButton.setSelected(false);
@@ -334,9 +345,67 @@ public final class MainController {
             tablesNavButton.setSelected(false);
             salesNavButton.setSelected(true);
             accountsNavButton.setSelected(false);
-        } catch (IOException exception) {
+        } catch (IOException | RuntimeException exception) {
+            if (pendingSalesTableId != null) {
+                pendingSalesTableId = null; pendingSalesOrderId = null;
+                showError(new com.foodmanagement.service.BusinessException(
+                        "Đã thêm combo thành công nhưng không thể mở màn hình bán hàng. Hãy mở bàn thủ công."));
+            } else showError(exception);
+        }
+    }
+
+    @FXML
+    private void showAIChat() {
+        UserSession session = sessions.current().orElse(null);
+        if (session == null) {
+            releaseActiveChat();
+            try { navigator.showLogin(); } catch (IOException exception) { showError(exception); }
+            return;
+        }
+        if (session.role() != RoleCode.ADMIN && session.role() != RoleCode.STAFF) {
+            showHome();
+            return;
+        }
+        if (activeAIChat != null) return;
+        try {
+            AIChatController[] loadedController = new AIChatController[1];
+            Parent view = navigator.load("/fxml/ai-chat.fxml", AIChatController.class,
+                    controller -> {
+                        loadedController[0] = controller;
+                        controller.setSessionExpiredAction(this::handleExpiredSession);
+                        controller.setOrderAddedAction(order -> {
+                            pendingSalesTableId = order.tableId();
+                            pendingSalesOrderId = order.id();
+                            showSales();
+                        });
+                    });
+            showContent(view);
+            activeAIChat = loadedController[0];
+            sectionTitle.setText("Trợ lý AI");
+            aiChatNavButton.setSelected(true);
+        } catch (IOException | RuntimeException exception) {
             showError(exception);
         }
+    }
+
+    private void showContent(Parent view) {
+        releaseActiveChat();
+        VBox.setVgrow(view, javafx.scene.layout.Priority.ALWAYS);
+        contentArea.getChildren().setAll(view);
+    }
+
+    private void releaseActiveChat() {
+        if (activeAIChat != null) {
+            activeAIChat.disposeView();
+            activeAIChat = null;
+        }
+    }
+
+    private void handleExpiredSession() {
+        releaseActiveChat();
+        authentication.logout();
+        try { navigator.showLogin(); }
+        catch (IOException exception) { showError(exception); }
     }
 
     @FXML
@@ -351,6 +420,7 @@ public final class MainController {
 
     @FXML
     private void logout() {
+        releaseActiveChat();
         authentication.logout();
         try {
             navigator.showLogin();

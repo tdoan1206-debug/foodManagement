@@ -9,10 +9,10 @@ import com.foodmanagement.security.UserSession;
 import java.sql.SQLException;
 
 /** Shared authorization for sales and invoice history. */
-final class SalesAccess {
+public final class SalesAccess {
     private SalesAccess() { }
 
-    static UserSession require(AccountRepository accounts, SessionManager sessions) throws SQLException {
+    public static UserSession require(AccountRepository accounts, SessionManager sessions) throws SQLException {
         UserSession session = sessions.requireSession();
         if (session.role() != RoleCode.ADMIN && session.role() != RoleCode.STAFF) {
             throw new SecurityException("Bạn không có quyền thực hiện nghiệp vụ bán hàng.");

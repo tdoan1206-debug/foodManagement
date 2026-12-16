@@ -287,6 +287,155 @@ public final class OrderDao implements OrderRepository {
     }
 
     @Override
+    public RecommendationOrderAddResult addRecommendationToTable(long tableId, Long expectedOpenOrderId,
+            long createdBy, RecommendationCommitGuard commitGuard,
+            List<RecommendationLineRequest> requested) throws SQLException {
+        List<RecommendationLineRequest> lines = requested.stream()
+                .sorted(java.util.Comparator.comparingLong(RecommendationLineRequest::foodId)).toList();
+        try (Connection connection = connections.open()) {
+            connection.setAutoCommit(false);
+            try {
+                Boolean active = lockTable(connection, tableId);
+                if (active == null) return finishRecommendation(connection,
+                        RecommendationOrderAddResult.Status.TABLE_NOT_FOUND, null, List.of());
+                List<FoodOrder> opens = findOpenForTable(connection, tableId);
+                if (opens.size() > 1) return finishRecommendation(connection,
+                        RecommendationOrderAddResult.Status.MULTIPLE_OPEN_ORDERS, null, List.of());
+                if (expectedOpenOrderId == null ? !opens.isEmpty()
+                        : opens.isEmpty() || opens.getFirst().id() != expectedOpenOrderId)
+                    return finishRecommendation(connection, RecommendationOrderAddResult.Status.ORDER_CHANGED,
+                            null, List.of());
+                if (!active) return finishRecommendation(connection, opens.isEmpty()
+                        ? RecommendationOrderAddResult.Status.TABLE_INACTIVE
+                        : RecommendationOrderAddResult.Status.INACTIVE_WITH_OPEN_ORDER, null, List.of());
+                long orderId;
+                FoodOrder order;
+                if (opens.isEmpty()) {
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "INSERT INTO orders(table_id, created_by, status, opened_at, closed_at) "
+                                    + "VALUES(?, ?, 'OPEN', CURRENT_TIMESTAMP, NULL)", Statement.RETURN_GENERATED_KEYS)) {
+                        statement.setLong(1, tableId); statement.setLong(2, createdBy); statement.executeUpdate();
+                        try (ResultSet keys = statement.getGeneratedKeys()) {
+                            if (!keys.next()) throw new SQLException("MySQL did not return the new order ID.");
+                            orderId = keys.getLong(1);
+                        }
+                    }
+                    order = findById(connection, orderId).orElseThrow();
+                } else {
+                    order = opens.getFirst(); orderId = order.id();
+                    LockedOrder locked = lockOrder(connection, orderId);
+                    if (locked == null || locked.status() != OrderStatus.OPEN || locked.tableId() != tableId)
+                        return finishRecommendation(connection, RecommendationOrderAddResult.Status.ORDER_CHANGED,
+                                null, List.of());
+                }
+
+                java.util.Map<Long, Long> categories = new java.util.TreeMap<>();
+                for (RecommendationLineRequest line : lines) {
+                    Long category = readFoodCategoryId(connection, line.foodId());
+                    if (category == null) return finishRecommendation(connection,
+                            RecommendationOrderAddResult.Status.FOOD_NOT_FOUND, null, List.of());
+                    categories.put(line.foodId(), category);
+                }
+                for (Long categoryId : new java.util.TreeSet<>(categories.values())) {
+                    Boolean categoryActive = lockCategory(connection, categoryId);
+                    if (categoryActive == null) return finishRecommendation(connection,
+                            RecommendationOrderAddResult.Status.CATEGORY_NOT_FOUND, null, List.of());
+                    if (!categoryActive) return finishRecommendation(connection,
+                            RecommendationOrderAddResult.Status.CATEGORY_INACTIVE, null, List.of());
+                }
+                // Promotion administration locks promotion rows before food rows; take supplemental
+                // promotion locks here in ascending ID order so this transaction shares that order.
+                java.util.Map<Long, LockedPromotion> promotions = new java.util.TreeMap<>();
+                java.util.TreeSet<Long> linkedPromotions = new java.util.TreeSet<>();
+                lines.stream().map(RecommendationLineRequest::expectedLinkedPromotionId)
+                        .filter(java.util.Objects::nonNull).forEach(linkedPromotions::add);
+                for (Long promotionId : linkedPromotions) {
+                    LockedPromotion promotion = lockPromotionState(connection, promotionId);
+                    if (promotion == null) return finishRecommendation(connection,
+                            RecommendationOrderAddResult.Status.PRICE_CHANGED, null, List.of());
+                    promotions.put(promotionId, promotion);
+                }
+                java.util.Map<Long, Food> foods = new java.util.TreeMap<>();
+                for (RecommendationLineRequest line : lines) {
+                    Food food = selectFood(connection, line.foodId(), true).orElse(null);
+                    if (food == null) return finishRecommendation(connection,
+                            RecommendationOrderAddResult.Status.FOOD_NOT_FOUND, null, List.of());
+                    if (!java.util.Objects.equals(categories.get(food.id()), food.categoryId()))
+                        return finishRecommendation(connection,
+                                RecommendationOrderAddResult.Status.FOOD_CATEGORY_CHANGED, null, List.of());
+                    if (!food.available()) return finishRecommendation(connection,
+                            RecommendationOrderAddResult.Status.FOOD_NOT_AVAILABLE, null, List.of());
+                    if (!java.util.Objects.equals(food.promotionId(), line.expectedLinkedPromotionId()))
+                        return finishRecommendation(connection, RecommendationOrderAddResult.Status.PRICE_CHANGED,
+                                null, List.of());
+                    LockedPromotion linked = line.expectedLinkedPromotionId() == null ? null
+                            : promotions.get(line.expectedLinkedPromotionId());
+                    Promotion effective = linked != null && linked.promotion().isUsableAt(linked.referenceTime())
+                            ? linked.promotion() : null;
+                    if (effective == null ? line.expectedEffectivePromotionId() != null
+                            : !java.util.Objects.equals(effective.id(), line.expectedEffectivePromotionId())
+                            || !java.util.Objects.equals(effective.name(), line.expectedPromotionName())
+                            || effective.discountPercent().compareTo(line.expectedPromotionPercent()) != 0)
+                        return finishRecommendation(connection, RecommendationOrderAddResult.Status.PRICE_CHANGED,
+                                null, List.of());
+                    if (food.price().compareTo(line.expectedUnitPrice()) != 0)
+                        return finishRecommendation(connection, RecommendationOrderAddResult.Status.PRICE_CHANGED,
+                                null, List.of());
+                    foods.put(food.id(), food);
+                }
+                lockOrderDetailsInIdOrder(connection, orderId);
+                List<OrderDetail> added = new ArrayList<>();
+                for (RecommendationLineRequest line : lines) {
+                    Food food = foods.get(line.foodId());
+                    ExistingLine existing = findMergeableLine(connection, orderId, food);
+                    if (existing != null && (long) existing.quantity() + line.quantity() > 1000)
+                        return finishRecommendation(connection,
+                                RecommendationOrderAddResult.Status.QUANTITY_LIMIT, null, List.of());
+                    if (!subtotalFitsWithAdditional(connection, orderId, food.price(), line.quantity()))
+                        return finishRecommendation(connection,
+                                RecommendationOrderAddResult.Status.MONEY_LIMIT, null, List.of());
+                    long detailId;
+                    if (existing != null) {
+                        try (PreparedStatement statement = connection.prepareStatement(
+                                "UPDATE order_details SET quantity = ? WHERE id = ? AND order_id = ? AND quantity = ?")) {
+                            statement.setInt(1, existing.quantity() + line.quantity()); statement.setLong(2, existing.id());
+                            statement.setLong(3, orderId); statement.setInt(4, existing.quantity());
+                            if (statement.executeUpdate() != 1) throw new SQLException("Order detail changed concurrently.");
+                        }
+                        detailId = existing.id();
+                    } else {
+                        try (PreparedStatement statement = connection.prepareStatement(
+                                "INSERT INTO order_details(order_id, food_id, food_name_snapshot, quantity, unit_price, note) "
+                                        + "VALUES(?, ?, ?, ?, ?, NULL)", Statement.RETURN_GENERATED_KEYS)) {
+                            statement.setLong(1, orderId); statement.setLong(2, food.id());
+                            statement.setString(3, food.name()); statement.setInt(4, line.quantity());
+                            statement.setBigDecimal(5, food.price()); statement.executeUpdate();
+                            try (ResultSet keys = statement.getGeneratedKeys()) {
+                                if (!keys.next()) throw new SQLException("MySQL did not return the order detail ID.");
+                                detailId = keys.getLong(1);
+                            }
+                        }
+                    }
+                    added.add(findDetail(connection, detailId).orElseThrow());
+                }
+                if (commitGuard != null) commitGuard.verify();
+                try { connection.commit(); }
+                catch (SQLException uncertain) { throw new CommitOutcomeUnknownException(uncertain); }
+                return new RecommendationOrderAddResult(RecommendationOrderAddResult.Status.ADDED,
+                        order, added);
+            } catch (SQLException | RuntimeException exception) {
+                rollback(connection, exception); throw exception;
+            }
+        }
+    }
+
+    private static RecommendationOrderAddResult finishRecommendation(Connection connection,
+            RecommendationOrderAddResult.Status status, FoodOrder order, List<OrderDetail> details) throws SQLException {
+        connection.rollback();
+        return new RecommendationOrderAddResult(status, order, details);
+    }
+
+    @Override
     public OrderDetailMutationResult changeDetailQuantity(long orderId, long detailId, int delta)
             throws SQLException {
         if (delta != -1 && delta != 1) throw new IllegalArgumentException("Quantity delta must be -1 or 1.");
@@ -552,6 +701,22 @@ public final class OrderDao implements OrderRepository {
         }
     }
 
+    private static LockedPromotion lockPromotionState(Connection connection, long promotionId) throws SQLException {
+        String sql = "SELECT id, name, discount_percent, starts_at, ends_at, is_active, "
+                + "CURRENT_TIMESTAMP AS reference_time FROM promotions WHERE id = ? FOR UPDATE";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, promotionId);
+            try (ResultSet row = statement.executeQuery()) {
+                if (!row.next()) return null;
+                Promotion promotion = new Promotion(row.getLong("id"), row.getString("name"),
+                        row.getBigDecimal("discount_percent"), row.getObject("starts_at", java.time.LocalDateTime.class),
+                        row.getObject("ends_at", java.time.LocalDateTime.class), row.getBoolean("is_active"));
+                return new LockedPromotion(promotion,
+                        row.getObject("reference_time", java.time.LocalDateTime.class));
+            }
+        }
+    }
+
     private static Optional<Food> selectFood(Connection connection, long foodId, boolean forUpdate)
             throws SQLException {
         String sql = "SELECT id, category_id, promotion_id, name, description, price, image_path, is_available, "
@@ -586,6 +751,14 @@ public final class OrderDao implements OrderRepository {
                 return resultSet.next() ? new ExistingLine(resultSet.getLong("id"),
                         resultSet.getInt("quantity")) : null;
             }
+        }
+    }
+
+    private static void lockOrderDetailsInIdOrder(Connection connection, long orderId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT id FROM order_details WHERE order_id = ? ORDER BY id FOR UPDATE")) {
+            statement.setLong(1, orderId);
+            try (ResultSet rows = statement.executeQuery()) { while (rows.next()) rows.getLong(1); }
         }
     }
 
@@ -654,6 +827,7 @@ public final class OrderDao implements OrderRepository {
     }
 
     private record LockedOrder(long tableId, OrderStatus status) { }
+    private record LockedPromotion(Promotion promotion, java.time.LocalDateTime referenceTime) { }
 
     private record ExistingLine(long id, int quantity) { }
 }

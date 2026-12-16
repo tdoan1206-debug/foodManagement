@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.AIChatController"
+      fx:id="aiChatRoot" styleClass="ai-chat-view" spacing="16" minWidth="0" minHeight="0">
+    <HBox alignment="CENTER_LEFT" spacing="16" styleClass="ai-chat-header">
+        <VBox spacing="4">
+            <Label text="Trợ lý gợi ý món ăn" styleClass="ai-chat-title"/>
+            <Label text="Tìm gợi ý từ thực đơn đang phục vụ" styleClass="ai-chat-subtitle" wrapText="true"/>
+        </VBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="newConversationButton" text="Hội thoại mới" onAction="#startNewConversation" styleClass="secondary-button"/>
+    </HBox>
+
+    <VBox VBox.vgrow="ALWAYS" minHeight="160" styleClass="ai-chat-conversation-shell">
+        <ScrollPane fx:id="conversationScroll" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
+                    VBox.vgrow="ALWAYS" styleClass="ai-chat-scroll">
+            <content>
+                <VBox fx:id="conversationContent" spacing="20" styleClass="ai-chat-content">
+                    <VBox fx:id="welcomeState" spacing="12" styleClass="ai-chat-welcome">
+                        <Label text="Chọn món theo thực đơn hiện có" styleClass="ai-chat-welcome-title" wrapText="true"/>
+                        <Label text="Trợ lý gợi ý món và giá dự kiến. Bạn có thể hỏi theo ngân sách, số người hoặc khuyến mại." styleClass="ai-chat-welcome-copy" wrapText="true"/>
+                        <FlowPane hgap="8" vgap="8" styleClass="ai-chat-suggestions">
+                            <Button text="Gợi ý món dưới 50.000 đồng" onAction="#useSuggestion" styleClass="ai-chat-suggestion"/>
+                            <Button text="Combo cho 2 người" onAction="#useSuggestion" styleClass="ai-chat-suggestion"/>
+                            <Button text="Món nào đang có khuyến mại?" onAction="#useSuggestion" styleClass="ai-chat-suggestion"/>
+                            <Button text="Món ăn kèm đồ uống" onAction="#useSuggestion" styleClass="ai-chat-suggestion"/>
+                        </FlowPane>
+                    </VBox>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </VBox>
+
+    <VBox spacing="8" styleClass="ai-chat-composer">
+        <Label fx:id="requestStatus" minHeight="18" styleClass="ai-chat-request-status" wrapText="true"/>
+        <HBox alignment="BOTTOM_RIGHT" spacing="12" styleClass="ai-chat-input-row">
+            <TextArea fx:id="messageInput" promptText="Nhập câu hỏi về món ăn hoặc ngân sách" wrapText="true"
+                      prefRowCount="2" minHeight="72" maxHeight="132"
+                      styleClass="ai-chat-input" HBox.hgrow="ALWAYS"/>
+            <VBox alignment="BOTTOM_RIGHT" spacing="8" styleClass="ai-chat-send-controls">
+                <Label fx:id="characterCount" text="0 / 500" styleClass="ai-chat-character-count"/>
+                <ProgressIndicator fx:id="loadingIndicator" progress="-1" prefWidth="20" prefHeight="20"
+                                   maxWidth="20" maxHeight="20" visible="false" managed="false"/>
+                <Button fx:id="sendButton" text="Gửi" onAction="#sendMessage" styleClass="primary-button"/>
+                <Button fx:id="stopButton" text="Dừng" onAction="#stopRequest" visible="false" managed="false" styleClass="secondary-button"/>
+            </VBox>
+        </HBox>
+        <Label text="Enter để gửi · Shift + Enter để xuống dòng" styleClass="ai-chat-input-hint"/>
+    </VBox>
+</VBox>

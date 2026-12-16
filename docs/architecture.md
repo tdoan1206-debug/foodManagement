@@ -103,35 +103,57 @@ Ngày 1, `Main` dựng một Stage JavaFX tối thiểu để xác minh môi tr�
 
 Không thay đổi công nghệ so với yêu cầu tổng thể. JavaFX plugin Maven quản lý khởi chạy; ứng dụng chưa khai báo `module-info.java` ở giai đoạn khung để giảm rào cản plugin/module path, có thể bổ sung khi cần đóng gói.
 
-## Trợ lý AI gợi ý món ăn (kiến trúc dự kiến — Ngày 9)
-
-Sơ đồ sau là định hướng, chưa phản ánh các lớp đã triển khai. Tên lớp sẽ được đối chiếu với mã nguồn bán hàng thực tế vào Ngày 9.
+## Trợ lý AI gợi ý món ăn (Ngày 9, hoàn tất)
 
 ```mermaid
 flowchart LR
-  V[JavaFX View / FXML] --> C[AIChatController]
-  C --> S[AIRecommendationService]
-  S --> F[FoodService]
-  F --> D[Food DAO / Repository]
-  D --> DB[(MySQL: thực đơn và khuyến mại)]
-  S --> AI[AI Client]
-  AI --> EXT[Nhà cung cấp model qua API]
-  S --> R[Rule-based fallback]
-  C -->|chỉ sau xác nhận| O[OrderService / service bán hàng thực tế]
-  O --> OD[Order DAO / Repository]
+  U[Người dùng ADMIN / STAFF] --> V[JavaFX View / ai-chat.fxml]
+  V --> C[AIChatController]
+  C --> G[AIRecommendationGateway]
+  G --> S[AIRecommendationService]
+  C --> H[AIChatConversationState - RAM / session]
+  S --> F[FoodService / CategoryService]
+  F --> D[FoodDao / CategoryDao / PromotionDao]
+  D --> DB[(MySQL menu và khuyến mại)]
+  S --> P[AIBudgetParser / AIMenuSelector / AIPromptBuilder]
+  P --> AC[AIClient]
+  AC --> GC[GeminiAIClient]
+  GC --> API[Gemini Interactions API]
+  S -. provider unavailable .-> L[LocalRecommendationEngine]
+  API --> S
+  L --> S
+  S --> VAL[AIRecommendationValidator]
+  VAL --> PRICE[OrderPricingService]
+  PRICE --> C
+  C -->|chọn bàn + preview + xác nhận| ROS[RecommendationOrderService]
+  ROS --> OS[OrderService]
+  OS --> OD[OrderDao / OrderRepository]
   OD --> DB
+  SM[SessionManager] --> S
+  SM --> C
 ```
 
-### Ranh giới và an toàn
+### Luồng gợi ý và ranh giới
 
-- JavaFX View gọi `AIChatController`; controller chuyển yêu cầu tới `AIRecommendationService`, không gọi SQL hoặc API trực tiếp.
-- `AIRecommendationService` lấy danh sách ứng viên qua `FoodService`, gọi AI Client hoặc bộ gợi ý quy tắc dự phòng. AI không có quyền tạo/truy vấn SQL và chỉ nhận dữ liệu món tối thiểu cần cho đề xuất.
-- Không gửi mật khẩu, BCrypt hash, dữ liệu tài khoản, hóa đơn hoặc thông tin cá nhân không cần thiết. Không đưa API key vào mã nguồn, FXML, CSS, Git hay log; cấu hình bí mật phải ở ngoài repository và được cấp lúc chạy.
-- Coi đầu ra model là dữ liệu không tin cậy: giới hạn kích thước/lược đồ phản hồi, chỉ chấp nhận ID món trong tập được FoodService trả về, giới hạn số lượng, tính lại giá và tổng bằng `BigDecimal`, kiểm tra lại trạng thái món/danh mục/khuyến mại và ngân sách ở service.
-- Việc thêm món chỉ được gọi trên service bán hàng thực tế sau thao tác xác nhận của người dùng. Service đó phải kiểm tra lại session/quyền, đơn đang mở, trạng thái món và giá; không tự tạo đơn, thanh toán hoặc ghi dữ liệu từ luồng hội thoại.
-- Đặt timeout kết nối/đọc, giới hạn nội dung prompt/phản hồi và kiểm soát số lần gọi. Chạy lời gọi mạng ngoài JavaFX Application Thread bằng `Task`/`UiTaskRunner`; hỗ trợ hủy hoặc thử lại phù hợp.
-- Khi thiếu key, timeout, mất mạng hoặc API lỗi, hiển thị rõ chế độ AI không khả dụng và chuyển sang gợi ý quy tắc nếu có thể. Nhãn chế độ phải phân biệt rõ; không giả lập nội dung AI.
-- Không cần bảng lịch sử hội thoại mới. Chỉ xem xét lưu dữ liệu nếu sau này phát sinh yêu cầu nghiệp vụ và có quyết định riêng về thời hạn, quyền truy cập và dữ liệu cá nhân.
+- `AIChatController` điều khiển giao diện JavaFX và gọi UI-facing `AIRecommendationGateway`; `AIRecommendationService` điều phối session, menu, parser, selector, prompt, provider/fallback, validation và giá.
+- `FoodService`/`CategoryService` chỉ cấp menu hiện hành hợp lệ. `AIMenuSelector` giới hạn ứng viên; `AIBudgetParser` đọc ngân sách; `AIPromptBuilder` tạo input. Gemini dùng `GeminiAIClient`/`GeminiConfig` qua `AIClient` và Interactions API. Client không có JDBC hoặc quyền ghi POS.
+- Khi provider lỗi phù hợp, `LocalRecommendationEngine` tạo kết quả có cấu trúc; cả hai đường đều qua `AIRecommendationValidator` và `OrderPricingService`. Java chỉ chấp nhận ID thuộc menu đã đọc và tự tính giá/khuyến mại.
+- `AIChatConversationState` và context backend giữ tối đa sáu lượt hoàn thành trong RAM, gắn với session hiện hành. Logout/chuyển tài khoản xóa ngữ cảnh; không lưu hội thoại hoặc API key trong MySQL.
+- Mạng Gemini chạy ngoài JavaFX Application Thread bằng virtual thread/client bất đồng bộ; truy vấn/ghi JDBC qua service/UI task nền. Controller không gọi JDBC trực tiếp và không dùng `Future.get()`/`join()` trên JavaFX thread.
+- Prompt/input/menu là dữ liệu không tin cậy. Structured output và Java validator giảm rủi ro đầu ra sai hoặc prompt injection, nhưng không khẳng định chống mọi kiểu prompt injection. Gemini không có tool SQL, filesystem, shell hoặc POS.
+
+### Luồng thêm combo vào POS
+
+1. Người dùng nhấn thêm trên card hợp lệ, tự chọn bàn và xem preview; mở hoặc hủy preview không ghi dữ liệu.
+2. Sau xác nhận, `RecommendationOrderService` xác minh session và dữ liệu preview; `OrderService` kiểm tra quyền; `OrderDao` thực hiện một transaction khóa bàn → order → category → promotion → food → detail theo thứ tự cần thiết.
+3. Nếu giá/khuyến mại/trạng thái bàn hoặc món thay đổi, thao tác bị từ chối để preview được làm mới. Lỗi trong transaction rollback toàn bộ combo; hóa đơn chỉ được tạo qua luồng thanh toán riêng.
+4. Khi commit thành công, controller đọc lại đúng đơn và điều hướng sang POS. UUID chống gửi lặp được giữ trong tiến trình ứng dụng; đây không phải idempotency bền vững qua restart.
+
+### Cấu hình và giới hạn
+
+- `GeminiConfig` đọc `GEMINI_API_KEY` và `GEMINI_MODEL`; model mặc định `gemini-3.1-flash-lite`. `GeminiAIClient` gọi `https://generativelanguage.googleapis.com/v1beta/interactions`, header revision `2026-05-20`, `x-goog-api-key`, `store=false`, Structured Output, connect timeout 5 giây, request timeout 15 giây, tối đa 64 KiB response và 2.048 output token. Không retry hoặc tự chuyển model.
+- Service giới hạn input 500 Unicode code points, tối đa một yêu cầu đồng thời và cooldown 3 giây. Local fallback tối đa 30 món ứng viên, 3 phương án và 8 khách; phân nhóm dựa heuristic tên danh mục.
+- Menu chưa có thành phần/dị ứng đã xác minh. Cả Gemini và local fallback không khẳng định an toàn dị ứng/chế độ ăn; hội thoại tiếp nối giữ yêu cầu đó và hướng người dùng hỏi nhân viên/bếp.
 ## Giao diện thống kê kinh doanh — Ngày 8, Prompt 2.4
 
 - Sidebar mở `statistics.fxml` qua `MainController` và `AppControllerFactory` cho ADMIN. STAFF không thấy mục này và không tạo được controller thống kê.

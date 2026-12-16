@@ -16,6 +16,7 @@
             <ToggleButton fx:id="homeNavButton" toggleGroup="$navGroup" text="Tổng quan" onAction="#showHome" selected="true" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="salesNavButton" toggleGroup="$navGroup" text="Bán hàng" onAction="#showSales" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="historyNavButton" toggleGroup="$navGroup" text="Lịch sử hóa đơn" onAction="#showHistory" maxWidth="Infinity" styleClass="nav-button"/>
+            <ToggleButton fx:id="aiChatNavButton" toggleGroup="$navGroup" text="Trợ lý AI" onAction="#showAIChat" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="statisticsNavButton" toggleGroup="$navGroup" text="Thống kê" onAction="#showStatistics" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="categoriesNavButton" toggleGroup="$navGroup" text="Danh mục" onAction="#showCategories" maxWidth="Infinity" styleClass="nav-button"/>
             <ToggleButton fx:id="foodsNavButton" toggleGroup="$navGroup" text="Món ăn" onAction="#showFoods" maxWidth="Infinity" styleClass="nav-button"/>

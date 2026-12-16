@@ -159,6 +159,8 @@ class FxmlSmokeIntegrationTest {
             awaitFxCondition(() -> visible(stage, "#dashboardScroll"), "ADMIN dashboard did not load");
             navigateAndCheck(stage, "#salesNavButton", "#tableSelectionView");
             navigateAndCheck(stage, "#historyNavButton", "#invoiceTable");
+            navigateAndCheck(stage, "#aiChatNavButton", "#messageInput");
+            navigateAndCheck(stage, "#homeNavButton", "#dashboardScroll");
             navigateAndCheck(stage, "#statisticsNavButton", "#reportScroll");
             navigateAndCheck(stage, "#categoriesNavButton", "#categoryTable");
             navigateAndCheck(stage, "#foodsNavButton", "#foodTable");
@@ -180,6 +182,8 @@ class FxmlSmokeIntegrationTest {
             });
             navigateAndCheck(stage, "#salesNavButton", "#tableSelectionView");
             navigateAndCheck(stage, "#historyNavButton", "#invoiceTable");
+            navigateAndCheck(stage, "#aiChatNavButton", "#messageInput");
+            navigateAndCheck(stage, "#homeNavButton", "#dashboardScroll");
             logoutThroughScreen(stage);
         } finally {
             fx(() -> {

@@ -9,6 +9,7 @@ import com.foodmanagement.model.Promotion;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,34 +29,19 @@ public final class OrderPricingService {
         BigDecimal total = moneyZero();
         for (OrderPricingSnapshot.Line row : snapshot.lines()) {
             OrderDetail detail = row == null ? null : row.detail();
-            validateDetail(detail);
-
-            BigDecimal gross = detail.unitPrice().multiply(BigDecimal.valueOf(detail.quantity())).setScale(2);
-            Promotion appliedPromotion = null;
-            BigDecimal lineDiscount = moneyZero();
-            if (snapshot.order().status() == OrderStatus.OPEN && row.linkedPromotionId() != null) {
-                Promotion promotion = row.promotion();
-                if (promotion == null || promotion.id() != row.linkedPromotionId()) {
-                    throw new BusinessException(
-                            "Liên kết khuyến mại của món không hợp lệ. Vui lòng nhờ quản trị viên kiểm tra.");
-                }
-                BigDecimal percent = PromotionRules.requireValidDiscount(promotion);
-                if (promotion.isUsableAt(snapshot.referenceTime())) {
-                    appliedPromotion = promotion;
-                    lineDiscount = gross.multiply(percent)
-                            .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
-                    if (lineDiscount.compareTo(gross) > 0) throw integrityFailure();
-                }
-            } else if (snapshot.order().status() == OrderStatus.OPEN && row.promotion() != null) {
-                throw new BusinessException(
-                        "Liên kết khuyến mại của món không hợp lệ. Vui lòng nhờ quản trị viên kiểm tra.");
+            if (detail == null) {
+                throw new BusinessException("Dữ liệu món trong đơn không hợp lệ. Vui lòng nhờ quản trị viên kiểm tra.");
             }
-
-            BigDecimal lineTotal = gross.subtract(lineDiscount).setScale(2);
-            pricedLines.add(new OrderLinePricing(detail, appliedPromotion, gross, lineDiscount, lineTotal));
-            subtotal = addWithinLimit(subtotal, gross);
-            discountTotal = addWithinLimit(discountTotal, lineDiscount);
-            total = addWithinLimit(total, lineTotal);
+            PriceEstimate estimate = estimate(detail == null ? null : detail.unitPrice(),
+                    detail == null ? 0 : detail.quantity(),
+                    snapshot.order().status() == OrderStatus.OPEN && row != null ? row.linkedPromotionId() : null,
+                    snapshot.order().status() == OrderStatus.OPEN && row != null ? row.promotion() : null,
+                    snapshot.referenceTime());
+            pricedLines.add(new OrderLinePricing(detail, estimate.promotion(), estimate.grossAmount(),
+                    estimate.discountAmount(), estimate.totalAmount()));
+            subtotal = addWithinLimit(subtotal, estimate.grossAmount());
+            discountTotal = addWithinLimit(discountTotal, estimate.discountAmount());
+            total = addWithinLimit(total, estimate.totalAmount());
         }
         if (discountTotal.compareTo(subtotal) > 0
                 || total.compareTo(subtotal.subtract(discountTotal)) != 0) {
@@ -64,15 +50,38 @@ public final class OrderPricingService {
         return new OrderSummary(snapshot.order(), pricedLines, subtotal, discountTotal, total);
     }
 
-    private static void validateDetail(OrderDetail detail) {
-        if (detail == null || detail.quantity() < 1 || detail.quantity() > 1000
-                || detail.unitPrice() == null || detail.unitPrice().scale() > 2
-                || detail.unitPrice().signum() < 0 || detail.unitPrice().precision() > 12) {
+    /** Same line rounding, promotion, and invoice-limit rules for a read-only menu estimate. */
+    public PriceEstimate estimate(BigDecimal unitPrice, int quantity, Long linkedPromotionId,
+                                  Promotion promotion, LocalDateTime referenceTime) {
+        if (quantity < 1 || quantity > 1000 || unitPrice == null || unitPrice.scale() > 2
+                || unitPrice.signum() < 0 || unitPrice.precision() > 12) {
             throw new BusinessException("Dữ liệu món trong đơn không hợp lệ. Vui lòng nhờ quản trị viên kiểm tra.");
         }
-        BigDecimal gross = detail.unitPrice().multiply(BigDecimal.valueOf(detail.quantity()));
+        BigDecimal gross = unitPrice.multiply(BigDecimal.valueOf(quantity)).setScale(2);
         if (gross.compareTo(OrderSummary.MAX_INVOICE_SUBTOTAL) > 0) throw moneyLimitFailure();
+        Promotion appliedPromotion = null;
+        BigDecimal discount = moneyZero();
+        if (linkedPromotionId != null) {
+            if (promotion == null || promotion.id() != linkedPromotionId || referenceTime == null) {
+                throw new BusinessException(
+                        "Liên kết khuyến mại của món không hợp lệ. Vui lòng nhờ quản trị viên kiểm tra.");
+            }
+            BigDecimal percent = PromotionRules.requireValidDiscount(promotion);
+            if (promotion.isUsableAt(referenceTime)) {
+                appliedPromotion = promotion;
+                discount = gross.multiply(percent).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+                if (discount.compareTo(gross) > 0) throw integrityFailure();
+            }
+        } else if (promotion != null) {
+            throw new BusinessException(
+                    "Liên kết khuyến mại của món không hợp lệ. Vui lòng nhờ quản trị viên kiểm tra.");
+        }
+        BigDecimal total = gross.subtract(discount).setScale(2);
+        return new PriceEstimate(appliedPromotion, gross, discount, total);
     }
+
+    public record PriceEstimate(Promotion promotion, BigDecimal grossAmount,
+                                BigDecimal discountAmount, BigDecimal totalAmount) { }
 
     private static BigDecimal addWithinLimit(BigDecimal left, BigDecimal right) {
         BigDecimal result = left.add(right).setScale(2);

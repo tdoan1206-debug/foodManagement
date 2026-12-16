@@ -603,6 +603,51 @@
 .payment-pdf-status.status-error { -fx-text-fill: -app-danger; -fx-font-weight: bold; }
 .payment-details-note { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
 .payment-details-note.status-error { -fx-text-fill: -app-danger; -fx-font-weight: bold; }
+
+/* Warm Bistro assistant screen: quiet chrome, with the food recommendation as the main content. */
+.ai-chat-view { -fx-padding: 0; -fx-background-color: transparent; }
+.ai-chat-header { -fx-padding: 0 0 12px 0; -fx-border-color: transparent transparent -app-border transparent; }
+.ai-chat-title { -fx-text-fill: -app-text; -fx-font-size: 22px; -fx-font-weight: bold; }
+.ai-chat-subtitle, .ai-chat-welcome-copy { -fx-text-fill: -app-muted; -fx-font-size: 13px; }
+.ai-chat-conversation-shell { -fx-background-color: -app-surface; -fx-border-color: -app-border; -fx-border-radius: 6px; -fx-background-radius: 6px; }
+.ai-chat-scroll, .ai-chat-scroll > .viewport { -fx-background-color: transparent; -fx-border-color: transparent; }
+.ai-chat-scroll { -fx-padding: 0; }
+.ai-chat-content { -fx-padding: 24px; }
+.ai-chat-welcome { -fx-padding: 16px 0; -fx-max-width: 760px; }
+.ai-chat-welcome-title { -fx-text-fill: -app-text; -fx-font-size: 17px; -fx-font-weight: bold; }
+.ai-chat-suggestions { -fx-padding: 8px 0 0 0; }
+.ai-chat-suggestion { -fx-min-height: 34px; -fx-pref-height: 34px; -fx-background-color: -app-canvas; -fx-border-color: -app-border; -fx-text-fill: -app-text; -fx-padding: 0 11px; }
+.ai-chat-suggestion:hover { -fx-background-color: -app-hover; }
+.ai-chat-user-row { -fx-alignment: CENTER_RIGHT; }
+.ai-chat-user-bubble { -fx-padding: 12px 16px; -fx-background-color: -app-selected; -fx-background-radius: 6px; -fx-text-fill: -app-text; -fx-font-size: 14px; }
+.ai-chat-assistant-row { -fx-alignment: CENTER_LEFT; }
+.ai-chat-assistant-message { -fx-max-width: 760px; -fx-padding: 0 0 0 14px; -fx-border-color: transparent transparent transparent -app-primary; -fx-border-width: 0 0 0 2px; }
+.ai-chat-response-text { -fx-text-fill: -app-text; -fx-font-size: 14px; -fx-line-spacing: 2px; }
+.ai-recommendation-option { -fx-max-width: 700px; -fx-padding: 16px; -fx-spacing: 12px; -fx-background-color: -app-canvas; -fx-border-color: -app-border; -fx-border-radius: 6px; -fx-background-radius: 6px; }
+.ai-recommendation-title { -fx-text-fill: -app-text; -fx-font-size: 15px; -fx-font-weight: bold; }
+.ai-recommendation-reason { -fx-text-fill: -app-muted; -fx-font-size: 13px; }
+.ai-recommendation-items { -fx-padding: 8px 0; }
+.ai-recommendation-line-heading { -fx-alignment: CENTER_LEFT; }
+.ai-recommendation-food-name { -fx-text-fill: -app-text; -fx-font-size: 14px; -fx-font-weight: bold; }
+.ai-recommendation-quantity { -fx-text-fill: -app-muted; -fx-font-size: 13px; }
+.ai-recommendation-price, .ai-recommendation-promotion { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.ai-recommendation-discount { -fx-text-fill: -app-success; -fx-font-size: 12px; -fx-font-weight: bold; }
+.ai-recommendation-totals { -fx-padding: 10px 0 0 0; -fx-border-color: -app-border transparent transparent transparent; }
+.ai-recommendation-total-row { -fx-alignment: CENTER_LEFT; -fx-text-fill: -app-muted; -fx-font-size: 13px; }
+.ai-recommendation-total-strong { -fx-alignment: CENTER_LEFT; -fx-padding: 4px 0 0 0; -fx-text-fill: -app-text; -fx-font-size: 15px; -fx-font-weight: bold; }
+.ai-chat-price-note { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.ai-recommendation-source { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.ai-chat-composer { -fx-padding: 12px 0 0 0; -fx-border-color: -app-border transparent transparent transparent; }
+.ai-chat-request-status { -fx-text-fill: -app-danger; -fx-font-size: 12px; }
+.ai-chat-input-row { -fx-alignment: BOTTOM_RIGHT; }
+.ai-chat-input { -fx-pref-height: 78px; -fx-padding: 8px 10px; }
+.ai-chat-input .content { -fx-padding: 0; }
+.ai-chat-send-controls { -fx-min-width: 92px; -fx-alignment: BOTTOM_RIGHT; }
+.ai-chat-character-count, .ai-chat-input-hint { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
+.ai-chat-input-hint { -fx-padding: 0 2px; }
+.ai-chat-suggestion:focused, .ai-chat-input:focused { -fx-border-color: -app-primary; }
+.ai-chat-suggestion:disabled, .ai-chat-input:disabled { -fx-opacity: 0.65; }
+
 .invoice-details { -fx-padding: 8px 0 4px 0; -fx-spacing: 8px; }
 .invoice-details-title { -fx-text-fill: -app-text; -fx-font-size: 15px; -fx-font-weight: bold; }
 .invoice-header-grid { -fx-padding: 4px 0; }

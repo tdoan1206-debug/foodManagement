@@ -1,6 +1,8 @@
 package com.foodmanagement.ui;
 
 import com.foodmanagement.security.SessionManager;
+import com.foodmanagement.ai.AIRecommendationGateway;
+import com.foodmanagement.ui.AIChatConversationState;
 import com.foodmanagement.service.AccountManagementService;
 import com.foodmanagement.service.AuthenticationService;
 import com.foodmanagement.service.CategoryService;
@@ -10,6 +12,8 @@ import com.foodmanagement.service.InvoiceHistoryService;
 import com.foodmanagement.service.StatisticsService;
 import com.foodmanagement.service.DashboardService;
 import com.foodmanagement.service.OrderService;
+import com.foodmanagement.service.RecommendationOrderService;
+import com.foodmanagement.service.OrderPricingService;
 import com.foodmanagement.service.PaymentService;
 import com.foodmanagement.service.PromotionService;
 import com.foodmanagement.service.RestaurantTableService;
@@ -32,6 +36,7 @@ import com.foodmanagement.ui.controller.InvoiceHistoryController;
 import com.foodmanagement.ui.controller.InvoiceHistoryDetailController;
 import com.foodmanagement.ui.controller.StatisticsController;
 import com.foodmanagement.ui.controller.DashboardController;
+import com.foodmanagement.ui.controller.AIChatController;
 
 public final class AppControllerFactory {
     private final AuthenticationService authentication;
@@ -49,6 +54,8 @@ public final class AppControllerFactory {
     private final InvoicePdfExportActions invoicePdfExportActions;
     private final SessionManager sessions;
     private final AppNavigator navigator;
+    private AIRecommendationGateway aiRecommendations;
+    private AIChatConversationState aiChatConversation;
 
     public AppControllerFactory(AuthenticationService authentication, AccountManagementService accounts,
                                 CategoryService categories,
@@ -162,6 +169,18 @@ public final class AppControllerFactory {
             sessions.requireSession();
             return new DashboardController(dashboard, sessions);
         }
+        if (type == AIChatController.class) {
+            var session = sessions.requireSession();
+            if (session.role() != com.foodmanagement.security.RoleCode.ADMIN
+                    && session.role() != com.foodmanagement.security.RoleCode.STAFF) {
+                throw new SecurityException("Bạn không có quyền dùng trợ lý AI.");
+            }
+            if (aiRecommendations == null || aiChatConversation == null) {
+                throw new IllegalStateException("AIRecommendationService is not configured.");
+            }
+            return new AIChatController(aiRecommendations, sessions, aiChatConversation,
+                    new RecommendationOrderService(orders, foods, restaurantTables, new OrderPricingService()));
+        }
         if (type == StatisticsController.class) {
             if (sessions.requireSession().role() != com.foodmanagement.security.RoleCode.ADMIN) {
                 throw new SecurityException("Chỉ quản trị viên được xem thống kê.");
@@ -230,5 +249,11 @@ public final class AppControllerFactory {
         if (type == AccountFormController.class) return new AccountFormController(accounts, sessions);
         if (type == PasswordDialogController.class) return new PasswordDialogController(authentication, accounts);
         throw new IllegalArgumentException("Controller not registered: " + type.getName());
+    }
+
+    /** Configures the one application-scoped AI service and session-bound in-memory display state. */
+    public void configureAI(AIRecommendationGateway recommendations, AIChatConversationState conversation) {
+        this.aiRecommendations = java.util.Objects.requireNonNull(recommendations);
+        this.aiChatConversation = java.util.Objects.requireNonNull(conversation);
     }
 }

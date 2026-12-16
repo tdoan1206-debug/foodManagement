@@ -4,17 +4,17 @@
 
 ## Trạng thái
 
-**Ngày 8 hoàn thành, PASS WITH WARNINGS.** ADMIN và STAFF có thể tìm kiếm, lọc, phân trang lịch sử hóa đơn, xem chi tiết và xuất lại PDF. Lịch sử dùng tên, đơn giá món và tổng tiền đã lưu. Tên bàn và nhân viên lấy theo dữ liệu hiện hành.
+**Ngày 9 hoàn thành, PASS WITH WARNINGS.** Ứng dụng có trợ lý Gemini gợi ý món, local fallback, chatbot JavaFX và luồng xác nhận thêm combo vào POS. Full regression đạt 297/297 PASS; xem kết quả, baseline database và giới hạn trong [PROGRESS.md](PROGRESS.md). Ngày 10 chưa bắt đầu.
 
 ADMIN xem thống kê doanh thu trước/sau giảm giá, số và giá trị trung bình hóa đơn, số lượng món, phương thức thanh toán, biểu đồ theo ngày/tháng và top món. Khoảng thống kê tối đa 366 ngày theo giờ Asia/Ho_Chi_Minh. Dashboard ADMIN có KPI kinh doanh, biểu đồ 7 ngày, top 5 món tháng, trạng thái bàn và hóa đơn gần nhất. Dashboard STAFF hiển thị thông tin phục vụ, đơn OPEN và hóa đơn gần nhất, không tải báo cáo doanh thu hoặc top món. Cả hai có làm mới và điều hướng nhanh.
 
-Ứng dụng hỗ trợ đăng nhập và phân quyền, quản lý tài khoản, đổi mật khẩu, quản lý danh mục, món, bàn và khuyến mại, POS và gọi món, thanh toán tiền mặt hoặc chuyển khoản mô phỏng và xuất PDF tiếng Việt. Chuyển khoản không kết nối ngân hàng hay cổng thanh toán thật. Trợ lý AI chưa triển khai. Các tinh chỉnh UI/UX tiếp tục theo kế hoạch Ngày 10.
+Ứng dụng hỗ trợ đăng nhập và phân quyền, quản lý tài khoản, đổi mật khẩu, quản lý danh mục, món, bàn và khuyến mại, POS và gọi món, thanh toán tiền mặt hoặc chuyển khoản mô phỏng, xuất PDF tiếng Việt, lịch sử hóa đơn, dashboard theo vai trò và thống kê. Chuyển khoản không kết nối ngân hàng hay cổng thanh toán thật. Trợ lý AI chỉ gợi ý; người dùng quyết định có thêm combo vào POS hay không. Các tinh chỉnh UI/UX tiếp tục theo kế hoạch Ngày 10.
 
 Kết quả cuối Ngày 8 và giới hạn được ghi trong [PROGRESS.md](PROGRESS.md) và [báo cáo review](docs/day8-prompt3-review.md).
 
 Ngày 7 đã hoàn thành và được người dùng nghiệm thu sau khi kiểm thử toàn suite **162/162 PASS** và xác nhận checklist giao diện thủ công. Ngày 7 bổ sung thanh toán tiền mặt/chuyển khoản mô phỏng, lưu hóa đơn, xem hóa đơn vừa thanh toán và xuất PDF tiếng Việt. Chi tiết fingerprint, giới hạn và cảnh báo xem trong [PROGRESS.md](PROGRESS.md). Ngày 6 đã hoàn thành **PASS WITH WARNINGS** sau nghiệm thu thủ công: quản lý khuyến mại, bán hàng POS, đơn theo bàn, gọi món và tính khuyến mại động. Ngày 5 quản lý bàn đã hoàn thành **PASS WITH WARNINGS**; Ngày 4 quản lý danh mục/món ăn **PASS**; Ngày 3 đăng nhập, tài khoản và phân quyền đã hoàn thành. Cảnh báo kỹ thuật và UI/UX hoãn đến Ngày 10 được ghi trong [docs/ui-backlog.md](docs/ui-backlog.md).
 
-Trợ lý AI gợi ý món ăn đã được bổ sung vào phạm vi đồ án và dự kiến triển khai trong Ngày 9. **AI chưa được triển khai và hiện chưa có chatbot hoạt động.** Nhà cung cấp/model API sẽ được chọn khi bước vào ngày đó.
+Người dùng đã xác nhận nghiệm thu thủ công: Prompt 2.3 **10/10**, Prompt 2.4 **12/12**, Prompt 2.5 **14/14**. Đây là kết quả do người dùng thực hiện; kiểm thử tự động dùng fake AI và không gọi Gemini thật.
 
 ## Ngày 4 — Quản lý danh mục và món ăn
 
@@ -74,6 +74,89 @@ Máy phát triển đã cấu hình Maven 3.9.12 trong PATH cấp User; mở Pow
 
 Hoặc dùng IntelliJ IDEA: mở thư mục chứa `pom.xml` dưới dạng Maven project, chọn JDK 21, sau đó chạy goal `javafx:run`.
 
+Để chạy ứng dụng JavaFX với database kiểm thử riêng, dùng profile Maven sau:
+
+```powershell
+mvn -o -Ptest-database javafx:run
+```
+
+Profile dùng cấu hình/tài khoản MySQL riêng, truyền `foodmanagement.integrationTest=true` và `foodmanagement.testConfig=database-test.properties` trực tiếp vào JVM JavaFX. `DatabaseConnection` fail-closed: URL và `SELECT DATABASE()` phải khớp `food_management_test`, tài khoản root bị từ chối. Ứng dụng mặc định vẫn dùng database chính; không dùng database main thay thế test.
+
+## Trợ lý AI gợi ý món ăn — Ngày 9
+
+- ADMIN và STAFF có thể hỏi gợi ý món hoặc combo theo ngân sách. Ứng dụng lấy menu hiện hành từ MySQL, giới hạn gợi ý vào món hợp lệ và để Java xác minh ID, số lượng, giá, khuyến mại và tổng tiền.
+- Gemini dùng Interactions API, model mặc định `gemini-3.1-flash-lite`; `GEMINI_MODEL` có thể ghi đè. Ứng dụng không tự retry hoặc tự đổi model.
+- API key chỉ đọc từ `GEMINI_API_KEY`, gửi bằng header xác thực API và không lưu trong database. Không ghi key vào Git hoặc gửi key qua chat.
+- Structured output được kiểm tra trong Java. Giá do model trả về không được dùng làm giá giao dịch.
+- Khi provider thiếu cấu hình hoặc gặp lỗi phù hợp, ứng dụng dùng thuật toán Java xác định và hiển thị nhãn local. Đây không phải mô hình AI offline và vẫn cần MySQL để đọc menu.
+- Không tự thêm món hoặc thanh toán. Người dùng chọn bàn, xem preview và xác nhận trước khi transaction POS ghi dữ liệu. Hội thoại chỉ ở RAM theo phiên đăng nhập.
+- Menu chưa có metadata thành phần/dị ứng đáng tin cậy. Chatbot không thể xác nhận món an toàn cho dị ứng, gluten, đường, chay hoặc halal; cần hỏi nhân viên/bếp.
+
+### Cấu hình Gemini trên Windows
+
+Trong PowerShell, nhập key ẩn và lưu ở phạm vi User mà không đưa key vào lệnh:
+
+```powershell
+$secureKey = Read-Host "Nhap Gemini API key" -AsSecureString
+$key = [System.Net.NetworkCredential]::new("", $secureKey).Password
+
+[Environment]::SetEnvironmentVariable(
+    "GEMINI_API_KEY",
+    $key,
+    "User"
+)
+
+Remove-Variable key, secureKey
+```
+
+Mở PowerShell mới để nhận biến môi trường. Kiểm tra trạng thái mà không in giá trị:
+
+```powershell
+if ([string]::IsNullOrWhiteSpace($env:GEMINI_API_KEY)) {
+    Write-Host "GEMINI_API_KEY: NOT AVAILABLE"
+} else {
+    Write-Host "GEMINI_API_KEY: AVAILABLE"
+}
+```
+
+Model mặc định là `gemini-3.1-flash-lite`. Có thể đặt override cho PowerShell hiện tại và tiến trình con:
+
+```powershell
+$env:GEMINI_MODEL = "gemini-3.1-flash-lite"
+```
+
+Quota, khả năng cung cấp model và chính sách sử dụng phụ thuộc nhà cung cấp; dự án không cam kết API luôn miễn phí hoặc có quota cố định.
+
+### Chạy chế độ local fallback
+
+Để bỏ key chỉ khỏi PowerShell hiện tại và tiến trình Maven con, mở PowerShell riêng rồi chạy:
+
+```powershell
+Remove-Item Env:GEMINI_API_KEY -ErrorAction SilentlyContinue
+mvn -o -Ptest-database javafx:run
+```
+
+Lệnh không xóa biến môi trường User đã lưu. Mở PowerShell mới để sử dụng lại cấu hình Gemini. Local fallback cần MySQL hoạt động và menu hợp lệ.
+
+### Demo chatbot và POS
+
+1. Đăng nhập bằng ADMIN hoặc STAFF, mở **Trợ lý AI**.
+2. Nhập: `Gợi ý combo cho 2 người, ngân sách 150.000 đồng`.
+3. Kiểm tra món, số lượng, giá và khuyến mại hiển thị; xem nhãn Gemini hoặc local fallback.
+4. Nếu muốn thử POS, chọn **Thêm vào đơn**, tự chọn bàn, kiểm tra preview và chỉ xác nhận khi đã sẵn sàng.
+5. Mở POS để kiểm tra đơn. Dùng database test cho demo có ghi dữ liệu; không tạo giao dịch mới khi chỉ xem chatbot.
+
+Để demo local fallback, dùng PowerShell riêng theo hướng dẫn trên rồi nhập yêu cầu tương tự. Bỏ key khỏi process hiện tại không ảnh hưởng key đã lưu ở phạm vi User.
+
+### Giới hạn hiện hành
+
+- Nội dung người dùng tối đa 500 Unicode code points; hội thoại giữ tối đa 6 lượt hoàn tất trong RAM theo session.
+- Mỗi lượt tối đa một lời gọi Gemini; một yêu cầu đồng thời toàn service và cooldown 3 giây.
+- Gemini client dùng connect timeout 5 giây, request timeout 15 giây, response tối đa 64 KiB và giới hạn output 2.048 token.
+- Local fallback xử lý tối đa 30 món ứng viên, 3 gợi ý và tối đa 8 khách; phân nhóm món dựa trên heuristic tên danh mục tiếng Việt.
+- Yêu cầu dị ứng/chế độ ăn được xét cả ngữ cảnh nối tiếp, nhưng thiếu metadata thành phần đã xác minh nên ứng dụng hướng người dùng hỏi nhân viên.
+- Request hủy, session không hợp lệ hoặc database/menu không xác minh được không được coi là lượt hoàn thành hay dùng menu cũ.
+
 ## Cấu hình và khởi tạo MySQL
 
 1. Cài và khởi chạy MySQL Server 8.0 trên máy Windows. Tạo một tài khoản MySQL cục bộ có quyền tạo/sử dụng database `food_management`; không dùng tài khoản/mật khẩu production.
@@ -106,7 +189,7 @@ mvn -o '-Dfoodmanagement.integrationTest=true' test
 
 Unit test kiểm tra cấu hình, BCrypt, session, xác thực và quy tắc service. Integration test dùng MySQL và JavaFX; fixture có tiền tố `testday3_`, `testday4*`, `testday4ui_*`, `testday5*`, `testday6add_`, `testday6order_`, `testday6pos_`, `testday6promo*` và `testpay_`. Test dọn chính xác fixture đã tạo kể cả khi có lỗi, không dùng dữ liệu demo làm mục tiêu xóa/cập nhật. Surefire chạy từng test class trong fork riêng để tôn trọng vòng đời singleton của JavaFX; mỗi fork có timeout 180 giây.
 
-Kiểm thử Ngày 8: `mvn -o clean compile` thành công. Bộ mặc định có 122 PASS và 82 SKIPPED. Bộ tích hợp đạt 204/204 PASS, không failure, error hoặc skip. MySQL cục bộ có thể cần được cho phép truy cập ngoài sandbox.
+Kết quả lịch sử Ngày 8: bộ tích hợp đạt 204/204 PASS. Kết quả cuối Ngày 9: `mvn -o clean compile` thành công với 153 main sources; bộ mặc định phát hiện 297 test, 206 PASS và 91 SKIPPED; full regression đạt 297/297 PASS, không failure/error/skip. Lượt cuối cần chạy Maven bên ngoài sandbox để truy cập MySQL cục bộ. Tự động test không gọi Gemini thật.
 
 Nếu ứng dụng được một công cụ chạy trong sandbox không kết nối được MySQL trong khi dịch vụ MySQL80 đang chạy và cấu hình cục bộ hợp lệ, có thể mở PowerShell trực tiếp và chạy:
 
@@ -144,7 +227,7 @@ Sandbox là một nguyên nhân khả dĩ của lỗi kết nối, chưa đượ
 
 ## Môi trường kiểm thử tích hợp riêng
 
-Integration test yêu cầu database `food_management_test`. Ứng dụng mặc định vẫn dùng `database.properties`. Khi bật integration test, mọi kết nối qua `DatabaseConnection` yêu cầu `database-test.properties`, URL đúng tên database kiểm thử và kết quả `SELECT DATABASE()` khớp. Thiếu cấu hình hoặc sai database sẽ dừng kết nối.
+Integration test yêu cầu database `food_management_test`. Ứng dụng mặc định vẫn dùng `database.properties`. Khi bật integration test, mọi kết nối qua `DatabaseConnection` yêu cầu `database-test.properties`, URL đúng tên database kiểm thử và kết quả `SELECT DATABASE()` khớp. Thiếu cấu hình hoặc sai database sẽ dừng kết nối. Chạy JavaFX trên database test bằng `mvn -o -Ptest-database javafx:run`; profile đặt JVM flags trực tiếp, không dựa vào Maven `-D` để truyền ngầm sang JVM con.
 
 Nhờ quản trị viên MySQL cấp tài khoản kiểm thử chỉ có quyền cần thiết trên `food_management_test`. Để khởi tạo database mới, tài khoản khởi tạo cần thêm quyền CREATE trên database đó. Không đưa thông tin đăng nhập vào Git.
 

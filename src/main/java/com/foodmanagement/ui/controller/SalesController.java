@@ -90,6 +90,8 @@ public final class SalesController {
     private BigDecimal orderSubtotal = BigDecimal.ZERO.setScale(2);
     private BigDecimal orderDiscount = BigDecimal.ZERO.setScale(2);
     private BigDecimal orderTotal = BigDecimal.ZERO.setScale(2);
+    private Long recommendationTableId;
+    private Long recommendationOrderId;
 
     @FXML private StackPane viewRoot;
     @FXML private VBox tableSelectionView;
@@ -189,6 +191,16 @@ public final class SalesController {
             allTables = loaded.get();
             refreshTablesButton.setDisable(false);
             renderTables();
+            if (recommendationTableId != null) {
+                RestaurantTable requested = allTables.stream().filter(row -> row.id() == recommendationTableId)
+                        .findFirst().orElse(null);
+                if (requested == null || !requested.active() || requested.hasInactiveOpenOrder()) {
+                    tableResultLabel.setText("Đơn đã được cập nhật nhưng bàn đã thay đổi. Hãy mở bàn thủ công.");
+                    tableErrorLabel.setText("Combo đã được thêm thành công. Hãy chọn lại bàn để tiếp tục.");
+                    showTableState(tableErrorBox);
+                    recommendationTableId = null; recommendationOrderId = null;
+                } else openRecommendationOrder(requested, recommendationOrderId);
+            }
             if (onFinished != null) onFinished.accept(true);
         }, failure -> {
             if (!isCurrent(request)) return;
@@ -253,6 +265,54 @@ public final class SalesController {
             tableTiles.setDisable(false);
             showOpenTableError(failure);
             refreshTables();
+        });
+    }
+
+    public void openOrderFromRecommendation(long tableId, long orderId) {
+        if (tableId <= 0 || orderId <= 0) return;
+        recommendationTableId = tableId;
+        recommendationOrderId = orderId;
+        if (!allTables.isEmpty()) {
+            allTables.stream().filter(table -> table.id() == tableId).findFirst().ifPresentOrElse(
+                    table -> openRecommendationOrder(table, orderId),
+                    this::refreshTables);
+        }
+    }
+
+    private void openRecommendationOrder(RestaurantTable table, long expectedOrderId) {
+        if (disposed || tableOperationInProgress) return;
+        if (!table.active() || table.hasInactiveOpenOrder()) {
+            recommendationTableId = null; recommendationOrderId = null;
+            tableErrorLabel.setText("Combo đã được thêm thành công nhưng bàn hiện không thể mở. Hãy tải lại danh sách.");
+            showTableState(tableErrorBox);
+            return;
+        }
+        tableOperationInProgress = true;
+        long request = requestSequence.incrementAndGet();
+        AtomicReference<FoodOrder> opened = new AtomicReference<>();
+        UiTaskRunner.run(() -> {
+            RestaurantTable latest = tables.findById(table.id()).orElse(null);
+            if (latest == null || !latest.active() || latest.hasInactiveOpenOrder())
+                throw new BusinessException("Đơn đã được thêm nhưng bàn hiện không thể mở tự động.");
+            if (tables.findStatusInconsistencies().stream().anyMatch(row -> row.id() == table.id()))
+                throw new BusinessException("Đơn đã được thêm nhưng dữ liệu bàn không nhất quán.");
+            FoodOrder current = orders.findOpenByTableId(table.id()).orElse(null);
+            if (current == null || current.id() != expectedOrderId)
+                throw new BusinessException("Đơn đã thay đổi. Tải lại danh sách bàn để cập nhật trạng thái.");
+            opened.set(current);
+        }, () -> {
+            if (!isCurrent(request)) return;
+            tableOperationInProgress = false;
+            currentOrder = opened.get(); currentTable = table;
+            recommendationTableId = null; recommendationOrderId = null;
+            orderTableLabel.setText(table.name()); orderCodeLabel.setText("Đơn #" + currentOrder.id());
+            orderStatusLabel.setText("Đang phục vụ");
+            showOrderView(); loadOrderData(requestSequence.incrementAndGet());
+        }, failure -> {
+            if (!isCurrent(request)) return;
+            tableOperationInProgress = false;
+            recommendationTableId = null; recommendationOrderId = null;
+            showOpenTableError(failure); refreshTables();
         });
     }
 

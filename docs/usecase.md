@@ -19,7 +19,12 @@
 | UC-08 | Thanh toán | Nhân viên, Admin | Thanh toán mô phỏng trong transaction, tạo hóa đơn và giải phóng bàn — Ngày 7 hoàn tất |
 | UC-09 | Xem và xuất hóa đơn | Nhân viên, Admin | Xem chi tiết, tìm kiếm, lọc, phân trang và xuất lại PDF — Ngày 7–8 hoàn tất |
 | UC-10 | Xem Dashboard và thống kê | Admin, Nhân viên | Dashboard theo vai trò; thống kê kinh doanh chỉ dành cho Admin — Ngày 8 hoàn tất |
-| UC-11 | Trợ lý AI gợi ý món ăn | Admin, Nhân viên | Hội thoại/gợi ý từ menu hợp lệ; chỉ thêm vào đơn sau xác nhận — dự kiến Ngày 9, chưa triển khai |
+| UC-11.1 | Gợi ý món ăn | Admin, Nhân viên | Menu thật; Gemini hoặc local fallback; giá do Java tính — Ngày 9 hoàn tất |
+| UC-11.2 | Gợi ý combo theo ngân sách | Admin, Nhân viên | Kiểm tra ngân sách/số khách và tính giá từ menu — Ngày 9 hoàn tất |
+| UC-11.3 | Bắt đầu hội thoại mới | Admin, Nhân viên | Xóa context hiện tại trong RAM và bắt đầu lượt mới — Ngày 9 hoàn tất |
+| UC-11.4 | Hủy yêu cầu AI | Admin, Nhân viên | Hủy request đang chạy; không ghi hội thoại như lượt hoàn thành — Ngày 9 hoàn tất |
+| UC-11.5 | Dùng local fallback | Admin, Nhân viên | Fallback theo luật khi provider lỗi phù hợp; vẫn cần DB — Ngày 9 hoàn tất |
+| UC-11.6 | Thêm combo gợi ý vào POS | Admin, Nhân viên | Tự chọn bàn, preview và xác nhận; ghi bằng transaction — Ngày 9 hoàn tất |
 
 ## UC-06/UC-07 — Khuyến mại và bán hàng theo bàn (Ngày 6, hoàn tất)
 
@@ -61,33 +66,62 @@
 - **UC-02 Đổi mật khẩu:** ADMIN/STAFF xác thực mật khẩu hiện tại, nhập và xác nhận mật khẩu mới; mật khẩu mới cần ít nhất 8 Unicode code point, không quá 72 byte UTF-8 và được lưu bằng BCrypt. Session không chứa credential; service xóa session cũ nếu tài khoản bị khóa, không còn tồn tại hoặc vai trò không còn khớp.
 - **UC-03 Quản lý tài khoản:** ADMIN tìm kiếm, lọc, tạo, sửa tên/vai trò, đặt lại mật khẩu và kích hoạt/vô hiệu hóa. STAFF bị từ chối tại service. Không xóa cứng; không tự vô hiệu hóa hoặc tự đổi vai trò; không thể loại bỏ ADMIN hoạt động cuối cùng.
 
-## UC-11 — Trợ lý AI gợi ý món ăn (dự kiến Ngày 9)
+## UC-11.1 — Gợi ý món ăn (Ngày 9, hoàn tất)
 
-**Tác nhân:** ADMIN, STAFF.
+- **Mục tiêu:** nhận gợi ý món dựa trên menu hiện hành.
+- **Actor:** ADMIN, STAFF.
+- **Tiền điều kiện:** đã đăng nhập, tài khoản active và role còn hợp lệ; MySQL đọc được menu hợp lệ.
+- **Luồng chính:** người dùng nhập yêu cầu; `AIRecommendationService` lấy menu qua `FoodService`/`CategoryService`; Gemini nhận input giới hạn hoặc local fallback tạo gợi ý; validator kiểm tra loại, ID, quantity, số món và trạng thái; `OrderPricingService` tính giá; UI hiển thị món, giá, khuyến mại và nguồn.
+- **Luồng thay thế:** câu hỏi mẫu có thể dùng để bắt đầu; người dùng tiếp tục hội thoại trong giới hạn sáu lượt; có thể nhận gợi ý local nếu provider lỗi phù hợp.
+- **Ngoại lệ:** input rỗng/quá 500 Unicode code points, session sai, request bận/cooldown, DB/menu lỗi, validation thất bại hoặc không có phương án phù hợp thì hiển thị trạng thái tương ứng; không dùng menu cũ.
+- **Hậu điều kiện:** không ghi order, invoice hoặc hội thoại vào database; chỉ context trong RAM theo session.
 
-**Tiền điều kiện:** người dùng đã đăng nhập bằng tài khoản đang hoạt động; trợ lý có thể đọc thực đơn qua `FoodService`. Để ghi món, phải có đơn đang mở mà người dùng được phép cập nhật. Không có đơn đang mở thì trợ lý chỉ tư vấn và hướng người dùng sang luồng bán hàng để chọn/mở đơn.
+## UC-11.2 — Gợi ý combo theo ngân sách (Ngày 9, hoàn tất)
 
-**Luồng hội thoại chính:**
+- **Mục tiêu:** tạo combo phù hợp ngân sách và yêu cầu số khách trong phạm vi engine hỗ trợ.
+- **Actor:** ADMIN, STAFF.
+- **Tiền điều kiện:** đã đăng nhập; menu hiện hành đọc được; ngân sách có thể phân tích rõ.
+- **Luồng chính:** người dùng nhập ngân sách/số khách; parser phân biệt tiền với các số khác; menu selector giới hạn ứng viên; Gemini đề xuất có cấu trúc hoặc local engine lập tối đa ba phương án; Java xác minh giới hạn, tính giá/khuyến mại và ngân sách từ dữ liệu menu.
+- **Luồng thay thế:** yêu cầu tiếp nối dùng ngân sách hội thoại đã xác định; local fallback hỗ trợ tối đa tám khách.
+- **Ngoại lệ:** ngân sách mơ hồ yêu cầu làm rõ; local fallback không âm thầm giảm số khách vượt tám; menu không đủ nhóm hoặc vượt ngân sách thì báo không có phương án. Không xác nhận dị ứng khi thiếu metadata.
+- **Hậu điều kiện:** gợi ý chỉ hiển thị; chưa có thay đổi POS hoặc hóa đơn.
 
-1. Người dùng nhập yêu cầu về món ăn hoặc đặt câu hỏi về thực đơn.
-2. `AIRecommendationService` lấy dữ liệu thực đơn hiện hành qua service, chỉ gồm món đang bán thuộc danh mục hoạt động và dữ liệu khuyến mại có thể sử dụng.
-3. AI tạo đề xuất có cấu trúc dựa trên các món được cung cấp; đầu ra được kiểm tra để mọi mã món đều thuộc tập kết quả hợp lệ.
-4. Ứng dụng hiển thị tên món, số lượng, đơn giá hiện hành, tổng tiền bằng `BigDecimal` và lời giải thích ngắn. Mọi thay đổi giá/trạng thái được kiểm tra lại trước khi thêm.
-5. Người dùng tiếp tục trao đổi, sửa điều kiện hoặc bắt đầu cuộc hội thoại mới.
+## UC-11.3 — Bắt đầu hội thoại mới (Ngày 9, hoàn tất)
 
-**Luồng gợi ý theo ngân sách:** người dùng cung cấp ngân sách và số khách; trợ lý tìm tổ hợp phù hợp, tính lại tổng tiền từ giá MySQL hiện hành và nêu rõ nếu không thể đáp ứng đầy đủ ngân sách/số lượng. Không tự điều chỉnh giá.
+- **Mục tiêu:** xóa ngữ cảnh hội thoại hiện tại và bắt đầu từ trạng thái trống.
+- **Actor:** ADMIN, STAFF.
+- **Tiền điều kiện:** đã đăng nhập và đang ở màn hình Trợ lý AI.
+- **Luồng chính:** người dùng chọn hội thoại mới; UI/service xóa turns và context backend; hiển thị trạng thái chào ban đầu.
+- **Luồng thay thế:** nếu request đang chạy, thao tác mới hủy request hiện tại và vô hiệu callback cũ.
+- **Ngoại lệ:** session đã đổi/hết hạn thì dừng thao tác và chuyển về trạng thái đăng nhập.
+- **Hậu điều kiện:** context cũ không được gửi trong request mới; không ghi database.
 
-**Luồng gợi ý combo:** người dùng nêu sở thích; trợ lý có thể kết hợp món chính, đồ uống và món phù hợp khác từ thực đơn hợp lệ. Lý do gợi ý ngắn gọn; không tự khẳng định an toàn dị ứng nếu database không có thành phần đã xác minh.
+## UC-11.4 — Hủy yêu cầu AI (Ngày 9, hoàn tất)
 
-**Luồng xác nhận thêm món vào đơn:**
+- **Mục tiêu:** dừng request đang chờ mà không ghi nhận phản hồi chưa hoàn tất.
+- **Actor:** ADMIN, STAFF.
+- **Tiền điều kiện:** session hợp lệ và có request đang chạy.
+- **Luồng chính:** người dùng nhấn **Dừng**; controller hủy future/request; UI tắt loading; callback muộn bị lifecycle/session guard bỏ qua.
+- **Luồng thay thế:** nếu provider đã hoàn tất trước khi hủy được xử lý, kết quả hợp lệ được xử lý theo trạng thái hiện tại.
+- **Ngoại lệ:** không có request hoặc session đã đổi thì không gửi/hủy nhầm request của phiên mới.
+- **Hậu điều kiện:** request bị hủy không thành lượt hội thoại hoàn chỉnh; không ghi DB.
 
-1. Người dùng chọn đề xuất và nhấn xác nhận thêm vào đơn đang mở.
-2. Ứng dụng kiểm tra lại session/quyền, trạng thái đơn, trạng thái bán, danh mục, giá và khuyến mại bằng nghiệp vụ hiện hành.
-3. Nếu mọi điều kiện còn hợp lệ, service bán hàng thêm các dòng đã xác nhận trong transaction phù hợp và tính tiền lại.
-4. Nếu không có đơn đang mở hoặc một điều kiện không còn hợp lệ, không ghi dữ liệu; hiển thị lý do để người dùng xem lại.
+## UC-11.5 — Dùng local fallback (Ngày 9, hoàn tất)
 
-**Luồng món/ngân sách thay đổi:** nếu món ngừng bán, danh mục ngừng hoạt động, khuyến mại hết hạn, giá thay đổi hoặc đơn đã đóng trong lúc trao đổi, từ chối áp dụng đề xuất cũ, làm mới dữ liệu cần thiết và yêu cầu người dùng xác nhận đề xuất mới. Không dùng giá do AI trả về làm giá giao dịch.
+- **Mục tiêu:** cung cấp gợi ý xác định khi thiếu cấu hình hoặc provider gặp lỗi phù hợp.
+- **Actor:** ADMIN, STAFF.
+- **Tiền điều kiện:** session hợp lệ và database/menu hiện hành đọc được.
+- **Luồng chính:** service phân loại lỗi được fallback; `LocalRecommendationEngine` xử lý menu thực tế, ngân sách, nhóm món và giới hạn; kết quả đi qua validator và pricing chung; UI gắn nhãn local.
+- **Luồng thay thế:** câu hỏi cần làm rõ/không phù hợp được trả thành trạng thái tương ứng thay vì combo.
+- **Ngoại lệ:** input sai/vượt giới hạn, session đổi, cooldown/hủy, DB/menu lỗi thì không fallback; không xác nhận dị ứng/chế độ ăn khi thiếu metadata.
+- **Hậu điều kiện:** gợi ý không ghi dữ liệu; đây là thuật toán Java, không phải mô hình AI offline, và phụ thuộc MySQL.
 
-**Luồng mất kết nối AI:** timeout, mất mạng, thiếu API key hoặc lỗi API được thông báo rõ. Ứng dụng chuyển sang gợi ý theo quy tắc và gắn nhãn chế độ dự phòng; nếu quy tắc cũng không tạo được đề xuất thì giữ nguyên dữ liệu, cho phép thử lại hoặc bắt đầu hội thoại mới. Không giả lập câu trả lời rồi gắn nhãn AI.
+## UC-11.6 — Thêm combo gợi ý vào POS (Ngày 9, hoàn tất)
 
-**Hậu điều kiện:** tư vấn không làm thay đổi dữ liệu. Chỉ sau xác nhận rõ ràng và kiểm tra nghiệp vụ thành công thì các dòng món mới được ghi vào đơn đang mở. Không tự tạo đơn hoặc thanh toán; lịch sử hội thoại không bắt buộc lưu vào MySQL.
+- **Mục tiêu:** thêm toàn bộ combo đã xem trước vào bàn do người dùng chọn.
+- **Actor:** ADMIN, STAFF.
+- **Tiền điều kiện:** session hợp lệ; có phương án đã validate; menu, bàn và dịch vụ POS đọc được.
+- **Luồng chính:** người dùng nhấn thêm; chọn bàn (không tự chọn); xem preview với giá/khuyến mại hiện hành; xác nhận; `RecommendationOrderService` và `OrderService` xác minh lại session/quyền; transaction ghi order/detail bằng `OrderDao`; UI tải đúng order và điều hướng tới POS.
+- **Luồng thay thế:** bàn đã có order OPEN thì dùng đúng order đã preview; dữ liệu giá/khuyến mại đổi thì tạo preview mới và yêu cầu xác nhận lại.
+- **Ngoại lệ:** hủy preview không ghi; bàn/món/session không còn hợp lệ, gửi trùng operation ID hoặc transaction lỗi thì từ chối/rollback toàn combo; không tạo hóa đơn và không retry khi kết quả commit chưa rõ.
+- **Hậu điều kiện:** combo được thêm nguyên tử vào order OPEN; invoice không được tạo. Idempotency operation ID chỉ tồn tại trong tiến trình hiện tại.
