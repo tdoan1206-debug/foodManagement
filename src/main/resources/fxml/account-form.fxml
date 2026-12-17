@@ -2,7 +2,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import com.foodmanagement.ui.component.PasswordInput?>
-<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.AccountFormController" fx:id="dialogRoot" spacing="12" styleClass="dialog-content">
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.AccountFormController" fx:id="dialogRoot" spacing="12" styleClass="dialog-content account-dialog">
     <Label fx:id="titleLabel" text="Tài khoản" styleClass="dialog-title"/>
     <Label fx:id="contextLabel" wrapText="true" styleClass="content-description"/>
     <VBox spacing="5"><Label text="Tên đăng nhập" styleClass="field-label"/><TextField fx:id="usernameField" accessibleText="Tên đăng nhập" styleClass="text-input"/></VBox>

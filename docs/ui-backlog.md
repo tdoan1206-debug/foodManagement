@@ -1,5 +1,7 @@
 # UI/UX backlog — Food Management
 
+- [ ] Rà soát viền focus menu tài khoản trong đợt UI chung tiếp theo; giữ chỉ báo focus bàn phím rõ ràng.
+
 ## Chuyển tiếp sau nghiệm thu Ngày 9
 
 Người dùng đã nghiệm thu chatbot (Prompt 2.3: 10/10), tích hợp POS (Prompt 2.4: 12/12) và local fallback (Prompt 2.5: 14/14). Ngày 10 tiếp tục rà soát tính nhất quán, spacing, typography, mật độ, cửa sổ nhỏ, DPI 125%, bàn phím, biểu đồ và bảng dữ liệu. Các hạng mục dưới đây là backlog, chưa được xác nhận hoàn tất trong Ngày 9. Không redesign trong Prompt 4.

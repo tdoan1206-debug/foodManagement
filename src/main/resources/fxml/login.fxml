@@ -6,12 +6,12 @@
 <GridPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.LoginController"
           styleClass="login-screen" hgap="0" vgap="0">
     <columnConstraints>
-        <ColumnConstraints percentWidth="38" minWidth="300" hgrow="NEVER"/>
-        <ColumnConstraints percentWidth="62" minWidth="480" hgrow="ALWAYS"/>
+        <ColumnConstraints percentWidth="42" hgrow="NEVER"/>
+        <ColumnConstraints percentWidth="58" hgrow="ALWAYS"/>
     </columnConstraints>
     <rowConstraints><RowConstraints percentHeight="100" vgrow="ALWAYS"/></rowConstraints>
     <VBox GridPane.columnIndex="0" GridPane.rowIndex="0" alignment="CENTER_LEFT" spacing="24" styleClass="login-identity">
-        <padding><Insets top="40" right="36" bottom="32" left="40"/></padding>
+        <padding><Insets top="40" right="32" bottom="32" left="40"/></padding>
         <HBox alignment="CENTER_LEFT" spacing="12">
             <StackPane fx:id="brandMark" styleClass="brand-mark" accessibleText="Biểu tượng Food Management"/>
             <VBox spacing="2">
@@ -20,18 +20,19 @@
             </VBox>
         </HBox>
         <Region VBox.vgrow="ALWAYS"/>
-        <VBox spacing="12" maxWidth="340">
-            <Label text="Quản lý cửa hàng, gọn trong một nơi." styleClass="identity-heading" wrapText="true"/>
-            <Label text="Đăng nhập bằng tài khoản được cấp để sử dụng các chức năng theo vai trò." styleClass="identity-copy" wrapText="true"/>
+        <VBox spacing="16" maxWidth="340">
+            <Label text="Vận hành tinh gọn.&#10;Phục vụ trọn vẹn." styleClass="identity-heading" wrapText="true"/>
+            <Separator styleClass="identity-divider"/>
+            <Label text="Quản lý cửa hàng trong một không gian làm việc thống nhất." styleClass="identity-copy" wrapText="true"/>
         </VBox>
         <Region VBox.vgrow="ALWAYS"/>
         <Label text="Ứng dụng desktop phục vụ học tập" styleClass="identity-footnote"/>
     </VBox>
     <StackPane GridPane.columnIndex="1" GridPane.rowIndex="0" styleClass="login-form-area">
-        <VBox alignment="CENTER_LEFT" minWidth="360" prefWidth="360" maxWidth="360" spacing="0"
+        <VBox alignment="CENTER_LEFT" minWidth="0" prefWidth="380" maxWidth="380" spacing="0"
               StackPane.alignment="CENTER" styleClass="login-form">
-            <Label text="Đăng nhập" styleClass="page-title"/>
-            <Label text="Nhập thông tin tài khoản của bạn" styleClass="secondary-copy"/>
+            <Label text="Chào mừng trở lại." styleClass="login-title" wrapText="true"/>
+            <Label text="Đăng nhập để tiếp tục công việc." styleClass="login-subtitle" wrapText="true"/>
             <VBox spacing="6" styleClass="form-field">
                 <Label text="Tên đăng nhập" labelFor="$usernameField" styleClass="field-label"/>
                 <TextField fx:id="usernameField" promptText="Nhập tên đăng nhập" accessibleText="Tên đăng nhập" styleClass="text-input"/>
@@ -40,8 +41,8 @@
                 <Label text="Mật khẩu" labelFor="$passwordInput" styleClass="field-label"/>
                 <PasswordInput fx:id="passwordInput" promptText="Nhập mật khẩu" fieldAccessibleText="Mật khẩu"/>
             </VBox>
-            <Label fx:id="messageLabel" minHeight="22" maxHeight="38" wrapText="true" styleClass="form-message"/>
-            <Button fx:id="loginButton" text="Đăng nhập" onAction="#login" defaultButton="true" maxWidth="Infinity" styleClass="primary-button"/>
+            <Label fx:id="messageLabel" minHeight="48" prefHeight="48" wrapText="true" styleClass="form-message,login-message"/>
+            <Button fx:id="loginButton" text="Đăng nhập" onAction="#login" defaultButton="true" maxWidth="Infinity" styleClass="primary-button,login-submit"/>
         </VBox>
     </StackPane>
 </GridPane>

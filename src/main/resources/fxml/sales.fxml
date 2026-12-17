@@ -15,6 +15,23 @@
                     styleClass="secondary-button" accessibleText="Làm mới trạng thái bàn"/>
         </HBox>
 
+        <HBox fx:id="tableOverview" alignment="CENTER_LEFT" styleClass="sales-table-overview">
+            <VBox alignment="CENTER_LEFT" spacing="2" styleClass="sales-overview-item">
+                <Label fx:id="availableTablesLabel" text="—" styleClass="sales-overview-value"/>
+                <Label text="Còn trống" styleClass="sales-overview-label"/>
+            </VBox>
+            <Separator orientation="VERTICAL"/>
+            <VBox alignment="CENTER_LEFT" spacing="2" styleClass="sales-overview-item">
+                <Label fx:id="occupiedTablesLabel" text="—" styleClass="sales-overview-value"/>
+                <Label text="Đang phục vụ" styleClass="sales-overview-label"/>
+            </VBox>
+            <Separator orientation="VERTICAL"/>
+            <VBox alignment="CENTER_LEFT" spacing="2" styleClass="sales-overview-item">
+                <Label fx:id="inactiveTablesLabel" text="—" styleClass="sales-overview-value"/>
+                <Label text="Ngừng hoạt động" styleClass="sales-overview-label"/>
+            </VBox>
+        </HBox>
+
         <HBox alignment="CENTER_LEFT" spacing="8" styleClass="sales-toolbar">
             <HBox alignment="CENTER_LEFT" spacing="7" styleClass="search-box" HBox.hgrow="ALWAYS">
                 <StackPane fx:id="tableSearchIcon" styleClass="search-icon-placeholder"/>
@@ -70,8 +87,8 @@
             </HBox>
         </top>
         <center>
-            <HBox spacing="16" styleClass="sales-workspace">
-                <VBox spacing="12" HBox.hgrow="ALWAYS" styleClass="sales-menu-pane">
+            <HBox fx:id="salesWorkspace" spacing="16" styleClass="sales-workspace">
+                <VBox fx:id="salesMenuPane" spacing="12" HBox.hgrow="ALWAYS" styleClass="sales-menu-pane">
                     <Label text="Thực đơn" styleClass="sales-section-title"/>
                     <HBox alignment="CENTER_LEFT" spacing="8" styleClass="sales-menu-toolbar">
                         <HBox alignment="CENTER_LEFT" spacing="7" styleClass="search-box" HBox.hgrow="ALWAYS">
@@ -107,7 +124,7 @@
                     <Label fx:id="menuResultLabel" text="" styleClass="content-description"/>
                 </VBox>
 
-                <VBox spacing="12" styleClass="sales-order-pane">
+                <VBox fx:id="salesOrderPane" spacing="12" styleClass="sales-order-pane">
                     <HBox alignment="CENTER_LEFT" spacing="8" styleClass="sales-order-list-heading">
                         <Label text="Món đã gọi" styleClass="sales-section-title" HBox.hgrow="ALWAYS"/>
                         <Label fx:id="itemCountLabel" text="0 món" styleClass="sales-item-count"/>

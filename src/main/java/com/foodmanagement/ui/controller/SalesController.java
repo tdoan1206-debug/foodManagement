@@ -100,6 +100,7 @@ public final class SalesController {
     @FXML private Button refreshTablesButton;
     @FXML private javafx.scene.control.ScrollPane tableScrollPane;
     @FXML private TilePane tableTiles;
+    @FXML private Label availableTablesLabel, occupiedTablesLabel, inactiveTablesLabel;
     @FXML private VBox tableLoadingBox;
     @FXML private VBox tableEmptyBox;
     @FXML private Label tableEmptyTitle;
@@ -108,6 +109,8 @@ public final class SalesController {
     @FXML private Label tableResultLabel;
 
     @FXML private BorderPane orderView;
+    @FXML private HBox salesWorkspace;
+    @FXML private VBox salesMenuPane, salesOrderPane;
     @FXML private Button backToTablesButton;
     @FXML private Button refreshOrderButton;
     @FXML private Label orderTableLabel;
@@ -154,6 +157,11 @@ public final class SalesController {
     private void initialize() {
         tableSearchIcon.getChildren().setAll(IconFactory.create(IconFactory.Name.SEARCH));
         menuSearchIcon.getChildren().setAll(IconFactory.create(IconFactory.Name.SEARCH));
+        backToTablesButton.setGraphic(IconFactory.create(IconFactory.Name.BACK));
+        refreshOrderButton.setGraphic(IconFactory.create(IconFactory.Name.REFRESH));
+        refreshTablesButton.setGraphic(IconFactory.create(IconFactory.Name.REFRESH));
+        salesWorkspace.widthProperty().addListener((observable, oldWidth, width) -> resizeWorkspace(width.doubleValue()));
+        resizeWorkspace(salesWorkspace.getWidth());
         menuList.setItems(visibleFoods);
         menuList.setCellFactory(list -> new FoodCell());
         menuList.setFixedCellSize(74);
@@ -169,6 +177,14 @@ public final class SalesController {
         });
         showTableSelection();
         refreshTables();
+    }
+
+    private void resizeWorkspace(double width) {
+        if (salesOrderPane == null || width <= 0) return;
+        double orderWidth = width >= 860 ? Math.max(320, width * 0.40) : Math.min(360, Math.max(300, width - 16));
+        salesOrderPane.setPrefWidth(orderWidth);
+        salesOrderPane.setMaxWidth(width >= 860 ? 560 : Double.MAX_VALUE);
+        salesMenuPane.setMinWidth(width >= 860 ? 0 : 280);
     }
 
     @FXML
@@ -376,6 +392,7 @@ public final class SalesController {
         List<RestaurantTable> visible = allTables.stream()
                 .filter(table -> query.isEmpty() || fold(table.name()).contains(query))
                 .toList();
+        updateTableOverview();
         tableTiles.getChildren().setAll(visible.stream().map(this::createTableCard).toList());
         tableResultLabel.setText("Hiển thị " + visible.size() + " trên " + allTables.size() + " bàn");
         if (allTables.isEmpty()) {
@@ -389,6 +406,15 @@ public final class SalesController {
         }
     }
 
+    private void updateTableOverview() {
+        availableTablesLabel.setText(Long.toString(allTables.stream()
+                .filter(table -> table.serviceStatus() == RestaurantTableStatus.AVAILABLE).count()));
+        occupiedTablesLabel.setText(Long.toString(allTables.stream()
+                .filter(table -> table.serviceStatus() == RestaurantTableStatus.OCCUPIED).count()));
+        inactiveTablesLabel.setText(Long.toString(allTables.stream()
+                .filter(table -> table.serviceStatus() == RestaurantTableStatus.INACTIVE).count()));
+    }
+
     private VBox createTableCard(RestaurantTable table) {
         VBox card = new VBox(9);
         card.setId("salesTableCard-" + table.id());
@@ -398,6 +424,8 @@ public final class SalesController {
         card.setAccessibleText(table.name() + ", " + statusText(table));
 
         Label name = new Label(table.name());
+        name.setGraphic(IconFactory.create(IconFactory.Name.TABLES));
+        name.setGraphicTextGap(8);
         name.getStyleClass().add("sales-table-name");
         name.setWrapText(true);
         HBox status = new HBox(7);
@@ -819,6 +847,7 @@ public final class SalesController {
             offer.setWrapText(true);
             price.getStyleClass().add("sales-food-price");
             addButton.getStyleClass().addAll("secondary-button", "sales-food-add");
+            addButton.setGraphic(IconFactory.create(IconFactory.Name.ADD));
             addButton.setId("addFoodButton");
             addButton.setOnAction(event -> {
                 SalesMenuItem item = getItem();

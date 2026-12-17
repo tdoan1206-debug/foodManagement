@@ -973,3 +973,151 @@ Fingerprint SHA-256 của cả 9 bảng khớp trước và sau. Các giá trị
 - Fingerprint cả 9 bảng của database chính và database kiểm thử trùng trước và sau. Baseline chính khi bắt đầu có 166 dòng, 36 hóa đơn, 36 PAID, 2 OPEN và doanh thu 2.391.000 VNĐ. Mốc này khác Prompt 2.5 từ trước kiểm thử, chưa xác định được tác nhân thay đổi.
 - Còn cảnh báo JavaFX unnamed module, API deprecated và unchecked. Các mục DPI và thẩm mỹ tiếp tục theo backlog Ngày 10.
 - Giữ nguyên REQUIREMENTS.md, schema và seed. Chưa commit, push hoặc bắt đầu Prompt 4. Sẵn sàng để người dùng review.
+
+## Ngày 10 — Prompt 2.1 — Design System và khung giao diện
+
+**Đang chờ nghiệm thu thủ công.** Giữ hướng Warm Bistro Desktop; áp dụng các nguyên tắc `$unslop` phù hợp với JavaFX 21.
+
+- Chuẩn hóa looked-up colors cho sidebar, focus và hover destructive; tinh chỉnh sidebar thành 210–224px, nhóm điều hướng theo Vận hành/Quản lý/Quản trị và cho phép cuộn khi cửa sổ thấp.
+- STAFF chỉ thấy nhóm Vận hành; ADMIN thấy đủ ba nhóm. Cơ chế ToggleGroup và kiểm tra quyền route hiện có được giữ nguyên.
+- Header giữ bề mặt sáng, cao 60px; menu tài khoản có vùng focus nhẹ, avatar gọn và mục đăng xuất dùng destructive nhẹ.
+- Cập nhật `docs/ui-guidelines.md`. Chưa thay đổi nội dung Dashboard/POS/CRUD/thống kê/chatbot, nghiệp vụ, database, dependency hoặc `REQUIREMENTS.md`.
+- `mvn -o clean compile` thành công (153 source). `mvn -o test`: 297 run, 0 errors, 2 failures, 91 skipped. Full integration: 297 run, 0 errors, 2 failures, 0 skipped. Cả hai lần cùng timeout tại kiểm tra responsive 1000×600 của `DashboardUiTest.refreshEmptyFailureRecoveryAndSmallWindow` và `StatisticsUiTest.zeroRevenueWithPaidInvoiceAndResponsiveLayout`; chưa xác định nguyên nhân, không sửa ngoài phạm vi.
+- Các integration test cơ sở dữ liệu và FXML smoke khác trong full suite đều chạy; guard dùng database kiểm thử. Cảnh báo JavaFX unnamed module vẫn xuất hiện.
+- Nghiệm thu trực quan sidebar, focus bàn phím, menu tài khoản và DPI/cửa sổ thực chưa hoàn thành; cần review thủ công trước khi chuyển Prompt 2.2.
+
+## Ngày 10 — Prompt 2.1.1 — Hồi quy responsive
+
+- Sidebar trở về chiều rộng ưu tiên 232px, giới hạn 220–240px như baseline; giữ các nhóm, cuộn và kiểu mới. Với 218px, hai test resize 1000×600 không thấy lưới KPI chuyển hai cột; cả hai controller dùng ngưỡng 700px. Sau thay đổi chiều rộng, cả hai test riêng và các suite đầy đủ đều đạt. Chưa đo trực tiếp viewport hoặc kiểm tra cắt nội dung trực quan.
+- DashboardUiTest và StatisticsUiTest: mỗi lớp 5/5. Nhóm FXML, Dashboard, Statistics và chuyển phiên: 18/18.
+- Chạy tuần tự: `mvn -o clean compile` thành công; `mvn -o test` 297 run, 0 failure/error, 91 skipped; full integration 297 run, 0 failure/error/skip trên database test. Cảnh báo JavaFX unnamed module và compiler deprecated/unchecked còn tồn tại.
+- Chưa nghiệm thu chuột, bàn phím, cuộn sidebar và DPI 125% trực quan. Không sửa test, nghiệp vụ, database, schema, seed hoặc REQUIREMENTS.md; chưa commit/push.
+
+## Ngày 10 — Prompt 2.2.1 — Đăng nhập
+
+- Thiết kế lại hai cột 42/58: nhận diện nâu than và typography bên trái; form trắng rộng tối đa 380px với input/nút 44px bên phải. Không có ảnh bistro phù hợp trong tài nguyên hiện tại; có thể bổ sung sau khi có ảnh local được cấp quyền.
+- Sidebar ScrollPane dùng VBox grow và minHeight 0 để tận dụng chiều cao khả dụng. Giữ chiều rộng sidebar và logic đăng nhập/session.
+- Test liên quan: 24 run, 0 failure/error/skip. `mvn -o clean compile` thành công; `mvn -o test` 297 run, 0 failure/error, 91 skipped; full integration 297 run, 0 failure/error/skip trên database test.
+- Đã xem ảnh smoke ở kích thước mặc định; cần nghiệm thu thủ công ở 800×600, DPI 125%, các trạng thái lỗi, focus và cuộn sidebar. Cảnh báo JavaFX unnamed module và compiler deprecated/unchecked vẫn còn. Không sửa REQUIREMENTS.md, nghiệp vụ hoặc database chính; không commit/push.
+
+## Ngày 10 — Prompt 2.2.2 — Dashboard ADMIN
+
+- Tổ chức hai hàng nội dung thích ứng: biểu đồ/tình trạng phục vụ 67/33 và top món/hóa đơn 38/62; xếp dọc khi vùng nội dung dưới 920px. Giữ breakpoint KPI 700px, nhấn doanh thu tháng bằng nền nâu than; thanh trạng thái bàn và thanh top món dựa trên dữ liệu thực.
+- Kiểm thử sau thay đổi cuối: DashboardUiTest 5/5, StatisticsUiTest 5/5, FXML và chuyển phiên 8/8; clean compile thành công; unit suite 297 run, 0 failure/error, 91 skipped; full integration 297 run, 0 failure/error/skip.
+- Ảnh smoke overview chỉ chứa trạng thái lỗi vì fixture không cấp DashboardService, chưa có ảnh Dashboard ADMIN với dữ liệu. Cần nghiệm thu thủ công tại 1000×600, 1366×768, 1920×1080, DPI 125%, giá trị lớn, tên dài, focus và tỷ lệ các thanh. Cảnh báo JavaFX unnamed module còn tồn tại. Không sửa REQUIREMENTS.md, DAO, service hoặc database chính; chưa commit/push.
+
+## Ngày 10 — Prompt 2.2.2.1 — Card tình trạng phục vụ
+
+- Thay FlowPane ADMIN bằng danh sách dọc và thanh tỷ lệ phân đoạn, xử lý tổng bàn bằng 0; số đơn mở nằm dưới đường phân cách. STAFF giữ nhóm trạng thái dạng FlowPane. Biểu đồ doanh thu giảm chiều cao ưu tiên 260 xuống 220px; focus hàng hóa đơn Dashboard dùng viền mảnh hơn.
+- Thêm một test JavaFX dùng DashboardFixture có dữ liệu, đo biên ngang nội dung card sau CSS/layout tại chiều rộng stage 1000, 1366, 1920 và kiểm tra trạng thái không có bàn. Không thay assertion cũ.
+- DashboardUiTest 6/6, StatisticsUiTest 5/5, FXML/chuyển phiên 8/8; clean compile thành công; unit suite 298 run, 0 failure/error, 91 skipped; full integration 298 run, 0 failure/error/skip. Cảnh báo JavaFX unnamed module còn tồn tại.
+- Chưa quan sát trực quan bố cục Dashboard có dữ liệu hay DPI 125%; cần người dùng nghiệm thu. Focus menu tài khoản ghi vào UI backlog. Không sửa REQUIREMENTS.md hay nghiệp vụ/database; không commit/push.
+
+## Ngày 10 — Prompt 2.2.3 — Dashboard STAFF
+
+- Áp dụng `$unslop` theo hướng Warm Bistro Desktop. STAFF giữ tiêu đề, lời chào, ngày và làm mới; không hiển thị doanh thu/thống kê ADMIN và không gọi StatisticsService.
+- Ba thao tác STAFF là action tile gọn, có icon outline, mô tả trợ năng/tooltip và dùng đúng route/phân quyền hiện có. KPI giữ bốn chỉ số với breakpoint bốn/hai cột.
+- Tình trạng phục vụ STAFF dùng thanh phân đoạn theo dữ liệu thực, danh sách dọc căn phải và xử lý tổng bàn bằng 0; hóa đơn gần nhất giữ bảng và nút Xem tất cả.
+- File thay đổi: `DashboardController.java`, `app.css`. Không thay đổi FXML, nghiệp vụ, DAO/service, database, phân quyền hoặc REQUIREMENTS.md.
+- DashboardUiTest 6/6, StatisticsUiTest 5/5. `mvn -o clean compile` thành công; `mvn -o test`: 298 run, 0 failure/error, 91 skipped; integration: 298 run, 0 failure/error/skip trên database kiểm thử.
+- Chưa quan sát trực tiếp cửa sổ JavaFX/DPI 125%; cần người dùng nghiệm thu tại 1000×600, 1366×768, 1920×1080 với fixture có dữ liệu. Chưa commit/push và chưa bắt đầu màn hình chọn bàn/POS.
+
+## Review Dashboard STAFF — tinh chỉnh bố cục
+
+- Nguyên nhân thiếu Bàn phục vụ: `DashboardController` chỉ tạo action cho ADMIN và chặn route TABLES với STAFF, trong khi `MainController`/factory đã cho phép STAFF dùng màn hình bàn. Đã tạo action STAFF và bỏ chặn riêng route này, không mở rộng quyền.
+- STAFF dùng action tile đồng nhất 176×64px; chỉ Bán hàng có nền nâu than. Tình trạng phục vụ và Hóa đơn gần nhất được đặt trong GridPane 33/67 khi vùng nội dung đạt 860px, tự xếp dọc khi hẹp.
+- Cập nhật `DashboardController.java`, `app.css`, `DashboardUiTest.java`, `PROGRESS.md`, `docs/ui-guidelines.md`. Dashboard ADMIN giữ nguyên nhánh bố cục và hành vi.
+- DashboardUiTest 6/6; FXML + Statistics 11 test, 0 failure/error (3 skipped do guard). `mvn -o clean compile` thành công; unit suite 298 run, 0 failure/error, 91 skipped; integration 298 run, 0 failure/error/skipped.
+- Chưa quan sát trực tiếp cửa sổ JavaFX/DPI 125%; cần nghiệm thu thủ công ở 1000×600, 1366×768, 1920×1080 bằng fixture dữ liệu. Chưa commit/push, chưa bắt đầu Prompt 2.3.1.
+
+## Ngày 10 — Prompt 2.3.1 — Chọn bàn và quản lý bàn
+
+- Áp dụng `$unslop` theo hướng Warm Bistro Desktop: chrome trung tính, icon outline TABLES dùng chung, nhãn trạng thái luôn đi cùng chấm màu và không có hiệu ứng dịch chuyển layout.
+- Màn hình chọn bàn bổ sung tổng quan động cho Còn trống/Đang phục vụ/Ngừng hoạt động từ `RestaurantTable` thực tế; giữ tìm kiếm, trạng thái rỗng/lỗi và các nút mở đơn hiện có.
+- Card chọn bàn và quản lý bàn được đồng bộ mật độ, padding, chiều cao ưu tiên, icon bàn, tên nổi bật, sức chứa và trạng thái; card quản lý vẫn giữ menu CRUD chỉ cho ADMIN và các guard nghiệp vụ.
+- File thay đổi: `sales.fxml`, `SalesController.java`, `RestaurantTablesController.java`, `app.css`, `PROGRESS.md`, `docs/ui-guidelines.md`. Không sửa DAO/service/database/schema/seed/REQUIREMENTS.md.
+- SalesUiIntegrationTest 11/11 và FxmlSmokeIntegrationTest 6 chạy, 0 failure/error (14/3 skipped do guard). `mvn -o clean compile` thành công; unit suite 298 run, 0 failure/error, 91 skipped; full integration 298 run, 0 failure/error/skipped.
+- Chưa quan sát trực tiếp cửa sổ JavaFX và DPI 125%; người dùng cần nghiệm thu tại 1000×600, 1366×768, 1920×1080 với tên/ghi chú dài, dữ liệu rỗng và cả ADMIN/STAFF. Chưa commit/push, chưa bắt đầu Prompt 2.3.2.
+
+## Prompt 2.3.1 Fix — Dialog quản lý bàn
+
+- Nguyên nhân: dialog dùng padding chung 20px và không có style riêng cho khoảng cách/nền/thông báo, khiến nội dung sát mép và vùng ghi chú–nút thiếu cân đối.
+- Thêm style phạm vi `.restaurant-table-dialog`: padding 24px, nền surface sáng, spacing 12px, trường ghi chú cao ổn định, thông báo validation wrap/co giãn và cụm nút căn phải. Không đổi controller nghiệp vụ hoặc validation.
+- File thay đổi: `src/main/resources/css/app.css`, `PROGRESS.md`, `docs/ui-guidelines.md`. Không sửa REQUIREMENTS.md, POS, DAO/service/database hoặc dependency.
+- FxmlSmokeIntegrationTest: 6 chạy, 0 failure/error, 3 skipped. `mvn -o clean compile` thành công; `mvn -o test`: 298 run, 0 failure/error, 91 skipped; integration: 298 run, 0 failure/error/skipped.
+- Chưa quan sát trực tiếp dialog ở 1000×600/DPI 125%; cần kiểm tra thêm create/edit, validation dài, Tab/Shift+Tab, Enter/Escape và trạng thái đang lưu. Chưa commit/push, chưa bắt đầu Prompt 2.3.2.
+
+## Ngày 10 — Prompt 2.3.2 — Hoàn thiện POS
+
+- Áp dụng `$unslop` theo hướng Warm Bistro Desktop: header đơn gọn, icon outline, hai vùng thực đơn/đơn hàng rõ ràng, typography và trạng thái tập trung vào thao tác gọi món.
+- Giữ nguyên cơ chế chọn bàn, tìm kiếm/lọc món, thêm/sửa/xóa/gộp dòng, khuyến mại, tính tiền và điều kiện thanh toán; không sửa dialog thanh toán.
+- Bổ sung/tinh chỉnh presentation POS trong `sales.fxml`, `SalesController.java`, `IconFactory.java` và `app.css`: icon quay lại/làm mới/thêm, workspace động khoảng 60/40 khi đủ rộng và co hẹp an toàn. Các thay đổi trước đó của chọn bàn/quản lý bàn vẫn được bảo toàn. Không sửa REQUIREMENTS.md, DAO/service/database/schema/seed.
+- `SalesUiIntegrationTest`: 11 chạy, 0 failure/error (11 skipped do guard); `FxmlSmokeIntegrationTest`: 6 chạy, 0 failure/error, 3 skipped. `mvn -o clean compile` thành công; `mvn -o test`: 298 run, 0 failure/error, 91 skipped; integration: 298 run, 0 failure/error/skipped.
+- Một lần `mvn -o test` trong full suite gặp NPE không ổn định tại DashboardUiTest; chạy lại riêng 6/6 pass và full integration sau đó đạt 298/298. Chưa quan sát trực tiếp POS ở 1000×600, 1366×768, 1920×1080 hoặc DPI 125%; cần kiểm tra đơn rỗng/nhiều món, tên dài, khuyến mại, số tiền lớn, focus bàn phím và nút Thanh toán. Chưa commit/push, chưa bắt đầu dialog thanh toán.
+
+## Ngày 10 — Prompt 2.3.3 — Hoàn thiện UI/UX thanh toán
+
+- Áp dụng `$unslop` theo Warm Bistro Desktop với CSS phạm vi `.payment-dialog`: vùng tổng tiền nền nâu than, typography phân cấp, nhãn tạm tính/khuyến mại/tổng căn phải và tổng tiền nổi bật.
+- Hai phương thức thanh toán được trình bày như selection tile có border/selected state rõ, giữ RadioButton và ToggleGroup để bảo toàn bàn phím/logic. Footer tăng padding, nút xác nhận primary có chiều rộng ổn định; trạng thái thành công/lỗi hiện có giữ nguyên nội dung và hành vi.
+- File thay đổi: `src/main/resources/css/app.css`, `PROGRESS.md`, `docs/ui-guidelines.md`. Không sửa PaymentService, DAO, transaction, PDF, database, REQUIREMENTS.md hoặc dependency.
+- PaymentDialogControllerTest 4/4; FXML + InvoiceHistory 12 chạy, 0 failure/error, 3 skipped. `mvn -o clean compile` thành công; `mvn -o test`: 298 run, 0 failure/error, 91 skipped; integration: 298 run, 0 failure/error/skipped.
+- Chưa quan sát trực tiếp dialog tại 1000×600, 1366×768, 1920×1080 hoặc DPI 125%; cần nghiệm thu tiền mặt đủ/thừa/thiếu, dữ liệu không hợp lệ, chuyển khoản mô phỏng, hủy, chống xác nhận lặp, thành công/PDF và focus bàn phím. Chưa commit/push, chưa bắt đầu Prompt 2.4.
+
+## Ngày 10 — Prompt 2.4.1 — Quản lý danh mục và món ăn
+
+- Áp dụng `$unslop` và rà soát hai màn hình CRUD. Các màn hình đã có toolbar/icon/bảng/trạng thái phù hợp; bổ sung chuẩn dialog riêng cho `.category-dialog` và `.food-dialog`: padding 24px, surface sáng, khoảng cách 12px, TextArea 84px, ComboBox 38px, validation wrap và footer căn phải.
+- Giữ nguyên TableView, tìm kiếm/lọc, căn phải giá VNĐ, trạng thái có chấm + chữ, menu sửa/kích hoạt/ngừng hoạt động/xóa, xác nhận nguy hiểm và phân quyền. Không chỉnh sửa controller nghiệp vụ, DAO/service/database hoặc REQUIREMENTS.md.
+- File thay đổi: `src/main/resources/css/app.css`, `PROGRESS.md`, `docs/ui-guidelines.md`.
+- FxmlSmokeIntegrationTest: 6 chạy, 0 failure/error, 3 skipped. `mvn -o clean compile` thành công; `mvn -o test`: 298 run, 0 failure/error, 91 skipped. Lần integration đầu fork Surefire crash sau 297 test; chạy lại hoàn tất 298/298, 0 failure/error/skipped.
+- Chưa quan sát trực tiếp tại 1000×600, 1366×768, 1920×1080/DPI 125%; cần nghiệm thu bảng, dialog create/edit, validation dài, giá lớn, tooltip, focus bàn phím và STAFF bị chặn route quản trị. Chưa commit/push, chưa bắt đầu Prompt 2.4.2.
+
+## Ngày 10 — Prompt 2.4.2 — Quản lý khuyến mại
+
+- Rà soát màn hình khuyến mại theo quy chuẩn CRUD đã thống nhất: toolbar, bảng, trạng thái kích hoạt và hiệu lực thực tế đã có phân cấp phù hợp; bổ sung CSS dialog phạm vi `.promotion-dialog` với padding 24px, surface sáng, spacing 12px, input/DatePicker/ComboBox cao 38px, validation wrap và footer căn phải.
+- Không thay đổi logic xác định trạng thái, thời gian hiệu lực, liên kết món ăn, xác nhận nguy hiểm, phân quyền hoặc service/DAO/database.
+- File thay đổi: `src/main/resources/css/app.css`, `PROGRESS.md`, `docs/ui-guidelines.md`.
+- PromotionUiIntegrationTest 2/2 (khi chạy integration), FxmlSmokeIntegrationTest 6 chạy, 0 failure/error, 3 skipped. `mvn -o clean compile` thành công; `mvn -o test`: 298 run, 0 failure/error, 91 skipped; integration chạy lại: 298 run, 0 failure/error/skipped. Một lần integration trước đó crash fork Surefire sau 297 test và đã ghi nhận vào backlog.
+- Chưa quan sát trực tiếp tại 1000×600, 1366×768, 1920×1080/DPI 125%; cần nghiệm thu bảng, dialog create/edit, trạng thái chưa bắt đầu/đang hiệu lực/hết hạn/vô hiệu hóa, validation dài, tooltip và focus bàn phím. Chưa commit/push, chưa bắt đầu Prompt 2.4.3.
+
+## Ngày 10 — Prompt 2.4.3 — Quản lý tài khoản và đổi mật khẩu
+
+- Áp dụng `$unslop` theo Warm Bistro Desktop; rà soát bảng tài khoản, toolbar, trạng thái vai trò/kích hoạt và thao tác hiện có. Bổ sung style scope `.account-dialog` và `.password-dialog`: padding 24px, spacing 12px, surface sáng, controls 38px, validation wrap và footer căn phải.
+- Giữ nguyên PasswordInput che/hiện mật khẩu, validation, loading/disabled state, session, phân quyền ADMIN/STAFF, guard ADMIN cuối cùng và ngăn tự khóa/tự đổi quyền. Không sửa service/DAO/database hoặc REQUIREMENTS.md.
+- File thay đổi: `src/main/resources/fxml/account-form.fxml`, `src/main/resources/fxml/password-dialog.fxml`, `src/main/resources/css/app.css`, `PROGRESS.md`, `docs/ui-guidelines.md`.
+- Test mục tiêu: 24 chạy, 0 failure/error, 6 skipped; `mvn -o clean compile` thành công; `mvn -o test`: 298 run, 0 failure/error, 91 skipped; integration: 298/298, 0 failure/error/skipped.
+- Chưa quan sát trực tiếp tại 1000×600, 1366×768, 1920×1080/DPI 125%; cần nghiệm thu thêm dialog thêm/sửa/reset, đổi mật khẩu ADMIN/STAFF, validation dài, focus bàn phím và STAFF bị chặn route. Crash fork Surefire/NPE Dashboard vẫn ở backlog, không xử lý trong prompt này. Chưa commit/push, chưa bắt đầu Prompt 2.5.
+
+## Ngày 10 — Prompt 2.5 — Lịch sử hóa đơn và thống kê
+
+- Áp dụng `$unslop` theo Warm Bistro Desktop; chuẩn hóa control toolbar lịch sử hóa đơn và bộ lọc thống kê về chiều cao 38px, giữ bảng, phân trang, empty state, tooltip và focus hiện có.
+- Dialog chi tiết hóa đơn dùng style riêng `.history-detail-dialog`: padding 24px, spacing 12px, surface sáng; giữ nguyên snapshot hóa đơn, dữ liệu dòng món và xuất PDF.
+- KPI doanh thu thống kê được nhấn bằng nền nâu than và chữ sáng như Dashboard; các KPI khác, biểu đồ, chú giải, nhóm món và bộ lọc giữ nguyên logic/số liệu.
+- File thay đổi: `src/main/resources/fxml/invoice-history.fxml`, `src/main/resources/fxml/invoice-history-detail.fxml`, `src/main/resources/fxml/statistics.fxml`, `src/main/resources/css/app.css`, `PROGRESS.md`, `docs/ui-guidelines.md`.
+- Test mục tiêu: 34 chạy, 0 failure/error, 3 skipped. `mvn -o clean compile` thành công; `mvn -o test`: 298 run, 0 failure/error, 91 skipped; integration: 298/298, 0 failure/error/skipped.
+- Chưa quan sát trực tiếp tại 1000×600, 1366×768, 1920×1080/DPI 125%; cần nghiệm thu lọc/phân trang, chi tiết/PDF, dữ liệu rỗng, số tiền lớn, tên món dài và keyboard focus. Crash fork Surefire/NPE Dashboard vẫn ở backlog, không xử lý trong prompt này. Chưa commit/push, chưa bắt đầu Prompt 2.6.
+
+## Ngày 10 — Prompt 2.6 — Trợ lý AI
+
+- Áp dụng `$unslop` theo Warm Bistro Desktop: giữ chrome yên, hội thoại phân biệt bằng bố cục và kem ấm, không thêm avatar/ảnh trang trí. Bổ sung icon outline cho nút Gửi và giữ icon tạo hội thoại mới.
+- Tinh chỉnh màu bubble người dùng, vùng nhập và trạng thái; giữ wrap, cuộn độc lập, empty state, câu hỏi gợi ý, loading/error, giới hạn 500 ký tự và hành vi Enter/Shift+Enter.
+- Không thay đổi Gemini/API, system prompt, fallback, dữ liệu thực đơn, session, phân quyền hoặc logic thêm món vào đơn.
+- File thay đổi: `src/main/java/com/foodmanagement/ui/controller/AIChatController.java`, `src/main/resources/css/app.css`, `PROGRESS.md`, `docs/ui-guidelines.md`.
+- Test AI/chatbot/FXML: 84 chạy, 0 failure/error, 4 skipped; `mvn -o clean compile` thành công; `mvn -o test`: 298 run, 0 failure/error, 91 skipped; integration: 298/298, 0 failure/error/skipped.
+- Chưa quan sát trực tiếp tại 1000×600, 1366×768, 1920×1080/DPI 125%; cần nghiệm thu hội thoại rỗng/dài, loading/error, tạo hội thoại mới, chuyển phiên và keyboard focus. Crash fork Surefire/NPE Dashboard vẫn ở backlog, không xử lý trong prompt này. Chưa commit/push, chưa bắt đầu Prompt 2.7.
+
+## Ngày 10 — Prompt 2.7 — Rà soát UX toàn ứng dụng
+
+- Rà soát các style scope Ngày 10, typography, màu Warm Bistro, toolbar/bảng/dialog, focus, loading/empty/error state và selector responsive. Không phát hiện lỗi nhất quán đáng kể cần thay đổi mã nguồn; không thực hiện redesign hoặc refactor CSS rộng.
+- Phát hiện hai selector `.context-menu` trùng lặp trong `app.css` từ các thay đổi trước; xác nhận không gây xung đột hành vi và giữ nguyên để tránh thay đổi ngoài phạm vi.
+- File cập nhật: `PROGRESS.md`, `docs/ui-guidelines.md`. Không sửa mã nguồn chức năng, nghiệp vụ, database, API hoặc test.
+- FxmlSmokeIntegrationTest: 6 chạy, 0 failure/error, 3 skipped. `mvn -o clean compile` thành công; `mvn -o test`: 298 run, 0 failure/error, 91 skipped; integration: 298/298, 0 failure/error/skipped.
+- Chưa quan sát trực tiếp cửa sổ JavaFX tại 1000×600, 1366×768, 1920×1080/DPI 125%; chỉ xác nhận qua FXML/UI smoke và regression. Backlog mức cao: crash fork Surefire/NPE Dashboard (Prompt 3). Mức trung bình: nghiệm thu trực quan responsive/focus toàn ứng dụng. Chưa commit/push, chưa bắt đầu Prompt 3.
+
+## Ngày 10 — Prompt 3 — Tổng kiểm thử và nghiệm thu toàn ứng dụng
+
+- Bảo toàn toàn bộ thay đổi chưa commit, đặc biệt `REQUIREMENTS.md` (không chỉnh sửa/stage/commit). Không có sửa mã nguồn trong Prompt 3.
+- Điều tra NPE `DashboardUiTest`: report hiện tại 6/6 pass; chạy độc lập 5 lần liên tiếp, cả 5 lần đều 6/6 pass. Không còn tái hiện, kết luận **NOT REPRODUCED**; không sửa test/controller.
+- Điều tra crash fork Surefire: dumpstream còn lại chỉ ghi cảnh báo Boot Manifest-JAR/classpath (`'other' has different root`), không có hs_err/JVM crash stack trace. Hai full integration độc lập sau đó đều hoàn tất 298/298, 0 failure/error/skipped; chưa có căn cứ thay đổi Surefire/JVM.
+- FxmlSmokeIntegrationTest: 6 chạy, 0 failure/error, 3 skipped. `mvn -o clean compile`: thành công. `mvn -o test`: 298 run, 0 failure/error, 91 skipped. Full integration lần 1: 298/298, 0/0/0. Full integration lần 2 độc lập: 298/298, 0/0/0. Không gọi Gemini thật.
+- Guard database xác nhận qua test và integration dùng `food_management_test`; không dùng root, không chạy schema/seed. Các fingerprint nội bộ của integration giữ nguyên theo assertion chín bảng. Không có credential read-only của database chính trong workspace để chụp lại fingerprint main trong lượt này; vì vậy không tuyên bố đã đo mới main trước/sau. Snapshot main gần nhất trong Prompt 3.3 vẫn là bằng chứng tham chiếu và không có test nào được phép kết nối main.
+- Kiểm tra process sau suite không còn tiến trình `java`, `javaw` hoặc `mvn` liên quan. Chưa quan sát trực quan JavaFX/DPI; bounds thực tế chưa được đo ngoài smoke test. Backlog cao: điều tra sâu Surefire/JVM nếu tái diễn; trung bình: nghiệm thu thủ công responsive/focus tại 1000×600, 1366×768, 1920×1080 và DPI 125%. Chưa commit/push, chưa bắt đầu Prompt 4.

@@ -96,6 +96,7 @@ public final class AIChatController {
         messageInput.addEventFilter(KeyEvent.KEY_PRESSED, this::handleInputKey);
         messageInput.textProperty().addListener((observable, before, text) -> updateCharacterCount());
         newConversationButton.setGraphic(IconFactory.create(IconFactory.Name.ADD));
+        sendButton.setGraphic(IconFactory.create(IconFactory.Name.SIGN_IN));
         updateCharacterCount();
         restoreConversation();
         updateRequestControls(false);

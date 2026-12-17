@@ -4,26 +4,40 @@
 <BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.MainController" styleClass="app-shell">
     <fx:define><ToggleGroup fx:id="navGroup"/></fx:define>
     <left>
-        <VBox spacing="4" styleClass="sidebar">
+        <VBox styleClass="sidebar">
             <HBox alignment="CENTER_LEFT" spacing="10" styleClass="sidebar-brand">
                 <StackPane fx:id="brandMark" styleClass="brand-mark" accessibleText="Biểu tượng Food Management"/>
-                <VBox spacing="2">
+                <VBox spacing="2" minWidth="0">
                     <Label text="Food Management" styleClass="brand-name"/>
                     <Label text="Quản lý cửa hàng" styleClass="brand-caption"/>
                 </VBox>
             </HBox>
-            <Label text="LÀM VIỆC" styleClass="nav-section-label"/>
-            <ToggleButton fx:id="homeNavButton" toggleGroup="$navGroup" text="Tổng quan" onAction="#showHome" selected="true" maxWidth="Infinity" styleClass="nav-button"/>
-            <ToggleButton fx:id="salesNavButton" toggleGroup="$navGroup" text="Bán hàng" onAction="#showSales" maxWidth="Infinity" styleClass="nav-button"/>
-            <ToggleButton fx:id="historyNavButton" toggleGroup="$navGroup" text="Lịch sử hóa đơn" onAction="#showHistory" maxWidth="Infinity" styleClass="nav-button"/>
-            <ToggleButton fx:id="aiChatNavButton" toggleGroup="$navGroup" text="Trợ lý AI" onAction="#showAIChat" maxWidth="Infinity" styleClass="nav-button"/>
-            <ToggleButton fx:id="statisticsNavButton" toggleGroup="$navGroup" text="Thống kê" onAction="#showStatistics" maxWidth="Infinity" styleClass="nav-button"/>
-            <ToggleButton fx:id="categoriesNavButton" toggleGroup="$navGroup" text="Danh mục" onAction="#showCategories" maxWidth="Infinity" styleClass="nav-button"/>
-            <ToggleButton fx:id="foodsNavButton" toggleGroup="$navGroup" text="Món ăn" onAction="#showFoods" maxWidth="Infinity" styleClass="nav-button"/>
-            <ToggleButton fx:id="promotionsNavButton" toggleGroup="$navGroup" text="Khuyến mại" onAction="#showPromotions" maxWidth="Infinity" styleClass="nav-button"/>
-            <ToggleButton fx:id="tablesNavButton" toggleGroup="$navGroup" text="Bàn phục vụ" onAction="#showRestaurantTables" maxWidth="Infinity" styleClass="nav-button"/>
-            <ToggleButton fx:id="accountsNavButton" toggleGroup="$navGroup" text="Tài khoản" onAction="#showAccounts" maxWidth="Infinity" styleClass="nav-button"/>
-            <Region VBox.vgrow="ALWAYS"/>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS" minHeight="0"
+                        styleClass="sidebar-scroll" accessibleText="Điều hướng chính">
+                <content>
+                    <VBox fx:id="navigationContent" spacing="20" styleClass="sidebar-navigation">
+                        <VBox fx:id="operationsGroup" spacing="4" styleClass="nav-group">
+                            <Label text="VẬN HÀNH" styleClass="nav-section-label"/>
+                            <ToggleButton fx:id="homeNavButton" toggleGroup="$navGroup" text="Tổng quan" onAction="#showHome" selected="true" maxWidth="Infinity" styleClass="nav-button"/>
+                            <ToggleButton fx:id="salesNavButton" toggleGroup="$navGroup" text="Bán hàng" onAction="#showSales" maxWidth="Infinity" styleClass="nav-button"/>
+                            <ToggleButton fx:id="tablesNavButton" toggleGroup="$navGroup" text="Bàn phục vụ" onAction="#showRestaurantTables" maxWidth="Infinity" styleClass="nav-button"/>
+                            <ToggleButton fx:id="historyNavButton" toggleGroup="$navGroup" text="Lịch sử hóa đơn" onAction="#showHistory" maxWidth="Infinity" styleClass="nav-button"/>
+                            <ToggleButton fx:id="aiChatNavButton" toggleGroup="$navGroup" text="Trợ lý AI" onAction="#showAIChat" maxWidth="Infinity" styleClass="nav-button"/>
+                        </VBox>
+                        <VBox fx:id="managementGroup" spacing="4" styleClass="nav-group">
+                            <Label text="QUẢN LÝ" styleClass="nav-section-label"/>
+                            <ToggleButton fx:id="categoriesNavButton" toggleGroup="$navGroup" text="Danh mục" onAction="#showCategories" maxWidth="Infinity" styleClass="nav-button"/>
+                            <ToggleButton fx:id="foodsNavButton" toggleGroup="$navGroup" text="Món ăn" onAction="#showFoods" maxWidth="Infinity" styleClass="nav-button"/>
+                            <ToggleButton fx:id="promotionsNavButton" toggleGroup="$navGroup" text="Khuyến mại" onAction="#showPromotions" maxWidth="Infinity" styleClass="nav-button"/>
+                        </VBox>
+                        <VBox fx:id="administrationGroup" spacing="4" styleClass="nav-group">
+                            <Label text="QUẢN TRỊ" styleClass="nav-section-label"/>
+                            <ToggleButton fx:id="statisticsNavButton" toggleGroup="$navGroup" text="Thống kê" onAction="#showStatistics" maxWidth="Infinity" styleClass="nav-button"/>
+                            <ToggleButton fx:id="accountsNavButton" toggleGroup="$navGroup" text="Tài khoản" onAction="#showAccounts" maxWidth="Infinity" styleClass="nav-button"/>
+                        </VBox>
+                    </VBox>
+                </content>
+            </ScrollPane>
         </VBox>
     </left>
     <center>
@@ -34,9 +48,9 @@
                     <Region HBox.hgrow="ALWAYS"/>
                     <MenuButton fx:id="accountMenu" accessibleText="Tùy chọn tài khoản" styleClass="account-menu">
                         <graphic>
-                            <HBox alignment="CENTER_LEFT" spacing="10">
+                            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="account-menu-content">
                                 <StackPane styleClass="account-avatar"><Label fx:id="accountInitialLabel" styleClass="account-avatar-text"/></StackPane>
-                                <VBox spacing="2">
+                                <VBox spacing="2" maxWidth="156" styleClass="account-identity">
                                     <Label fx:id="fullNameLabel" styleClass="user-name"/>
                                     <Label fx:id="roleLabel" styleClass="user-role"/>
                                 </VBox>
@@ -44,7 +58,8 @@
                         </graphic>
                         <items>
                             <MenuItem fx:id="changePasswordItem" text="Đổi mật khẩu" onAction="#changePassword"/>
-                            <MenuItem fx:id="logoutItem" text="Đăng xuất" onAction="#logout"/>
+                            <SeparatorMenuItem/>
+                            <MenuItem fx:id="logoutItem" text="Đăng xuất" onAction="#logout" styleClass="danger-menu-item"/>
                         </items>
                     </MenuButton>
                 </HBox>

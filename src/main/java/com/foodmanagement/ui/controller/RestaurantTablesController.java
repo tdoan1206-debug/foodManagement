@@ -204,6 +204,8 @@ public final class RestaurantTablesController {
         heading.setMinHeight(32);
         heading.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         Label name = new Label(table.name());
+        name.setGraphic(IconFactory.create(IconFactory.Name.TABLES));
+        name.setGraphicTextGap(8);
         name.getStyleClass().add("restaurant-table-name");
         name.setMinWidth(0);
         name.setMaxWidth(Double.MAX_VALUE);

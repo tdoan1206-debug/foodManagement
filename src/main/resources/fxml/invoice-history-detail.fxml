@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<VBox xmlns:fx="http://javafx.com/fxml/1" fx:id="detailRoot" spacing="12" styleClass="dialog-content"
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:id="detailRoot" spacing="12" styleClass="dialog-content history-detail-dialog"
       fx:controller="com.foodmanagement.ui.controller.InvoiceHistoryDetailController">
     <Label text="Chi tiết hóa đơn" styleClass="dialog-title"/>
     <HBox alignment="CENTER_LEFT" spacing="8">

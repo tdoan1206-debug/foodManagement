@@ -9,7 +9,8 @@ Các nguyên tắc từ $unslop được chuyển sang JavaFX 21, FXML và JavaF
 | Vai trò | Mã màu | Cách dùng |
 |---|---|---|
 | Nhấn chính | #783F16 | Nút chính, focus, vạch mục đang chọn |
-| Nền ứng dụng | #F4F1EB | Canvas và nền điều hướng |
+| Nền ứng dụng | #F4F1EB | Canvas ứng dụng |
+| Nền điều hướng | #F0ECE4 | Sidebar |
 | Bề mặt | #FFFFFF | Form, bảng, thanh trên và hộp thoại |
 | Chữ chính | #292524 | Tiêu đề và nội dung |
 | Chữ phụ | #78716C | Mô tả, nhãn phụ và trạng thái trung tính |
@@ -38,17 +39,24 @@ Các màu là JavaFX looked-up colors khai báo trên .root trong src/main/resou
 
 ### Đăng nhập
 
-- Hai cột theo tỷ lệ 38/62: nhận diện sản phẩm bên trái, form gọn bên phải.
-- Form rộng tối đa khoảng 360px và nằm giữa vùng đăng nhập. Có label rõ, placeholder ngắn, nút hiện/ẩn nằm trong trường mật khẩu, thông báo sát thao tác và trạng thái đang xác thực.
+- Hai cột theo tỷ lệ 42/58: vùng nhận diện nâu than bên trái và form sáng bên phải; sử dụng typography thay cho ảnh khi chưa có tài nguyên bistro phù hợp.
+- Form rộng tối đa khoảng 380px và nằm giữa vùng đăng nhập. Input và nút cao 44px; có label rõ, placeholder ngắn, nút hiện/ẩn nằm trong trường mật khẩu, vùng thông báo dự trữ và trạng thái đang xác thực.
 - Thứ tự bàn phím: tên đăng nhập → mật khẩu → hiện/ẩn → đăng nhập. Hiện/ẩn giữ nội dung, focus và vị trí caret.
 - Không tự điền thông tin demo.
 
 ### Khung chính
 
-- Sidebar rộng khoảng 232px, giữ nhận diện và các chức năng đã hoạt động. Không đưa module tương lai vào điều hướng.
-- Thanh trên cao 62px: tên màn hình bên trái; menu người dùng gồm chữ cái đại diện, tên, vai trò, đổi mật khẩu và đăng xuất ở bên phải. Dùng HBox với vùng co giãn thay vì spacer cố định.
-- STAFF không thấy điều hướng quản lý tài khoản. Mọi kiểm tra quyền vẫn ở Service, không phụ thuộc ẩn nút.
+- Sidebar ưu tiên rộng 232px (giới hạn 220–240px), nhận diện sản phẩm ở đầu và điều hướng cuộn được bên dưới. Nhóm menu theo Vận hành, Quản lý và Quản trị; không đưa module tương lai vào điều hướng.
+- Hàng điều hướng cao 36px, icon cùng cột, khoảng cách nhãn 10px. Active dùng nền caramel và vạch espresso; hover nhẹ hơn active; focus có viền nhìn thấy riêng.
+- Thanh trên cao 60px: tiêu đề màn hình bên trái; menu người dùng gồm chữ cái đại diện, tên, vai trò, đổi mật khẩu và đăng xuất ở bên phải. Dùng HBox với vùng co giãn thay vì spacer cố định.
+- STAFF chỉ thấy nhóm chức năng được cấp trong UI. Kiểm tra quyền vẫn ở Service, không phụ thuộc ẩn nút.
 - Màn hình tổng quan chỉ có lời chào theo tên và thao tác thật theo vai trò. Không có thống kê giả, biểu đồ hoặc dòng tiến độ phát triển.
+
+### Dashboard ADMIN
+
+- KPI giữ bốn chỉ số thực; doanh thu tháng được nhấn bằng nền nâu than. Grid KPI giữ ngưỡng bốn/hai cột hiện có.
+- Khi vùng nội dung rộng từ 920px, biểu đồ và tình trạng phục vụ nằm cạnh nhau theo tỷ lệ 67/33; món bán chạy và hóa đơn theo tỷ lệ 38/62. Vùng hẹp xếp dọc.
+- Trạng thái bàn ADMIN dùng thanh tỷ lệ phân đoạn và danh sách dọc có nhãn, số căn phải; không có bàn thì thanh dùng nền trung tính. Đơn hàng đang mở đặt sau đường phân cách. Top món dùng thanh theo số lượng thực. Nội dung dài, số tiền lớn, focus bảng và DPI cao cần nghiệm thu trực tiếp.
 
 ## Quy chuẩn component
 
@@ -108,3 +116,45 @@ Trợ lý chưa được triển khai. Khi thiết kế giao diện thật, áp 
 - Phân biệt rõ trạng thái đang dùng AI với chế độ gợi ý theo quy tắc dự phòng. Không trình bày nội dung dự phòng như phản hồi AI.
 - Khi cửa sổ hẹp, panel có thể thu gọn hoặc chuyển thành vùng riêng có thể đóng; không chồng lên hoặc làm mất điều khiển bán hàng. Bố cục phải co giãn và hỗ trợ focus bàn phím, nhãn trợ năng.
 - Chỉ tinh chỉnh giao diện chatbot trong phạm vi màn hình bán hàng; không redesign các module hiện có. Thực hiện đánh giá UI và áp dụng `$unslop` trong prompt triển khai/review Ngày 9.
+
+## Dashboard STAFF — Prompt 2.2.3
+
+Dashboard STAFF ưu tiên nhịp thao tác trong ca: ba action tile (Bán hàng, Bàn phục vụ, Lịch sử hóa đơn) dùng icon outline, mô tả ngắn và focus/tooltip rõ ràng. Bốn KPI vận hành giữ breakpoint bốn/hai cột. Tình trạng bàn dùng thanh phân đoạn dữ liệu thực cùng danh sách dọc căn phải, có trạng thái tổng bằng 0; không dùng biểu đồ doanh thu hoặc dữ liệu thống kê ADMIN. Bảng hóa đơn gần nhất giữ đầy đủ trường và căn phải số tiền. Các thành phần sử dụng Warm Bistro Desktop và không tạo route/nghiệp vụ mới.
+
+Ở viewport desktop đủ rộng, Tình trạng phục vụ chiếm khoảng 33% và Hóa đơn gần nhất khoảng 67%; dưới breakpoint 860px hai panel xếp dọc tự nhiên. Ba action tile giữ cùng kích thước 176×64px, chỉ hành động chính Bán hàng dùng nền nâu than. Lối tắt Bàn phục vụ chỉ tái sử dụng route STAFF vốn đã được phân quyền, không cấp thêm quyền.
+
+## Chọn bàn và quản lý bàn — Prompt 2.3.1
+
+Hai màn hình dùng chung ngôn ngữ card: icon bàn outline, tên bàn nổi bật, trạng thái bằng chấm kèm chữ, sức chứa và nhịp padding/chiều cao ổn định. Màn hình chọn bàn có dải tổng quan trạng thái lấy từ dữ liệu thực, còn quản lý bàn giữ bộ lọc, menu CRUD và phân quyền hiện có. Card dùng nền trắng cho bàn trống, viền caramel nhẹ cho bàn đang phục vụ và trung tính cho bàn ngừng hoạt động; không dùng màu làm tín hiệu duy nhất. TilePane/ScrollPane giữ `hbarPolicy=NEVER`, cho phép số cột thích ứng theo chiều rộng và cuộn dọc tự nhiên.
+
+Dialog thêm/sửa bàn dùng style riêng `.restaurant-table-dialog`: padding 24px, surface sáng, nhóm trường cách nhau 12px, ghi chú có chiều cao ổn định và vùng thông báo validation cho phép wrap. Cụm Hủy/Lưu căn phải với khoảng đệm mép dialog; Lưu là primary, Hủy là secondary. Các quy tắc focus, validation và trạng thái bận giữ nguyên.
+
+## CRUD danh mục và món ăn — Prompt 2.4.1
+
+Quy chuẩn CRUD dùng toolbar thấp và rõ: tìm kiếm có icon, bộ lọc đồng nhất, Thêm là primary, Làm mới là secondary. TableView dùng header trung tính, hàng 40px, hover/selected/focus nhẹ, trạng thái luôn có chấm và chữ; giá tiền căn phải, nội dung dài có tooltip. Dialog `.category-dialog`/`.food-dialog` tái sử dụng chuẩn quản lý bàn với padding 24px, surface sáng, nhóm trường 12px, TextArea 84px, ComboBox 38px, validation wrap và footer căn phải. Menu icon có tooltip, thao tác nguy hiểm dùng đỏ trầm có kiểm soát và không thay đổi guard nghiệp vụ.
+
+Màn hình khuyến mại tái sử dụng quy chuẩn này. Trạng thái kích hoạt và hiệu lực thời gian phải là hai thông tin riêng: dùng chữ rõ ràng cho chưa bắt đầu, đang hiệu lực, hết hạn và vô hiệu hóa, không dựa riêng vào màu. Dialog `.promotion-dialog` dùng padding 24px, nhóm trường 12px, controls 38px, nhóm ngày/giờ có nhịp thống nhất, validation wrap và footer căn phải. Không thay đổi công thức giảm giá, mốc thời gian hoặc liên kết món ăn.
+
+## POS — Prompt 2.3.2
+
+POS giữ bố cục desktop hai vùng: thực đơn bên trái và đơn hàng bên phải. Header đơn ưu tiên tên bàn; mã đơn/trạng thái là thông tin phụ. Danh sách món và dòng món đã gọi dùng hàng có nhịp cố định, tên dài được wrap/giới hạn hợp lý, nút icon có tooltip và focus rõ. Tổng tiền căn nhãn trái/số tiền phải, tổng dự kiến nổi bật vừa đủ và Thanh toán là primary toàn chiều rộng. Không dùng ảnh món giả, gradient, card lồng hoặc animation trang trí; vùng nội dung được phép cuộn tự nhiên ở cửa sổ hẹp.
+
+## Thanh toán — Prompt 2.3.3
+
+Dialog thanh toán dùng vùng tổng tiền nền nâu than để tạo điểm neo đáng tin cậy, với tạm tính/khuyến mại/tổng căn phải và số tổng lớn hơn. RadioButton tiền mặt/chuyển khoản được đặt trong tile có border và selected state, nhưng vẫn giữ focus bàn phím và ToggleGroup gốc. Footer dùng padding 16/24/20, Hủy là secondary và Xác nhận thanh toán là primary. Các trạng thái loading, lỗi, thiếu tiền, thành công và PDF không thay đổi logic; không thêm ngân hàng/QR/API giả.
+
+## Tài khoản và đổi mật khẩu — Prompt 2.4.3
+
+Màn hình quản lý tài khoản dùng cùng toolbar, bảng, trạng thái chữ + chỉ báo và focus nhẹ với các màn hình CRUD. Dialog thêm/sửa tài khoản và đổi mật khẩu dùng style riêng `.account-dialog`/`.password-dialog`: padding 24px, spacing 12px, surface sáng, controls cao 38px, thông báo validation có thể wrap và footer căn phải. PasswordInput giữ mặc định che mật khẩu, nút hiện/ẩn có tooltip và focus; không thêm đánh giá độ mạnh hoặc thay đổi chính sách mật khẩu. Toàn bộ guard bảo mật, session và phân quyền giữ nguyên.
+
+## Lịch sử hóa đơn và thống kê — Prompt 2.5
+
+Lịch sử hóa đơn giữ toolbar, bộ lọc ngày/phương thức, bảng, phân trang và empty state hiện có; control lọc dùng cao 38px, số tiền căn phải và thao tác chi tiết/PDF giữ focus, tooltip. Dialog `.history-detail-dialog` dùng padding 24px, spacing 12px, surface sáng; tổng thanh toán được phân cấp rõ và không thay đổi snapshot/PDF. Thống kê giữ bộ lọc preset/tùy chỉnh, biểu đồ doanh thu/phương thức và Top 5; KPI doanh thu là điểm nhấn nền nâu than, các KPI khác trung tính. Không thay đổi công thức, giới hạn ngày, múi giờ, phân quyền hoặc dữ liệu.
+
+## Trợ lý AI — Prompt 2.6
+
+Trợ lý AI dùng chrome yên và nội dung hội thoại làm trọng tâm: bubble người dùng màu kem ấm, phản hồi trợ lý có vạch espresso, nội dung dài tự xuống dòng và vùng hội thoại cuộn độc lập. Empty state giữ câu hỏi gợi ý hiện có; trạng thái loading/lỗi không lộ API key hay stack trace. Composer giữ TextArea, bộ đếm 500 ký tự, Enter/Shift+Enter, disabled state và focus rõ; nút Gửi dùng icon outline, không thêm avatar, ảnh trang trí hoặc animation. Không thay đổi Gemini, fallback, session, phân quyền hay logic thêm món.
+
+## Rà soát UX toàn ứng dụng — Prompt 2.7
+
+Rà soát cuối ưu tiên bảo toàn các màn hình đã nghiệm thu: Warm Bistro Desktop, typography Segoe UI, spacing/radius theo design system, icon outline, focus rõ, trạng thái loading/empty/error và responsive có chủ đích. Không phát hiện điểm không nhất quán đủ lớn để sửa thêm; không refactor `app.css` diện rộng. Việc xác nhận clipping/overlap thực tế ở các viewport và DPI vẫn cần người dùng kiểm tra trên JavaFX thật.

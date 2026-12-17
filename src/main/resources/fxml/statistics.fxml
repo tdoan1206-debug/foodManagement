@@ -22,15 +22,15 @@
         </HBox>
         <VBox spacing="4">
             <Label text="Từ ngày" styleClass="field-label"/>
-            <DatePicker fx:id="startDate" prefWidth="135"/>
+            <DatePicker fx:id="startDate" prefWidth="135" styleClass="date-picker"/>
         </VBox>
         <VBox spacing="4">
             <Label text="Đến ngày" styleClass="field-label"/>
-            <DatePicker fx:id="endDate" prefWidth="135"/>
+            <DatePicker fx:id="endDate" prefWidth="135" styleClass="date-picker"/>
         </VBox>
         <VBox spacing="4">
             <Label text="Nhóm theo" styleClass="field-label"/>
-            <ComboBox fx:id="grouping" prefWidth="125"/>
+            <ComboBox fx:id="grouping" prefWidth="125" styleClass="combo-box"/>
         </VBox>
         <Button fx:id="applyButton" text="Áp dụng" onAction="#apply" styleClass="primary-button"/>
     </FlowPane>
@@ -42,7 +42,7 @@
     <ScrollPane fx:id="reportScroll" visible="false" managed="false" fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="statistics-scroll">
         <VBox fx:id="reportContent" spacing="16">
             <GridPane fx:id="kpiGrid" hgap="10" vgap="10">
-                <VBox fx:id="revenueKpi" spacing="5" styleClass="statistics-kpi">
+                <VBox fx:id="revenueKpi" spacing="5" styleClass="statistics-kpi revenue-kpi">
                     <Label text="Doanh thu thực tế" styleClass="statistics-caption"/>
                     <Label fx:id="revenueValue" styleClass="statistics-value"/>
                 </VBox>

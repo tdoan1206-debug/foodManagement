@@ -27,6 +27,10 @@ Kế hoạch phân kỳ để mỗi giai đoạn có đầu ra rõ ràng. Ngày 
 
 ## Hạng mục đã chốt lịch
 
+### Ngày 10 — Hoàn thiện UI/UX
+
+Đã hoàn tất với kết luận PASS WITH WARNINGS. Phạm vi gồm chuẩn hóa Warm Bistro Desktop và `$unslop` trên login, shell, Dashboard ADMIN/STAFF, bàn, POS, thanh toán, CRUD, tài khoản, đổi mật khẩu, lịch sử hóa đơn, thống kê và trợ lý AI; sau đó rà soát UX toàn ứng dụng. Build thành công; unit suite 298 test với 91 skipped; hai full integration độc lập đều 298/298, không failure/error/skipped. Các giới hạn nghiệm thu trực quan viewport/DPI và fingerprint database chính được ghi trong `PROGRESS.md`. Ngày 11 chưa bắt đầu.
+
 - **Ngày 8 hoàn tất.** Lịch sử hóa đơn, thống kê và Dashboard đã được nghiệm thu. Review và xác minh dữ liệu hoàn tất, kết quả trong `PROGRESS.md`.
 
 - **Ngày 6 hoàn tất.** Tất cả Prompt 2.1–2.6 đã được triển khai và nghiệm thu; Prompt 3 review/tổng kiểm thử đạt PASS WITH WARNINGS; Prompt 4 hoàn thiện tài liệu và kết thúc Ngày 6. Không bắt đầu nghiệp vụ Ngày 7 trong đợt này.

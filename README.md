@@ -4,7 +4,7 @@
 
 ## Trạng thái
 
-**Ngày 9 hoàn thành, PASS WITH WARNINGS.** Ứng dụng có trợ lý Gemini gợi ý món, local fallback, chatbot JavaFX và luồng xác nhận thêm combo vào POS. Full regression đạt 297/297 PASS; xem kết quả, baseline database và giới hạn trong [PROGRESS.md](PROGRESS.md). Ngày 10 chưa bắt đầu.
+**Ngày 10 hoàn thành, PASS WITH WARNINGS.** Toàn bộ UI/UX desktop được chuẩn hóa theo Warm Bistro Desktop bằng `$unslop`: login, shell, Dashboard ADMIN/STAFF, bàn, POS, thanh toán, CRUD, tài khoản, lịch sử hóa đơn, thống kê và trợ lý AI. DashboardUiTest chạy độc lập 5 lần đều 6/6; unit suite 298 test với 91 skipped; hai full integration độc lập đều 298/298, không failure/error/skipped. Chưa nghiệm thu trực quan đầy đủ ở các viewport/DPI; chưa đo mới fingerprint database chính do thiếu credential read-only phù hợp. Xem chi tiết trong [PROGRESS.md](PROGRESS.md). Ngày 11 chưa bắt đầu.
 
 ADMIN xem thống kê doanh thu trước/sau giảm giá, số và giá trị trung bình hóa đơn, số lượng món, phương thức thanh toán, biểu đồ theo ngày/tháng và top món. Khoảng thống kê tối đa 366 ngày theo giờ Asia/Ho_Chi_Minh. Dashboard ADMIN có KPI kinh doanh, biểu đồ 7 ngày, top 5 món tháng, trạng thái bàn và hóa đơn gần nhất. Dashboard STAFF hiển thị thông tin phục vụ, đơn OPEN và hóa đơn gần nhất, không tải báo cáo doanh thu hoặc top món. Cả hai có làm mới và điều hướng nhanh.
 

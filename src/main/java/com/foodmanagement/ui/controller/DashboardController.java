@@ -34,14 +34,17 @@ public final class DashboardController {
     private Consumer<Destination> navigation = destination -> { };
     private boolean attached = true, loading, wide;
     private long generation;
+    private GridPane overviewRow, detailRow;
+    private boolean widePanels;
 
-    @FXML private VBox viewRoot, stateBox, dashboardContent, chartSection, operationsSection, topSection;
+    @FXML private VBox viewRoot, stateBox, dashboardContent, chartSection, operationsSection, topSection, recentSection;
     @FXML private ScrollPane dashboardScroll;
     @FXML private Label titleLabel, welcomeLabel, dateLabel, stateLabel, inconsistencyLabel;
     @FXML private ProgressIndicator loadingIndicator;
     @FXML private Button refreshButton, allHistoryButton;
     @FXML private GridPane kpiGrid;
-    @FXML private FlowPane quickActions, operationsValues;
+    @FXML private FlowPane quickActions;
+    @FXML private VBox operationsValues;
     @FXML private TableView<InvoiceHistoryEntry> recentTable;
 
     public DashboardController(DashboardService dashboard, SessionManager sessions) {
@@ -53,12 +56,14 @@ public final class DashboardController {
 
     @FXML private void initialize() {
         session = sessions.requireSession();
+        if (isAdmin()) configureAdminLayout();
+        else configureStaffLayout();
         titleLabel.setText(isAdmin() ? "Tổng quan kinh doanh" : "Tổng quan phục vụ");
         welcomeLabel.setText("Xin chào, " + session.fullName());
         dateLabel.setText(DATE.format(LocalDate.now(StatisticsService.BUSINESS_ZONE)));
         refreshButton.setGraphic(IconFactory.create(IconFactory.Name.REFRESH));
         addAction("Bán hàng", IconFactory.Name.SALES, Destination.SALES, true);
-        if (isAdmin()) addAction("Quản lý bàn", IconFactory.Name.TABLES, Destination.TABLES, false);
+        addAction("Bàn phục vụ", IconFactory.Name.TABLES, Destination.TABLES, false);
         addAction("Lịch sử hóa đơn", IconFactory.Name.RECEIPT, Destination.HISTORY, false);
         if (isAdmin()) addAction("Thống kê", IconFactory.Name.STATISTICS, Destination.STATISTICS, false);
         allHistoryButton.setGraphic(IconFactory.create(IconFactory.Name.RECEIPT));
@@ -76,17 +81,98 @@ public final class DashboardController {
 
     private boolean isAdmin() { return session.role() == RoleCode.ADMIN; }
 
+    private void configureAdminLayout() {
+        overviewRow = new GridPane();
+        detailRow = new GridPane();
+        overviewRow.setHgap(12); overviewRow.setVgap(12);
+        detailRow.setHgap(12); detailRow.setVgap(12);
+        dashboardContent.getChildren().removeAll(chartSection, operationsSection, topSection, recentSection);
+        dashboardContent.getChildren().addAll(overviewRow, detailRow);
+        dashboardContent.widthProperty().addListener((o, old, width) ->
+                Platform.runLater(() -> arrangePanels(dashboardContent.getWidth() >= 920)));
+        arrangePanels(false);
+    }
+
+    private void configureStaffLayout() {
+        overviewRow = new GridPane();
+        overviewRow.setHgap(12);
+        overviewRow.setVgap(12);
+        dashboardContent.getChildren().removeAll(operationsSection, recentSection);
+        dashboardContent.getChildren().add(overviewRow);
+        dashboardContent.widthProperty().addListener((o, old, width) ->
+                Platform.runLater(() -> arrangeStaffPanels(dashboardContent.getWidth() >= 860)));
+        arrangeStaffPanels(false);
+    }
+
+    private void arrangeStaffPanels(boolean useColumns) {
+        if (widePanels == useColumns && !overviewRow.getChildren().isEmpty()) return;
+        widePanels = useColumns;
+        overviewRow.getChildren().clear();
+        overviewRow.getColumnConstraints().clear();
+        ColumnConstraints first = new ColumnConstraints();
+        first.setPercentWidth(useColumns ? 33 : 100);
+        overviewRow.getColumnConstraints().add(first);
+        if (useColumns) {
+            ColumnConstraints second = new ColumnConstraints();
+            second.setPercentWidth(67);
+            overviewRow.getColumnConstraints().add(second);
+        }
+        operationsSection.setMinWidth(0);
+        recentSection.setMinWidth(0);
+        overviewRow.add(operationsSection, 0, 0);
+        overviewRow.add(recentSection, useColumns ? 1 : 0, useColumns ? 0 : 1);
+    }
+
+    private void arrangePanels(boolean useColumns) {
+        if (widePanels == useColumns && !overviewRow.getChildren().isEmpty()) return;
+        widePanels = useColumns;
+        arrangePair(overviewRow, chartSection, operationsSection, useColumns, 67);
+        arrangePair(detailRow, topSection, recentSection, useColumns, 38);
+    }
+
+    private void arrangePair(GridPane grid, Region first, Region second, boolean columns, double firstPercent) {
+        grid.getChildren().clear();
+        grid.getColumnConstraints().clear();
+        ColumnConstraints firstColumn = new ColumnConstraints();
+        firstColumn.setPercentWidth(columns ? firstPercent : 100);
+        grid.getColumnConstraints().add(firstColumn);
+        if (columns) {
+            ColumnConstraints secondColumn = new ColumnConstraints();
+            secondColumn.setPercentWidth(100 - firstPercent);
+            grid.getColumnConstraints().add(secondColumn);
+        }
+        first.setMinWidth(0); second.setMinWidth(0);
+        grid.add(first, 0, 0);
+        grid.add(second, columns ? 1 : 0, columns ? 0 : 1);
+    }
+
     private void addAction(String label, IconFactory.Name icon, Destination destination, boolean primary) {
         Button button = new Button(label, IconFactory.create(icon));
         button.setId("dashboard" + destination.name() + "Action");
         button.getStyleClass().add(primary ? "primary-button" : "secondary-button");
+        if (!isAdmin()) {
+            button.getStyleClass().add("dashboard-action-tile");
+            button.setTooltip(new Tooltip(actionDescription(destination)));
+            button.setContentDisplay(ContentDisplay.TOP);
+            button.setGraphicTextGap(6);
+            button.setAccessibleHelp(actionDescription(destination));
+        }
         button.setOnAction(event -> navigate(destination));
         quickActions.getChildren().add(button);
     }
 
+    private String actionDescription(Destination destination) {
+        return switch (destination) {
+            case SALES -> "Mở đơn và thanh toán";
+            case TABLES -> "Xem tình trạng bàn";
+            case HISTORY -> "Tra cứu hóa đơn đã thanh toán";
+            case STATISTICS -> "";
+        };
+    }
+
     private void navigate(Destination destination) {
         if (sessions.current().orElse(null) != session) return;
-        if ((destination == Destination.TABLES || destination == Destination.STATISTICS) && !isAdmin()) return;
+        if (destination == Destination.STATISTICS && !isAdmin()) return;
         navigation.accept(destination);
     }
 
@@ -156,6 +242,7 @@ public final class DashboardController {
         if (data instanceof DashboardData.Admin admin && isAdmin()) {
             addKpi("Doanh thu hôm nay", money(admin.today().revenue()));
             addKpi("Doanh thu tháng này", money(admin.month().revenue()));
+            kpiGrid.getChildren().getLast().getStyleClass().add("dashboard-kpi-featured");
             addKpi("Hóa đơn hôm nay", Long.toString(admin.today().invoiceCount()));
             addKpi("Đơn đang mở", Long.toString(ops.openOrders()));
             renderChart(admin);
@@ -171,11 +258,45 @@ public final class DashboardController {
         }
         kpiGrid.getColumnConstraints().clear();
         arrangeKpis(kpiGrid.getWidth() >= 700);
-        operationsValues.getChildren().addAll(
-                operation("Bàn trống", ops.availableTables(), "dashboard-available"),
-                operation("Đang phục vụ", ops.occupiedTables(), "dashboard-occupied"),
-                operation("Ngừng hoạt động", ops.inactiveTables(), "dashboard-inactive"),
-                operation("Đơn OPEN", ops.openOrders(), null));
+        if (isAdmin()) {
+            long total = ops.availableTables() + ops.occupiedTables() + ops.inactiveTables();
+            operationsValues.getChildren().add(statusRow("Tổng số bàn", total, null));
+            HBox strip = new HBox();
+            strip.setId("dashboardTableDistribution");
+            strip.getStyleClass().add("dashboard-distribution");
+            long[] counts = {ops.availableTables(), ops.occupiedTables(), ops.inactiveTables()};
+            String[] colors = {"dashboard-available", "dashboard-occupied", "dashboard-inactive"};
+            if (total == 0) {
+                Region empty = new Region();
+                empty.getStyleClass().add("dashboard-distribution-empty");
+                HBox.setHgrow(empty, Priority.ALWAYS);
+                strip.getChildren().add(empty);
+            } else {
+                for (int i = 0; i < counts.length; i++) {
+                    if (counts[i] == 0) continue;
+                    Region segment = new Region();
+                    segment.getStyleClass().add(colors[i]);
+                    segment.setMinWidth(0);
+                    segment.prefWidthProperty().bind(strip.widthProperty().multiply((double) counts[i] / total));
+                    strip.getChildren().add(segment);
+                }
+            }
+            operationsValues.getChildren().add(strip);
+            operationsValues.getChildren().addAll(
+                    statusRow("Bàn trống", ops.availableTables(), "dashboard-available"),
+                    statusRow("Đang phục vụ", ops.occupiedTables(), "dashboard-occupied"),
+                    statusRow("Ngừng hoạt động", ops.inactiveTables(), "dashboard-inactive"),
+                    new Separator(), statusRow("Đơn hàng đang mở", ops.openOrders(), null));
+        } else {
+            long total = ops.availableTables() + ops.occupiedTables() + ops.inactiveTables();
+            HBox strip = distributionStrip(total, ops);
+            operationsValues.getChildren().add(strip);
+            operationsValues.getChildren().addAll(
+                    statusRow("Bàn trống", ops.availableTables(), "dashboard-available"),
+                    statusRow("Đang phục vụ", ops.occupiedTables(), "dashboard-occupied"),
+                    statusRow("Ngừng hoạt động", ops.inactiveTables(), "dashboard-inactive"),
+                    new Separator(), statusRow("Đơn đang mở", ops.openOrders(), null));
+        }
         boolean inconsistent = ops.inactiveTablesWithOpenOrders() > 0;
         inconsistencyLabel.setText(inconsistent ? ops.inactiveTablesWithOpenOrders()
                 + " bàn ngừng hoạt động vẫn có đơn OPEN. Vui lòng kiểm tra." : "");
@@ -183,6 +304,28 @@ public final class DashboardController {
         recentTable.getItems().setAll(data.recentInvoices());
         show(stateBox, false);
         show(dashboardScroll, true);
+    }
+
+    private HBox distributionStrip(long total, DashboardOperations ops) {
+        HBox strip = new HBox();
+        strip.setId("dashboardTableDistribution");
+        strip.getStyleClass().add("dashboard-distribution");
+        long[] counts = {ops.availableTables(), ops.occupiedTables(), ops.inactiveTables()};
+        String[] colors = {"dashboard-available", "dashboard-occupied", "dashboard-inactive"};
+        if (total == 0) {
+            Region empty = new Region();
+            empty.getStyleClass().add("dashboard-distribution-empty");
+            HBox.setHgrow(empty, Priority.ALWAYS);
+            strip.getChildren().add(empty);
+        } else for (int i = 0; i < counts.length; i++) {
+            if (counts[i] == 0) continue;
+            Region segment = new Region();
+            segment.getStyleClass().add(colors[i]);
+            segment.setMinWidth(0);
+            segment.prefWidthProperty().bind(strip.widthProperty().multiply((double) counts[i] / total));
+            strip.getChildren().add(segment);
+        }
+        return strip;
     }
 
     private void addKpi(String title, String value) {
@@ -225,6 +368,18 @@ public final class DashboardController {
         return row;
     }
 
+    private HBox statusRow(String title, long count, String color) {
+        HBox row = operation(title, count, color);
+        row.getStyleClass().add("dashboard-status-row");
+        row.setMaxWidth(Double.MAX_VALUE);
+        Label value = (Label) row.getChildren().getLast();
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        row.getChildren().add(row.getChildren().size() - 1, spacer);
+        value.setMinWidth(Region.USE_PREF_SIZE);
+        return row;
+    }
+
     private void renderChart(DashboardData.Admin admin) {
         NumberAxis amount = new NumberAxis();
         amount.setLabel("VNĐ");
@@ -240,9 +395,9 @@ public final class DashboardController {
         chart.setAnimated(false);
         chart.setLegendVisible(false);
         chart.setBarGap(4);
-        chart.setCategoryGap(12);
-        chart.setPrefHeight(260);
-        chart.setMinHeight(220);
+        chart.setCategoryGap(28);
+        chart.setPrefHeight(220);
+        chart.setMinHeight(200);
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         for (RevenuePoint point : admin.week()) {
             var bar = new XYChart.Data<String, Number>(DAY.format(point.date()), point.revenue().doubleValue());
@@ -266,6 +421,7 @@ public final class DashboardController {
             topSection.getChildren().add(new Label("Chưa có món bán trong tháng"));
         } else {
             int rank = 0;
+            long maxQuantity = admin.bestSellers().stream().mapToLong(BestSellingFood::quantity).max().orElse(0);
             for (BestSellingFood food : admin.bestSellers()) {
                 Label index = new Label(Integer.toString(++rank));
                 index.getStyleClass().add("dashboard-rank");
@@ -278,6 +434,10 @@ public final class DashboardController {
                 HBox row = new HBox(8, index, name, quantity);
                 row.setAlignment(Pos.CENTER_LEFT);
                 row.getStyleClass().add("dashboard-list-row");
+                ProgressBar bar = new ProgressBar(maxQuantity > 0 ? Math.max(0, (double) food.quantity() / maxQuantity) : 0);
+                bar.getStyleClass().add("dashboard-rank-bar");
+                bar.setMinWidth(48); bar.setPrefWidth(64); bar.setMaxWidth(64);
+                row.getChildren().add(bar);
                 topSection.getChildren().add(row);
             }
         }

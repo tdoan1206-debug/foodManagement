@@ -32,6 +32,8 @@ public final class MainController {
     @FXML private Label roleLabel;
     @FXML private Label accountInitialLabel;
     @FXML private StackPane brandMark;
+    @FXML private VBox managementGroup;
+    @FXML private VBox administrationGroup;
     @FXML private ToggleButton homeNavButton;
     @FXML private ToggleButton categoriesNavButton;
     @FXML private ToggleButton foodsNavButton;
@@ -80,6 +82,10 @@ public final class MainController {
         changePasswordItem.setGraphic(IconFactory.create(IconFactory.Name.KEY));
         logoutItem.setGraphic(IconFactory.create(IconFactory.Name.LOGOUT));
         boolean isAdmin = session.role() == RoleCode.ADMIN;
+        managementGroup.setVisible(isAdmin);
+        managementGroup.setManaged(isAdmin);
+        administrationGroup.setVisible(isAdmin);
+        administrationGroup.setManaged(isAdmin);
         statisticsNavButton.setVisible(isAdmin);
         statisticsNavButton.setManaged(isAdmin);
         categoriesNavButton.setVisible(isAdmin);

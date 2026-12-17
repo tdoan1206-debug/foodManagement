@@ -84,7 +84,7 @@ class DashboardUiTest {
             assertFalse(visible("chartSection"));
             assertFalse(visible("topSection"));
             assertNull(shell.lookup("#dashboardSTATISTICSAction"));
-            assertNull(shell.lookup("#dashboardTABLESAction"));
+        assertNotNull(shell.lookup("#dashboardTABLESAction"));
             assertFalse(node("statisticsNavButton", ToggleButton.class).isVisible());
             assertEquals(4, node("kpiGrid", GridPane.class).getChildren().size());
             node("dashboardHISTORYAction", Button.class).fire();
@@ -96,6 +96,44 @@ class DashboardUiTest {
         fx(() -> { node("dashboardSALESAction", Button.class).fire(); return null; });
         assertEquals("Bán hàng", fx(() -> label("sectionTitle")));
         assertEquals(0, fixture.statisticsCalls.get());
+    }
+
+    @Test void operationRowsAndDistributionFitCardAtDesktopAndSmallWidths() throws Exception {
+        open(RoleCode.ADMIN);
+        awaitDashboard();
+        for (int width : new int[]{1000, 1366, 1920}) {
+            fx(() -> { stage.setWidth(width); stage.setHeight(width == 1000 ? 600 : 768); return null; });
+            await(() -> Math.abs(stage.getWidth() - width) < 2);
+            fx(() -> {
+                shell.applyCss(); shell.layout();
+                var card = node("operationsSection", javafx.scene.layout.VBox.class);
+                var content = node("operationsValues", javafx.scene.layout.VBox.class);
+                var bounds = card.localToScene(card.getBoundsInLocal());
+                assertTrue(content.getWidth() > 0);
+                for (var child : content.getChildren()) {
+                    var b = child.localToScene(child.getBoundsInLocal());
+                    assertTrue(b.getMinX() >= bounds.getMinX() - 1 && b.getMaxX() <= bounds.getMaxX() + 1,
+                            "Operation content outside card: " + child);
+                    if (child instanceof javafx.scene.layout.Pane pane) {
+                        for (var item : pane.getChildren()) {
+                            var itemBounds = item.localToScene(item.getBoundsInLocal());
+                            assertTrue(itemBounds.getMinX() >= bounds.getMinX() - 1
+                                    && itemBounds.getMaxX() <= bounds.getMaxX() + 1,
+                                    "Operation item outside card: " + item);
+                        }
+                    }
+                }
+                assertEquals(3, node("dashboardTableDistribution", javafx.scene.layout.HBox.class).getChildren().size());
+                return null;
+            });
+        }
+        fixture.empty = true;
+        fx(() -> { node("refreshButton", Button.class).fire(); return null; });
+        awaitDashboard();
+        fx(() -> {
+            assertEquals(1, node("dashboardTableDistribution", javafx.scene.layout.HBox.class).getChildren().size());
+            return null;
+        });
     }
 
     @Test void refreshEmptyFailureRecoveryAndSmallWindow() throws Exception {

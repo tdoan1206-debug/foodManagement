@@ -13,19 +13,19 @@
     <FlowPane hgap="10" vgap="10" alignment="CENTER_LEFT" styleClass="history-filters">
         <VBox spacing="4">
             <Label text="Mã hóa đơn" styleClass="field-label"/>
-            <TextField fx:id="invoiceSearch" promptText="Nhập mã hóa đơn" prefWidth="175" onAction="#applyFilters"/>
+            <TextField fx:id="invoiceSearch" promptText="Nhập mã hóa đơn" prefWidth="175" onAction="#applyFilters" styleClass="text-input"/>
         </VBox>
         <VBox spacing="4">
             <Label text="Từ ngày" styleClass="field-label"/>
-            <DatePicker fx:id="startDate" promptText="Chọn ngày" prefWidth="135"/>
+            <DatePicker fx:id="startDate" promptText="Chọn ngày" prefWidth="135" styleClass="date-picker"/>
         </VBox>
         <VBox spacing="4">
             <Label text="Đến ngày" styleClass="field-label"/>
-            <DatePicker fx:id="endDate" promptText="Chọn ngày" prefWidth="135"/>
+            <DatePicker fx:id="endDate" promptText="Chọn ngày" prefWidth="135" styleClass="date-picker"/>
         </VBox>
         <VBox spacing="4">
             <Label text="Thanh toán" styleClass="field-label"/>
-            <ComboBox fx:id="paymentFilter" prefWidth="145"/>
+            <ComboBox fx:id="paymentFilter" prefWidth="145" styleClass="combo-box"/>
         </VBox>
         <HBox spacing="8" alignment="BOTTOM_LEFT">
             <Button fx:id="applyButton" text="Tìm kiếm" onAction="#applyFilters" styleClass="primary-button"/>
