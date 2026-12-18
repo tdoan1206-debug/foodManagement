@@ -27,6 +27,7 @@
     <TableView fx:id="foodTable" VBox.vgrow="ALWAYS" accessibleText="Danh sách món ăn"
                styleClass="foods-table">
         <columns>
+            <TableColumn fx:id="imageColumn" text="Ảnh" prefWidth="76" minWidth="68" maxWidth="88" sortable="false"/>
             <TableColumn fx:id="idColumn" text="Mã" prefWidth="68" minWidth="58" maxWidth="78"/>
             <TableColumn fx:id="nameColumn" text="Tên món ăn" prefWidth="205" minWidth="140"/>
             <TableColumn fx:id="categoryColumn" text="Danh mục" prefWidth="172" minWidth="125"/>

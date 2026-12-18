@@ -32,3 +32,29 @@ Desktop.ini
 
 # Original report contains personal information; keep it local.
 /Nhóm13_Phát triển phần mềm ứng dụng.docx
+
+# Demo-only image assets with unverified redistribution rights.
+# Keep the files locally; do not ignore the whole image directories.
+src/main/resources/images/categories/category-1-mon-chinh.jpg
+src/main/resources/images/categories/category-2-mon-an-nhe.jpg
+src/main/resources/images/categories/category-3-do-uong.jpg
+src/main/resources/images/categories/category-4-trang-mieng.jpg
+src/main/resources/images/categories/category-5-mon-chay.jpg
+src/main/resources/images/foods/food-1-com-ga-nuong.jpg
+src/main/resources/images/foods/food-4-bun-cha-ha-noi.jpg
+src/main/resources/images/foods/food-5-mi-xao-hai-san.jpg
+src/main/resources/images/foods/food-6-com-chien-duong-chau.jpg
+src/main/resources/images/foods/food-10-khoai-tay-chien.jpg
+src/main/resources/images/foods/food-12-salad-rau-tron.jpg
+src/main/resources/images/foods/food-13-tra-dao-cam-sa.jpg
+src/main/resources/images/foods/food-14-ca-phe-sua-da.jpg
+src/main/resources/images/foods/food-15-nuoc-ep-cam
+src/main/resources/images/foods/food-16-tra-tac.jpg
+src/main/resources/images/foods/food-17-nuoc-suoi.png
+src/main/resources/images/foods/food-18-sinh-to-bo.jpg
+src/main/resources/images/foods/food-19-banh-flan.png
+src/main/resources/images/foods/food-20-che-khuc-bach.jpg
+src/main/resources/images/foods/food-21-rau-cau-dua.jpg
+src/main/resources/images/foods/food-22-dau-hu-sot-nam.jpg
+src/main/resources/images/foods/food-23-com-chien-rau-cu.jpg
+src/main/resources/images/foods/food-24-bun-xao-chay.jpg

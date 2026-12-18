@@ -67,12 +67,16 @@ public final class CategoryService {
     }
 
     public Category create(String name, String description) throws SQLException {
+        return create(name, description, null);
+    }
+
+    public Category create(String name, String description, String imagePath) throws SQLException {
         requireActiveAdmin();
         String validName = validateName(name);
         String validDescription = validateDescription(description);
         if (categories.nameExists(validName, null)) throw duplicateName();
         try {
-            long id = categories.create(validName, validDescription);
+            long id = categories.create(validName, validDescription, imagePath);
             return categories.findById(id).orElseThrow(() -> new SQLException("Không tìm thấy danh mục vừa tạo."));
         } catch (SQLException exception) {
             if (isDuplicateKey(exception)) throw duplicateName();
@@ -81,13 +85,17 @@ public final class CategoryService {
     }
 
     public void update(long id, String name, String description) throws SQLException {
+        update(id, name, description, null);
+    }
+
+    public void update(long id, String name, String description, String imagePath) throws SQLException {
         requireActiveAdmin();
         validateId(id);
         String validName = validateName(name);
         String validDescription = validateDescription(description);
         if (categories.nameExists(validName, id)) throw duplicateName();
         try {
-            if (!categories.update(id, validName, validDescription)) {
+            if (!categories.update(id, validName, validDescription, imagePath)) {
                 throw new BusinessException("Không tìm thấy danh mục cần cập nhật.");
             }
         } catch (SQLException exception) {

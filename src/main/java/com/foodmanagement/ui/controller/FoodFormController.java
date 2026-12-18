@@ -6,6 +6,8 @@ import com.foodmanagement.model.Promotion;
 import com.foodmanagement.security.RoleCode;
 import com.foodmanagement.security.SessionManager;
 import com.foodmanagement.service.FoodService;
+import com.foodmanagement.service.ImageLoader;
+import com.foodmanagement.service.ImageStorageService;
 import com.foodmanagement.ui.AppNavigator;
 import com.foodmanagement.ui.IconFactory;
 import com.foodmanagement.ui.UiDialogs;
@@ -21,13 +23,18 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.control.Tooltip;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
+import javafx.stage.FileChooser;
+import java.io.File;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -41,6 +48,8 @@ public final class FoodFormController {
     private final FoodService foods;
     private final SessionManager sessions;
     private final AppNavigator navigator;
+    private final ImageStorageService imageStorage = new ImageStorageService();
+    private final ImageLoader imageLoader = new ImageLoader(imageStorage);
     private boolean editMode;
     private boolean busy;
     private boolean saving;
@@ -58,7 +67,10 @@ public final class FoodFormController {
     @FXML private ComboBox<CategoryChoice> categoryCombo;
     @FXML private TextField priceField;
     @FXML private TextArea descriptionField;
-    @FXML private TextField imagePathField;
+    @FXML private ImageView imagePreview;
+    @FXML private Label imageFileLabel;
+    @FXML private Button chooseImageButton;
+    @FXML private Button clearImageButton;
     @FXML private ComboBox<PromotionChoice> promotionCombo;
     @FXML private CheckBox availableCheckBox;
     @FXML private Label messageLabel;
@@ -75,10 +87,12 @@ public final class FoodFormController {
     private void initialize() {
         nameField.setTextFormatter(limitCodePoints(120));
         descriptionField.setTextFormatter(limitCodePoints(500));
-        imagePathField.setTextFormatter(limitCodePoints(500));
         priceField.setTextFormatter(new TextFormatter<String>(change ->
                 change.getControlNewText().matches("[0-9]{0,20}(\\.[0-9]{0,2})?") ? change : null));
         saveButton.setGraphic(IconFactory.create(IconFactory.Name.CHECK));
+        chooseImageButton.setGraphic(IconFactory.create(IconFactory.Name.FOOD));
+        clearImageButton.setGraphic(IconFactory.create(IconFactory.Name.DELETE));
+        imagePreview.setImage(imageLoader.loadFood(null, 112, 84));
         dialogRoot.sceneProperty().addListener((observable, oldScene, newScene) -> {
             if (newScene == null) return;
             newScene.windowProperty().addListener((windowObservable, oldWindow, newWindow) -> guardCloseWhileSaving(newWindow));
@@ -105,7 +119,9 @@ public final class FoodFormController {
         nameField.setText(food.name());
         priceField.setText(food.price().toPlainString());
         descriptionField.setText(food.description());
-        imagePathField.setText(food.imagePath());
+        selectedImagePath = food.imagePath();
+        imageWasCleared = false;
+        showImage(food.imagePath());
         availableCheckBox.setSelected(food.available());
         loadOptions();
     }
@@ -181,7 +197,7 @@ public final class FoodFormController {
         String name = nameField.getText();
         String priceText = priceField.getText();
         String description = descriptionField.getText();
-        String imagePath = imagePathField.getText();
+        String imagePath = imageWasCleared ? null : selectedImagePath;
         CategoryChoice category = categoryCombo.getValue();
         PromotionChoice promotion = promotionCombo.getValue();
         if (name == null || name.isBlank()) {
@@ -220,10 +236,12 @@ public final class FoodFormController {
         setBusy(true);
         clearMessage();
         messageLabel.setText("Đang lưu…");
+        AtomicReference<String> savedImagePath = new AtomicReference<>(imagePath);
         UiTaskRunner.run(() -> {
-            if (editMode) foods.update(foodId, name, selectedCategoryId, price, description, imagePath,
+            if (pendingImage != null) savedImagePath.set(imageStorage.store(pendingImage.toPath(), "foods"));
+            if (editMode) foods.update(foodId, name, selectedCategoryId, price, description, savedImagePath.get(),
                     promotionId, available);
-            else foods.create(name, selectedCategoryId, price, description, imagePath, promotionId, available);
+            else foods.create(name, selectedCategoryId, price, description, savedImagePath.get(), promotionId, available);
         }, () -> {
             if (disposed) return;
             saving = false;
@@ -248,6 +266,45 @@ public final class FoodFormController {
     @FXML
     private void cancel() {
         if (!saving) close();
+    }
+
+    private String selectedImagePath;
+    private File pendingImage;
+    private boolean imageWasCleared;
+
+    @FXML
+    private void chooseImage() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Chọn ảnh món ăn");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                "Ảnh món ăn (*.png, *.jpg, *.jpeg, *.webp)", "*.png", "*.jpg", "*.jpeg", "*.webp"));
+        Window owner = imagePreview.getScene() == null ? null : imagePreview.getScene().getWindow();
+        File chosen = chooser.showOpenDialog(owner);
+        if (chosen == null) return;
+        try {
+            imageStorage.validate(chosen.toPath());
+            pendingImage = chosen;
+            imageWasCleared = false;
+            // The preview is loaded directly from the selected file; it is stored only on Save.
+            imagePreview.setImage(new javafx.scene.image.Image(chosen.toURI().toString(), 112, 84, true, true));
+            imageFileLabel.setText(chosen.getName());
+        } catch (Exception exception) {
+            pendingImage = null;
+            setError("Không thể dùng ảnh đã chọn: " + exception.getMessage());
+        }
+    }
+
+    @FXML
+    private void clearImage() {
+        pendingImage = null;
+        selectedImagePath = null;
+        imageWasCleared = true;
+        showImage(null);
+    }
+
+    private void showImage(String path) {
+        imagePreview.setImage(imageLoader.loadFood(editMode ? foodId : 0, path, 112, 84));
+        imageFileLabel.setText(path == null || path.isBlank() ? "Ảnh mặc định" : Path.of(path).getFileName().toString());
     }
 
     private static TextFormatter<String> limitCodePoints(int maximum) {
@@ -289,7 +346,8 @@ public final class FoodFormController {
         categoryCombo.setDisable(value);
         priceField.setDisable(value);
         descriptionField.setDisable(value);
-        imagePathField.setDisable(value);
+        chooseImageButton.setDisable(value);
+        clearImageButton.setDisable(value);
         promotionCombo.setDisable(value);
         availableCheckBox.setDisable(value);
     }

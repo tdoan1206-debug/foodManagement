@@ -4,6 +4,7 @@ import com.foodmanagement.model.Category;
 import com.foodmanagement.security.RoleCode;
 import com.foodmanagement.security.SessionManager;
 import com.foodmanagement.service.CategoryService;
+import com.foodmanagement.service.ImageLoader;
 import com.foodmanagement.ui.AppNavigator;
 import com.foodmanagement.ui.IconFactory;
 import com.foodmanagement.ui.UiDialogs;
@@ -30,6 +31,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -45,6 +47,7 @@ import java.util.concurrent.atomic.AtomicReference;
 /** Category list, filtering and row actions. */
 public final class CategoriesController {
     private final CategoryService categories;
+    private final ImageLoader imageLoader = new ImageLoader(new com.foodmanagement.service.ImageStorageService());
     private final SessionManager sessions;
     private final AppNavigator navigator;
     private final PauseTransition searchDelay = new PauseTransition(Duration.millis(250));
@@ -60,6 +63,7 @@ public final class CategoriesController {
     @FXML private ComboBox<String> statusFilter;
     @FXML private TableView<Category> categoryTable;
     @FXML private TableColumn<Category, Number> idColumn;
+    @FXML private TableColumn<Category, Category> imageColumn;
     @FXML private TableColumn<Category, String> nameColumn;
     @FXML private TableColumn<Category, String> descriptionColumn;
     @FXML private TableColumn<Category, String> statusColumn;
@@ -83,6 +87,18 @@ public final class CategoriesController {
         refreshButton.setGraphic(IconFactory.create(IconFactory.Name.REFRESH));
         categoryTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         idColumn.setCellValueFactory(cell -> new ReadOnlyLongWrapper(cell.getValue().id()));
+        imageColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue()));
+        imageColumn.setCellFactory(column -> new TableCell<>() {
+            private final ImageView image = new ImageView();
+            { image.setFitWidth(48); image.setFitHeight(40); image.setPreserveRatio(true); image.setSmooth(true); }
+            @Override protected void updateItem(Category category, boolean empty) {
+                super.updateItem(category, empty);
+                if (empty || category == null) { setGraphic(null); return; }
+                image.setImage(imageLoader.loadCategory(category.id(), category.imagePath(), 48, 40));
+                setGraphic(image);
+                setText(null);
+            }
+        });
         nameColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().name()));
         descriptionColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(
                 cell.getValue().description() == null ? "—" : cell.getValue().description()));

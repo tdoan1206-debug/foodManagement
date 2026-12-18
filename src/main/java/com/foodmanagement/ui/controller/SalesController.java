@@ -15,6 +15,8 @@ import com.foodmanagement.model.SalesMenuItem;
 import com.foodmanagement.service.BusinessException;
 import com.foodmanagement.service.CategoryService;
 import com.foodmanagement.service.FoodService;
+import com.foodmanagement.service.ImageLoader;
+import com.foodmanagement.service.ImageStorageService;
 import com.foodmanagement.service.OrderService;
 import com.foodmanagement.service.PaymentService;
 import com.foodmanagement.service.RestaurantTableService;
@@ -41,6 +43,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -71,6 +74,7 @@ public final class SalesController {
     private final PaymentService payments;
     private final SessionManager sessions;
     private final AppNavigator navigator;
+    private final ImageLoader imageLoader = new ImageLoader(new ImageStorageService());
     private final AtomicLong requestSequence = new AtomicLong();
     private final ObservableList<SalesMenuItem> visibleFoods = FXCollections.observableArrayList();
     private final ObservableList<OrderDetail> orderDetails = FXCollections.observableArrayList();
@@ -164,7 +168,7 @@ public final class SalesController {
         resizeWorkspace(salesWorkspace.getWidth());
         menuList.setItems(visibleFoods);
         menuList.setCellFactory(list -> new FoodCell());
-        menuList.setFixedCellSize(74);
+        menuList.setFixedCellSize(96);
         detailsList.setItems(orderDetails);
         detailsList.setCellFactory(list -> new OrderDetailCell());
         categoryFilter.setItems(FXCollections.observableArrayList(CategoryFilter.all()));
@@ -797,6 +801,7 @@ public final class SalesController {
         if (disposed) return;
         disposed = true;
         requestSequence.incrementAndGet();
+        imageLoader.clear();
     }
 
     private static String statusText(RestaurantTable table) {
@@ -827,6 +832,7 @@ public final class SalesController {
 
     private final class FoodCell extends ListCell<SalesMenuItem> {
         private final HBox row = new HBox(12);
+        private final ImageView image = new ImageView();
         private final VBox text = new VBox(3);
         private final Label name = new Label();
         private final Label description = new Label();
@@ -837,6 +843,11 @@ public final class SalesController {
 
         private FoodCell() {
             row.getStyleClass().add("sales-food-row");
+            image.setFitWidth(68);
+            image.setFitHeight(68);
+            image.setPreserveRatio(true);
+            image.setSmooth(true);
+            image.getStyleClass().add("sales-food-image");
             text.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(text, javafx.scene.layout.Priority.ALWAYS);
             name.getStyleClass().add("sales-food-name");
@@ -856,7 +867,7 @@ public final class SalesController {
             action.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
             action.getChildren().addAll(price, addButton);
             text.getChildren().addAll(name, description, offer);
-            row.getChildren().addAll(text, action);
+            row.getChildren().addAll(image, text, action);
         }
 
         @Override
@@ -868,6 +879,7 @@ public final class SalesController {
                 return;
             }
             Food food = item.food();
+            image.setImage(imageLoader.loadFood(food.id(), food.imagePath(), 68, 68));
             name.setText(food.name());
             description.setText(food.description() == null || food.description().isBlank()
                     ? "" : food.description());

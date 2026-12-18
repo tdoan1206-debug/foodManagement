@@ -2,9 +2,15 @@
 
 Ứng dụng desktop quản lý cửa hàng đồ ăn trên Windows, phát triển bằng Java 21, JavaFX, Maven, JDBC và MySQL 8. Giao diện và tài liệu sử dụng tiếng Việt; kiến trúc MVC kết hợp Service và DAO.
 
-## Trạng thái
+## Trạng thái hiện tại
 
-**Ngày 10 hoàn thành, PASS WITH WARNINGS.** Toàn bộ UI/UX desktop được chuẩn hóa theo Warm Bistro Desktop bằng `$unslop`: login, shell, Dashboard ADMIN/STAFF, bàn, POS, thanh toán, CRUD, tài khoản, lịch sử hóa đơn, thống kê và trợ lý AI. DashboardUiTest chạy độc lập 5 lần đều 6/6; unit suite 298 test với 91 skipped; hai full integration độc lập đều 298/298, không failure/error/skipped. Chưa nghiệm thu trực quan đầy đủ ở các viewport/DPI; chưa đo mới fingerprint database chính do thiếu credential read-only phù hợp. Xem chi tiết trong [PROGRESS.md](PROGRESS.md). Ngày 11 chưa bắt đầu.
+Đây là ứng dụng JavaFX Desktop phục vụ bài tập và trình diễn với giáo viên, không phải hệ thống thương mại. Các tài liệu thao tác và cài đặt nằm tại [docs/user-guide.md](docs/user-guide.md), [docs/installation.md](docs/installation.md) và [docs/demo-script.md](docs/demo-script.md).
+
+Ảnh món ăn/danh mục được đóng gói local và có fallback offline. Một số ảnh có trạng thái `UNVERIFIED`; xem [docs/image-sources.md](docs/image-sources.md). Food ID 10 chưa có ảnh đã xác minh; Food ID 12 chưa được xử lý theo phạm vi nghiệm thu.
+
+## Trạng thái nghiệm thu
+
+**Ngày 10 hoàn thành, PASS WITH WARNINGS.** Toàn bộ UI/UX desktop được chuẩn hóa theo Warm Bistro Desktop bằng `$unslop`: login, shell, Dashboard ADMIN/STAFF, bàn, POS, thanh toán, CRUD, tài khoản, lịch sử hóa đơn, thống kê và trợ lý AI. DashboardUiTest chạy độc lập 5 lần đều 6/6; unit suite 298 test với 91 skipped; hai full integration độc lập đều 298/298, không failure/error/skipped. Chưa nghiệm thu trực quan đầy đủ ở các viewport/DPI; chưa đo mới fingerprint database chính do thiếu credential read-only phù hợp. Xem chi tiết trong [PROGRESS.md](PROGRESS.md). Ngày 11 đã bổ sung nền tảng và tài nguyên hình ảnh; một số ảnh còn thiếu hoặc `UNVERIFIED` được ghi rõ trong tài liệu nguồn.
 
 ADMIN xem thống kê doanh thu trước/sau giảm giá, số và giá trị trung bình hóa đơn, số lượng món, phương thức thanh toán, biểu đồ theo ngày/tháng và top món. Khoảng thống kê tối đa 366 ngày theo giờ Asia/Ho_Chi_Minh. Dashboard ADMIN có KPI kinh doanh, biểu đồ 7 ngày, top 5 món tháng, trạng thái bàn và hóa đơn gần nhất. Dashboard STAFF hiển thị thông tin phục vụ, đơn OPEN và hóa đơn gần nhất, không tải báo cáo doanh thu hoặc top món. Cả hai có làm mới và điều hướng nhanh.
 
@@ -71,6 +77,8 @@ mvn -o javafx:run
 ```
 
 Máy phát triển đã cấu hình Maven 3.9.12 trong PATH cấp User; mở PowerShell mới để nhận PATH cập nhật. Cần cấu hình MySQL cục bộ trong `database.properties` trước khi chạy.
+
+Đóng gói Windows bằng `jpackage` đã được khảo sát ở Prompt 3.3. `mvn package` thành công và JDK 21 có `jpackage`, nhưng workspace hiện chặn lưu/copy application image EXE/runtime do lỗi mã hóa file Windows. Chưa có bản cài EXE được nghiệm thu; cần tạo lại trên thư mục không bị chính sách đó chặn. Không đóng gói secrets.
 
 Hoặc dùng IntelliJ IDEA: mở thư mục chứa `pom.xml` dưới dạng Maven project, chọn JDK 21, sau đó chạy goal `javafx:run`.
 

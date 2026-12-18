@@ -5,6 +5,7 @@ import com.foodmanagement.model.Food;
 import com.foodmanagement.security.RoleCode;
 import com.foodmanagement.security.SessionManager;
 import com.foodmanagement.service.FoodService;
+import com.foodmanagement.service.ImageLoader;
 import com.foodmanagement.ui.AppNavigator;
 import com.foodmanagement.ui.IconFactory;
 import com.foodmanagement.ui.UiDialogs;
@@ -31,6 +32,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -53,6 +55,7 @@ public final class FoodsController {
     private static final List<String> STATUSES = List.of("Tất cả", "Đang bán", "Ngừng bán");
 
     private final FoodService foods;
+    private final ImageLoader imageLoader = new ImageLoader(new com.foodmanagement.service.ImageStorageService());
     private final SessionManager sessions;
     private final AppNavigator navigator;
     private final PauseTransition searchDelay = new PauseTransition(Duration.millis(250));
@@ -71,6 +74,7 @@ public final class FoodsController {
     @FXML private ComboBox<String> statusFilter;
     @FXML private TableView<Food> foodTable;
     @FXML private TableColumn<Food, Number> idColumn;
+    @FXML private TableColumn<Food, Food> imageColumn;
     @FXML private TableColumn<Food, String> nameColumn;
     @FXML private TableColumn<Food, String> categoryColumn;
     @FXML private TableColumn<Food, Food> priceColumn;
@@ -99,6 +103,18 @@ public final class FoodsController {
         refreshButton.setGraphic(IconFactory.create(IconFactory.Name.REFRESH));
         foodTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         idColumn.setCellValueFactory(cell -> new ReadOnlyLongWrapper(cell.getValue().id()));
+        imageColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue()));
+        imageColumn.setCellFactory(column -> new TableCell<>() {
+            private final ImageView image = new ImageView();
+            { image.setFitWidth(48); image.setFitHeight(40); image.setPreserveRatio(true); image.setSmooth(true); }
+            @Override protected void updateItem(Food food, boolean empty) {
+                super.updateItem(food, empty);
+                if (empty || food == null) { setGraphic(null); return; }
+                image.setImage(imageLoader.loadFood(food.id(), food.imagePath(), 48, 40));
+                setGraphic(image);
+                setText(null);
+            }
+        });
         nameColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().name()));
         categoryColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(categoryName(cell.getValue().categoryId())));
         priceColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue()));

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.image.ImageView?>
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.FoodFormController"
       fx:id="dialogRoot" spacing="10" styleClass="dialog-content food-dialog">
     <Label fx:id="titleLabel" text="Thêm món ăn" styleClass="dialog-title"/>
@@ -35,10 +36,20 @@
                               accessibleText="Mô tả món ăn, không bắt buộc" wrapText="true" prefRowCount="3"
                               styleClass="food-description-input"/>
                 </VBox>
-                <VBox spacing="5">
-                    <Label text="Đường dẫn ảnh" styleClass="field-label"/>
-                    <TextField fx:id="imagePathField" promptText="Đường dẫn cục bộ hoặc tương đối (không bắt buộc)"
-                               accessibleText="Đường dẫn ảnh, không bắt buộc" styleClass="text-input"/>
+                <VBox spacing="8" styleClass="image-picker-section">
+                    <Label text="Ảnh món ăn" styleClass="field-label"/>
+                    <HBox spacing="12" alignment="CENTER_LEFT">
+                        <ImageView fx:id="imagePreview" fitWidth="112" fitHeight="84" preserveRatio="true"
+                                   smooth="true" accessibleText="Ảnh xem trước món ăn" styleClass="image-preview"/>
+                        <VBox spacing="6" HBox.hgrow="ALWAYS">
+                            <Label fx:id="imageFileLabel" text="Ảnh mặc định" styleClass="content-description" wrapText="true"/>
+                            <HBox spacing="8">
+                                <Button fx:id="chooseImageButton" text="Chọn ảnh" onAction="#chooseImage" styleClass="secondary-button"/>
+                                <Button fx:id="clearImageButton" text="Xóa ảnh" onAction="#clearImage" styleClass="text-button"/>
+                            </HBox>
+                            <Label text="PNG, JPG, JPEG hoặc WEBP · tối đa 10 MB" styleClass="field-help" wrapText="true"/>
+                        </VBox>
+                    </HBox>
                 </VBox>
                 <VBox spacing="5">
                     <Label text="Khuyến mại" styleClass="field-label"/>

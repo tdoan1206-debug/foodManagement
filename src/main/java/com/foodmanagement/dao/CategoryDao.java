@@ -14,7 +14,7 @@ import java.util.Optional;
 
 /** JDBC persistence for category queries and lifecycle changes. */
 public final class CategoryDao implements CategoryRepository {
-    private static final String SELECT_COLUMNS = "SELECT id, name, description, is_active, created_at FROM categories ";
+    private static final String SELECT_COLUMNS = "SELECT id, name, description, image_path, is_active, created_at FROM categories ";
 
     @Override
     public List<Category> findAll() throws SQLException {
@@ -68,12 +68,18 @@ public final class CategoryDao implements CategoryRepository {
 
     @Override
     public long create(String name, String description) throws SQLException {
+        return create(name, description, null);
+    }
+
+    @Override
+    public long create(String name, String description, String imagePath) throws SQLException {
         try (Connection connection = DatabaseConnection.open();
              PreparedStatement statement = connection.prepareStatement(
-                     "INSERT INTO categories(name, description) VALUES(?, ?)",
+                     "INSERT INTO categories(name, description, image_path) VALUES(?, ?, ?)",
                      java.sql.Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, name);
             statement.setString(2, description);
+            statement.setString(3, imagePath);
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (!keys.next()) throw new SQLException("MySQL không trả về ID danh mục mới.");
@@ -84,12 +90,18 @@ public final class CategoryDao implements CategoryRepository {
 
     @Override
     public boolean update(long id, String name, String description) throws SQLException {
+        return update(id, name, description, null);
+    }
+
+    @Override
+    public boolean update(long id, String name, String description, String imagePath) throws SQLException {
         try (Connection connection = DatabaseConnection.open();
              PreparedStatement statement = connection.prepareStatement(
-                     "UPDATE categories SET name = ?, description = ? WHERE id = ?")) {
+                     "UPDATE categories SET name = ?, description = ?, image_path = ? WHERE id = ?")) {
             statement.setString(1, name);
             statement.setString(2, description);
-            statement.setLong(3, id);
+            statement.setString(3, imagePath);
+            statement.setLong(4, id);
             if (statement.executeUpdate() > 0) return true;
         }
         return findById(id).isPresent();
@@ -218,7 +230,7 @@ public final class CategoryDao implements CategoryRepository {
     private static Category map(ResultSet resultSet) throws SQLException {
         Timestamp createdAt = resultSet.getTimestamp("created_at");
         return new Category(resultSet.getLong("id"), resultSet.getString("name"),
-                resultSet.getString("description"), resultSet.getBoolean("is_active"),
+                resultSet.getString("description"), resultSet.getString("image_path"), resultSet.getBoolean("is_active"),
                 createdAt == null ? null : createdAt.toLocalDateTime());
     }
 }

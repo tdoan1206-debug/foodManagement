@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.image.ImageView?>
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.foodmanagement.ui.controller.CategoryFormController"
       fx:id="dialogRoot" spacing="12" styleClass="dialog-content category-dialog">
     <Label fx:id="titleLabel" text="Thêm danh mục" styleClass="dialog-title"/>
@@ -10,6 +11,21 @@
         <Label text="Tên danh mục" styleClass="field-label"/>
         <TextField fx:id="nameField" promptText="Ví dụ: Đồ uống" accessibleText="Tên danh mục, bắt buộc"
                    styleClass="text-input"/>
+    </VBox>
+    <VBox spacing="8" styleClass="image-picker-section">
+        <Label text="Ảnh danh mục" styleClass="field-label"/>
+        <HBox spacing="12" alignment="CENTER_LEFT">
+            <ImageView fx:id="imagePreview" fitWidth="112" fitHeight="84" preserveRatio="true"
+                       smooth="true" accessibleText="Ảnh xem trước danh mục" styleClass="image-preview"/>
+            <VBox spacing="6" HBox.hgrow="ALWAYS">
+                <Label fx:id="imageFileLabel" text="Ảnh mặc định" styleClass="content-description" wrapText="true"/>
+                <HBox spacing="8">
+                    <Button fx:id="chooseImageButton" text="Chọn ảnh" onAction="#chooseImage" styleClass="secondary-button"/>
+                    <Button fx:id="clearImageButton" text="Xóa ảnh" onAction="#clearImage" styleClass="text-button"/>
+                </HBox>
+                <Label text="PNG, JPG, JPEG hoặc WEBP · tối đa 10 MB" styleClass="field-help" wrapText="true"/>
+            </VBox>
+        </HBox>
     </VBox>
     <VBox spacing="5">
         <Label text="Mô tả" styleClass="field-label"/>

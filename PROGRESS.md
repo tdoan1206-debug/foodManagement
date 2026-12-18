@@ -1121,3 +1121,132 @@ Fingerprint SHA-256 của cả 9 bảng khớp trước và sau. Các giá trị
 - FxmlSmokeIntegrationTest: 6 chạy, 0 failure/error, 3 skipped. `mvn -o clean compile`: thành công. `mvn -o test`: 298 run, 0 failure/error, 91 skipped. Full integration lần 1: 298/298, 0/0/0. Full integration lần 2 độc lập: 298/298, 0/0/0. Không gọi Gemini thật.
 - Guard database xác nhận qua test và integration dùng `food_management_test`; không dùng root, không chạy schema/seed. Các fingerprint nội bộ của integration giữ nguyên theo assertion chín bảng. Không có credential read-only của database chính trong workspace để chụp lại fingerprint main trong lượt này; vì vậy không tuyên bố đã đo mới main trước/sau. Snapshot main gần nhất trong Prompt 3.3 vẫn là bằng chứng tham chiếu và không có test nào được phép kết nối main.
 - Kiểm tra process sau suite không còn tiến trình `java`, `javaw` hoặc `mvn` liên quan. Chưa quan sát trực quan JavaFX/DPI; bounds thực tế chưa được đo ngoài smoke test. Backlog cao: điều tra sâu Surefire/JVM nếu tái diễn; trung bình: nghiệm thu thủ công responsive/focus tại 1000×600, 1366×768, 1920×1080 và DPI 125%. Chưa commit/push, chưa bắt đầu Prompt 4.
+
+## Ngày 11 — Prompt 2.1 — Nền tảng quản lý hình ảnh
+
+- Bổ sung `Category.imagePath`, cột `categories.image_path VARCHAR(500)` trong `database/schema.sql` và migration additive `database/migrations/V1__add_category_image_path.sql`. Migration chỉ thêm cột nếu thiếu, không xóa hoặc ghi đè dữ liệu ảnh hiện có; chưa chạy trên database chính.
+- Thêm `ImageStorageService`, `ImageLoader` và `ImageCache`: thư mục mặc định nằm ngoài working directory tại `%USERPROFILE%/.foodmanagement/images`, có thể cấu hình bằng `-Dfoodmanagement.imageRoot`; database chỉ nhận đường dẫn tương đối theo nhóm `foods`/`categories`; tên file dùng UUID; giới hạn 10 MB; chặn đường dẫn thoát root; hỗ trợ PNG/JPG/JPEG/WEBP khi JavaFX đọc được; fallback resource và fallback ảnh trống an toàn.
+- Cập nhật Category DAO/repository/service với overload tương thích, giữ nguyên các API cũ của test/mocks và quy tắc phân quyền hiện có. Chưa thêm FileChooser, chưa sửa form/POS, chưa thêm bộ ảnh thực tế.
+- Thêm `ImageStorageServiceTest` với 4 test method cho ảnh hợp lệ/không hợp lệ, đường dẫn tương đối, tên file trùng, fallback và cache giới hạn.
+- `mvn -o clean test`: 301 test chạy, 0 failure/error, 91 skipped; build thành công. Integration test chưa chạy được vì MySQL local timeout khi kết nối `food_management_test`; không giả lập kết quả PASS và không chạy schema/seed trên database chính. Cảnh báo JavaFX unnamed module và deprecated/unchecked vẫn còn.
+- Chưa commit/push; `REQUIREMENTS.md` được bảo toàn nguyên trạng. Prompt 2.2 còn cần tích hợp FileChooser, preview và hiển thị ảnh vào UI.
+
+## Ngày 11 — Prompt 2.2 — Giao diện ảnh món ăn và danh mục
+
+- Form món ăn và danh mục thay trường nhập đường dẫn thủ công bằng FileChooser, preview preserve-ratio, tên file, nút chọn/xóa ảnh và ảnh mặc định. Ảnh mới chỉ được sao chép vào `ImageStorageService` trong thao tác Save; hủy form không tạo file mới. Cập nhật thất bại không xóa đường dẫn ảnh cũ.
+- Danh sách quản lý món ăn và danh mục có thumbnail 48×40 đồng nhất, không làm thay đổi tìm kiếm, lọc, CRUD hoặc phân quyền. Ảnh lỗi/thiếu dùng fallback qua `ImageLoader`. Không sửa POS, thanh toán hoặc flow đặt hàng.
+- File cập nhật gồm `food-form.fxml`, `category-form.fxml`, `foods.fxml`, `categories.fxml`, `FoodFormController`, `CategoryFormController`, `FoodsController`, `CategoriesController` và CSS ảnh; giữ Warm Bistro Desktop, Segoe UI, palette và sidebar/header hiện có. Áp dụng unslop ở chế độ polish, không redesign.
+- `mvn -o clean test`: 302 test chạy, 0 failure/error, 91 skipped; build thành công. `ImageStorageServiceTest` đạt 4/4. Integration test vẫn chưa khả dụng do MySQL `food_management_test` không kết nối được; không giả lập PASS, không chạy schema/seed trên database chính. Cảnh báo JavaFX unnamed module và deprecated/unchecked vẫn còn.
+- Chưa có screenshot nghiệm thu trực quan trong lượt này; chưa commit/push. Prompt 2.3 chưa bắt đầu.
+
+## Thử nghiệm tích hợp ảnh Category ID 2 — Món ăn nhẹ
+
+- Tải ảnh người dùng cung cấp vào `src/main/resources/images/categories/category-2-mon-an-nhe.jpg`; kiểm tra thành công: JPEG, 600×905, 135,948 bytes. Ảnh không được hotlink khi chạy ứng dụng.
+- Thêm mapping fallback riêng trong `ImageLoader` cho Category ID `2`; `CategoriesController` và `CategoryFormController` sử dụng mapping này khi `image_path` null. Bốn danh mục còn lại giữ fallback hiện tại, không dùng ảnh mới.
+- Ghi nguồn và trạng thái giấy phép **chưa xác minh** trong `docs/image-sources.md`; không tuyên bố ảnh tự do sử dụng.
+- Không sửa schema, seed, dữ liệu món ăn và không chạy migration. Database hiện tại chưa được cập nhật vì MySQL không khả dụng; cần kiểm tra `categories.image_path` có null hoặc là ảnh người dùng trước khi cập nhật có điều kiện.
+- `mvn -o clean test`: 302 test, 0 failure/error, 91 skipped, BUILD SUCCESS. Resource được Maven copy cùng ứng dụng. Chưa chụp screenshot ứng dụng trong lượt này; chưa commit/push.
+
+## Ngày 11 — Prompt 2.3 — Ảnh món ăn trong POS
+
+- Thêm thumbnail 68×68 preserve-ratio vào `SalesController.FoodCell`; thẻ món giữ tên, mô tả, giá, khuyến mại và nút Thêm. Chiều cao cell cố định tăng từ 74 lên 96 để ảnh không che nội dung; tìm kiếm, lọc danh mục, thêm món và các thao tác đơn hàng dùng nguyên flow cũ.
+- POS dùng `ImageLoader`/`ImageCache`, fallback khi `image_path` null hoặc file lỗi, và gọi `imageLoader.clear()` khi controller dispose. Không thay đổi database, thanh toán, khuyến mại hoặc phân quyền.
+- `mvn -o clean compile`: thành công. Một lần full suite có NPE không ổn định tại `DashboardUiTest` (quick route, ngoài phạm vi POS); chạy riêng lại đạt 6/6 và full suite chạy lại đạt 302 test, 0 failure/error, 91 skipped. Cảnh báo JavaFX unnamed module và deprecated/unchecked còn tồn tại.
+- Integration `SalesUiIntegrationTest` và các integration khác vẫn chưa xác nhận vì MySQL test không khả dụng. Chưa chụp screenshot trong lượt này; chưa commit/push. Prompt 2.4 chưa bắt đầu.
+
+## Ngày 11 — Prompt 2.4 — Nghiệm thu tổng thể chức năng hình ảnh
+
+- Kiểm tra tĩnh xác nhận `categories.image_path VARCHAR(500)` có trong `database/schema.sql`; `foods.image_path VARCHAR(500)` giữ nguyên. Migration V1 chỉ thêm cột khi thiếu, không xóa/ghi đè dữ liệu; chưa chạy migration trên database chính hoặc database test.
+- Mapping `Category.imagePath` đi qua DAO/repository/service và mapping Food hiện tại vẫn đọc/ghi `foods.image_path`. Không có thay đổi seed hoặc logic nghiệp vụ.
+- ImageStorage/ImageLoader/ImageCache đã được rà theo các trường hợp: đường dẫn tương đối, UUID, trùng tên, giới hạn 10 MB, file giả ảnh, file hỏng, file bị xóa, path traversal, root cấu hình và fallback. Không có cơ chế tự động xóa ảnh cũ; ảnh không còn tham chiếu cần dọn thủ công sau khi xác minh database và backup.
+- Test mục tiêu Food/Category/Image đạt `13/13 PASS`. `DashboardUiTest` riêng đạt `6/6 PASS`. `SalesUiIntegrationTest` phát hiện 11 test nhưng skip toàn bộ vì integration chưa bật.
+- Chạy `mvn -o clean test` hai lần liên tiếp: mỗi lần `302` test, `0` failure/error, `91` skipped, BUILD SUCCESS. NPE DashboardUiTest không tái hiện trong hai full suite; JavaFX unnamed module và deprecated/unchecked vẫn là cảnh báo.
+- MySQL local không khả dụng tại cổng 3306; integration, migration test thực tế, fingerprint database và nghiệm thu dữ liệu trước/sau chưa thể xác nhận. Không giả lập PASS, không dùng database chính.
+- Chưa chạy ứng dụng trực quan hoặc chụp screenshot trong lượt này. Người dùng cần nghiệm thu thủ công các màn hình quản lý món, danh mục và POS với ảnh thật, ảnh thiếu/hỏng, hủy form và cập nhật thất bại. Chưa commit/push; Prompt 2.5 chưa bắt đầu.
+
+## Ngày 11 — Tích hợp ảnh Category ID 3–5
+
+- Đã tải local ba ảnh danh mục được người dùng duyệt: `category-3-do-uong.jpg` (JPEG, 888×592, 102,243 bytes), `category-4-trang-mieng.jpg` (JPEG, 900×700, 59,283 bytes) và `category-5-mon-chay.jpg` (JPEG, 1200×676, 163,978 bytes).
+- `ImageLoader` có fallback riêng cho Category ID 2–5 khi `image_path` chưa có; ID 2 được giữ nguyên, ID 1 không được tích hợp theo phạm vi yêu cầu. Đường dẫn người dùng đã chọn vẫn được ưu tiên trước fallback.
+- Ghi URL ảnh, trang nguồn và trạng thái giấy phép **UNVERIFIED** vào `docs/image-sources.md`. Không hotlink trong ứng dụng và chưa coi các ảnh này là tài nguyên được phép phát hành công khai.
+- Không thay đổi schema, seed, migration hoặc database; không chạy migration và không cập nhật dữ liệu chính.
+- `mvn -o clean test`: 302 test, 0 failure/error, 91 skipped, BUILD SUCCESS. Maven đã copy đủ bốn resource category hiện có (ID 2–5) vào `target/classes/images/categories`.
+- Chưa commit/push; chờ người dùng nghiệm thu trực quan.
+
+## Ngày 11 — Tích hợp ảnh Food ID 1–8
+
+- Đã tải và kiểm tra đọc được 7/8 ảnh đã duyệt: Food ID 1–6 và 8. Tất cả là JPEG; ảnh Phở bò và Bún bò Huế đã được thu nhỏ còn tối đa 1,200 px cạnh dài để phù hợp POS.
+- Food ID 7 chưa tích hợp vì URL ảnh được duyệt trả HTTP 522; không tự thay ảnh khác. Chi tiết được ghi trong `docs/image-sources.md`.
+- `ImageLoader` bổ sung fallback riêng cho Food ID 1–8; FoodsController, SalesController và form món ăn dùng mapping theo ID khi `image_path` chưa có. Đường dẫn ảnh người dùng chọn vẫn được ưu tiên.
+- Ghi nguồn, tác giả, license và trạng thái `VERIFIED`/`UNVERIFIED` trong `docs/image-sources.md`. Ảnh ID 2, 3 và 8 ghi attribution/license tương ứng; 5 ảnh chưa xác minh chỉ phù hợp demo cá nhân.
+- Không thay đổi database, schema, seed hoặc dữ liệu món; không chạy seed/reset/migration.
+- `mvn -o clean test`: 302 test, 0 failure/error, 91 skipped, BUILD SUCCESS. Maven copy đủ 7 resource ảnh món đã tích hợp.
+- Chưa commit/push; chờ xử lý riêng Food ID 7 và nghiệm thu trực quan.
+
+## Ngày 11 — Tích hợp ảnh Food ID 7, 9 và 11
+
+- Đã tải đúng file Wikimedia Commons đã duyệt cho ID 7 (`Bo Luc Lac- the shaking beef.jpg`), ID 9 (`Goi cuon Phuongnhu.JPG`) và ID 11 (`Cha gio.jpg`); cả ba đọc được dưới dạng JPEG, không watermark theo kiểm tra nguồn/file.
+- Đã lưu local lần lượt tại `food-7-bo-luc-lac.jpg`, `food-9-goi-cuon-tom-thit.jpg` và `food-11-cha-gio.jpg`. ID 7 và 9 chỉ resize theo cạnh dài tối đa 1,200 px; không chỉnh sửa nội dung.
+- `ImageLoader` bổ sung fallback cho ID 9 và 11; ID 7 dùng mapping đã có. FoodsController, POS và FoodFormController tiếp tục ưu tiên `image_path` người dùng chọn.
+- Ghi attribution và link license: ID 7 CC BY-SA 2.0, ID 9 CC BY-SA 3.0, ID 11 CC BY 2.0 trong `docs/image-sources.md`.
+- Food ID 10 chưa xử lý vì không xác định chắc chắn đúng file “French fried potatoes — S.M. Samee”; không tải hoặc thay bằng ảnh khác. Food ID 12 không bị xử lý.
+- `mvn -o clean test`: 302 test, 0 failure/error, 91 skipped, BUILD SUCCESS. Không thay database/schema/seed; chưa commit/push.
+
+## Prompt 3.1 — Hoàn thiện tài liệu
+
+- Cập nhật `README.md` với trạng thái hiện tại, liên kết tài liệu thao tác/cài đặt/demo, giới hạn ảnh và ranh giới ứng dụng desktop trình diễn.
+- Tạo `docs/user-guide.md` cho ADMIN/STAFF, phân quyền, POS, thanh toán, PDF, AI và hình ảnh.
+- Tạo `docs/installation.md` cho JDK 21, Maven, MySQL, database mới/database hiện tại, cấu hình properties, Gemini, thư mục ảnh, test và backup/restore.
+- Tạo `docs/demo-script.md` với kịch bản trình bày 10–15 phút.
+- Không thay đổi mã nguồn, schema, seed, database hoặc `REQUIREMENTS.md` trong prompt tài liệu này. Không commit/push.
+- Kiểm tra tĩnh các đường dẫn tài liệu và file cấu hình mẫu đều tồn tại. `mvn -o clean test`: 302 test, 0 failure/error, 91 skipped, BUILD SUCCESS. Integration test chỉ được coi là chạy khi có database test riêng và cờ tích hợp.
+
+## Prompt 3.2 — Rà soát database bàn giao
+
+- Rà soát tĩnh `schema.sql`: 9 bảng InnoDB, UTF-8 `utf8mb4_0900_ai_ci`, primary key đầy đủ, foreign key có RESTRICT, unique/check/index và ràng buộc một đơn OPEN mỗi bàn bằng generated column + unique index. `categories.image_path` và `foods.image_path` đều là `VARCHAR(500) NULL`.
+- Seed chứa đúng 1 ADMIN, 3 STAFF, 12 bàn, 5 danh mục, 2 khuyến mại, 24 món, 31 đơn (30 PAID + 1 OPEN), 31 chi tiết và 30 hóa đơn. ID/foreign key, giá, trạng thái, thời gian khuyến mại và dữ liệu dashboard/invoice phù hợp theo kiểm tra tĩnh.
+- Mật khẩu seed khớp tài liệu demo `Demo@123` ở dạng BCrypt; không có API key hoặc mật khẩu plaintext thật. Các file `database.properties`/`database-test.properties` local đang bị `.gitignore` loại khỏi Git.
+- Schema mới đã có `categories.image_path`; V1 là migration additive cho database cũ và không ghi đè giá trị ảnh. Không chạy migration, schema, seed, backup/restore hoặc thao tác nào trên database chính.
+- Guard Java yêu cầu integration test dùng đúng `food_management_test`, kiểm tra `SELECT DATABASE()` và từ chối tài khoản `root`. MySQL test chưa được xác minh trong lượt này nếu service/cấu hình không khả dụng; không giả lập PASS.
+- Hướng dẫn installation đã bổ sung thứ tự database mới, điều kiện chạy V1 cho database cũ, cảnh báo không chạy seed trên dữ liệu hiện tại, kiểm tra file backup và phục hồi thư mục ảnh local. `mvn -o clean test`: 302 test, 0 failure/error, 91 skipped, BUILD SUCCESS.
+
+## Prompt 3.3 — Khảo sát đóng gói Windows
+
+- JDK 21.0.9, `jpackage` 21.0.9, Maven 3.9.12 và Windows 11 amd64 khả dụng. `pom.xml` dùng JavaFX 21.0.6, PDFBox 3.0.8, MySQL Connector/J 9.1.0, Gson và BCrypt; Main class là `com.foodmanagement.Main`.
+- `mvn -o clean package -DskipTests` BUILD SUCCESS. Đã chuẩn bị JAR ứng dụng và runtime dependency input không chứa secrets; không sửa `pom.xml` hoặc kiến trúc.
+- `jpackage --type app-image` tạo được image trong thư mục tạm và bao gồm bundled runtime. Khi cố lưu/copy vào workspace, Windows trả lỗi “The specified file could not be encrypted”; cảnh báo ResourceEditor `EndUpdateResource` cũng xuất hiện. Output lỗi đã được dọn, không để lại bản cài giả.
+- Launcher tồn tại trong image tạm nhưng không duy trì được process sau 5 giây; do MySQL local không khả dụng nên chưa nghiệm thu đăng nhập, POS, PDF, ảnh người dùng hoặc Gemini từ bản đóng gói. Không báo PASS cho đóng gói.
+- Chưa tạo EXE installer bền vững; cần chạy lại jpackage trên thư mục Windows không bị chính sách mã hóa workspace chặn. `mvn -o clean test` gần nhất: 302 test, 0 failure/error, 91 skipped; integration nghiệp vụ vẫn phụ thuộc MySQL test.
+
+## Prompt 3.3.1 — Application image tại AppData
+
+- `cipher /c C:\Users\vuman\AppData\Local\FoodManagementBuild` xác nhận thư mục Local không mã hóa file mới; quyền ghi và dung lượng ổ C đã kiểm tra, còn khoảng 42 GB.
+- Tạo thành công application image trực tiếp tại `C:\Users\vuman\AppData\Local\FoodManagementBuild\FoodManagement` bằng JDK 21 `jpackage`; launcher `FoodManagement.exe` tồn tại, 479,232 bytes. Image gồm 298 file, khoảng 167.33 MB, bundled runtime, JAR ứng dụng, JavaFX runtime, FXML/CSS/fonts/images và dependency runtime.
+- Không có `database.properties`, `database-test.properties`, `.env` hoặc secret trong image. Ảnh người dùng tiếp tục nằm ngoài thư mục cài đặt theo `%USERPROFILE%\.foodmanagement\images`.
+- Đã gọi launcher thực tế; process thoát mã 1 vì máy chưa có cấu hình database hợp lệ/MySQL khả dụng. Do đó chưa xác nhận đăng nhập, POS, PDF, ảnh người dùng hoặc Gemini từ image; không báo PASS nghiệp vụ.
+- Không tìm thấy WiX (`wix`, `candle`, `light`), nên chưa tạo installer EXE. Không tự cài công cụ.
+- Không thay đổi schema, seed, database hoặc `REQUIREMENTS.md`; không commit/push.
+
+## Prompt 3.3.2 — Cấu hình database ngoài application image
+
+- `DatabaseConfig.loadDefault()` đọc `System.getProperty("foodmanagement.config", "database.properties")`; jpackage không tự đặt working directory về thư mục `app`, nên cấu hình tương đối không đáng tin cậy.
+- Đã sao chép cấu hình local hiện có (không hiển thị mật khẩu) sang `%USERPROFILE%\.foodmanagement\database.properties`; URL là `food_management`, user local là `food_app`. Không đưa file này vào package và không thay đổi database.
+- Đã thêm `-Dfoodmanagement.config=C:\Users\vuman\.foodmanagement\database.properties` vào `FoodManagement.cfg`. Đồng thời bổ sung `--module-path=$APPDIR\lib` và `--add-modules=javafx.controls,javafx.fxml`; nếu thiếu hai option này launcher báo `JavaFX runtime components are missing`.
+- `FoodManagement.exe` sau cấu hình đã chạy và giữ process sống sau 10 giây. Cổng MySQL 3306 mở; chưa thực hiện checklist UI nghiệp vụ bằng thao tác thủ công trong lượt này, nên không tuyên bố các màn hình/PDF/AI đã PASS.
+- `mvn -o clean test` lần chạy full gần nhất có một lỗi không ổn định tại `DashboardUiTest` (6 test, 1 error); chạy riêng lại đạt `6/6 PASS`. Đây là cảnh báo regression cần tiếp tục theo dõi.
+
+## Prompt 3.4 — Tổng nghiệm thu và bàn giao
+
+- Full suite cuối: `mvn -o clean test` đạt `302` test, `0` failure/error, `91` skipped, BUILD SUCCESS. JavaFX smoke/UI tests chạy; `DashboardUiTest` lượt cuối đạt 6/6. Lịch sử có một lần lỗi không ổn định của DashboardUiTest, đã chạy riêng và full suite lại thành công.
+- Application image tại `C:\Users\vuman\AppData\Local\FoodManagementBuild\FoodManagement` có launcher, bundled runtime, 298 file, khoảng 167.33 MB và 0 file secret. Config database nằm ngoài package tại `%USERPROFILE%\\.foodmanagement\\database.properties`.
+- Git có thay đổi chưa commit/stage từ các prompt trước; `git diff --cached` rỗng. `REQUIREMENTS.md` là thay đổi có sẵn của người dùng và không bị chỉnh sửa trong prompt này. Không commit/push.
+- Tạo `docs/final-acceptance-report.md` và `docs/presentation-guide.md`. Kết luận trung thực: PASS WITH WARNINGS; integration MySQL, checklist UI thủ công từ EXE và installer WiX chưa hoàn tất nghiệm thu.
+
+## Tích hợp 15 ảnh theo URL người dùng cung cấp — 2026-12-18
+
+- Đã tải và kiểm tra 15 file local; tất cả file tải được và đọc được bằng bộ đọc ảnh của Windows/System.Drawing.
+- Đã mapping Category 1 và 12 Food: 10, 12, 14–17, 19–24 trong `ImageLoader`; `image_path` người dùng vẫn được ưu tiên.
+- Không mapping Food 13 vì ảnh có watermark; không mapping Food 18 vì ảnh có watermark và thể hiện sinh tố bơ–xoài, chưa đủ căn cứ là đúng món sinh tố bơ.
+- Food 16, 21 và 23 là thumbnail Bing lần lượt 392×220, 390×220 và 330×220; đã mapping theo yêu cầu nhưng cần thay bằng ảnh nguồn có độ phân giải tốt hơn trước khi công khai.
+- Toàn bộ ảnh mới đều `UNVERIFIED`, chỉ phù hợp demo cá nhân cho tới khi xác minh quyền phân phối; chi tiết URL nằm trong `docs/image-sources.md`.
+- Không thay đổi schema, seed, migration, database chính hoặc `REQUIREMENTS.md`; không commit/push.

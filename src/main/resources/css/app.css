@@ -369,6 +369,9 @@
 .food-form-scroll { -fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent; }
 .food-form-scroll > .viewport { -fx-background-color: transparent; }
 .food-form-fields { -fx-padding: 2px 8px 4px 0; }
+.image-picker-section { -fx-padding: 4px 0 8px 0; -fx-border-color: #EEEAE3; -fx-border-width: 0 0 1px 0; }
+.image-preview { -fx-background-color: #F5F2EC; -fx-border-color: #DDD6CA; -fx-border-radius: 8px; -fx-background-radius: 8px; }
+.image-picker-section .button { -fx-min-height: 34px; -fx-pref-height: 34px; }
 .food-description-input { -fx-pref-height: 88px; -fx-min-height: 76px; -fx-padding: 8px; }
 .field-help, .currency-suffix { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
 .context-menu .danger-menu-item .label { -fx-text-fill: -app-danger; }
@@ -653,7 +656,8 @@
     -fx-text-background-color: -app-text;
 }
 .sales-menu-list .list-cell:focused, .sales-details-list .list-cell:focused { -fx-border-color: -app-primary; }
-.sales-food-row { -fx-padding: 10px 12px; -fx-spacing: 12px; -fx-alignment: CENTER_LEFT; -fx-border-color: transparent transparent #EEEAE3 transparent; }
+.sales-food-row { -fx-padding: 12px; -fx-spacing: 12px; -fx-alignment: CENTER_LEFT; -fx-border-color: transparent transparent #EEEAE3 transparent; }
+.sales-food-image { -fx-background-color: #F5F2EC; -fx-border-color: #DDD6CA; -fx-border-radius: 8px; -fx-background-radius: 8px; }
 .sales-food-name { -fx-text-fill: -app-text; -fx-font-size: 14px; -fx-font-weight: bold; }
 .sales-food-description { -fx-text-fill: -app-muted; -fx-font-size: 12px; }
 .sales-food-offer { -fx-text-fill: -app-primary; -fx-font-size: 11px; -fx-font-weight: bold; }

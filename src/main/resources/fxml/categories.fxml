@@ -25,6 +25,7 @@
     <TableView fx:id="categoryTable" VBox.vgrow="ALWAYS" accessibleText="Danh sách danh mục"
                styleClass="categories-table">
         <columns>
+            <TableColumn fx:id="imageColumn" text="Ảnh" prefWidth="76" minWidth="68" maxWidth="88" sortable="false"/>
             <TableColumn fx:id="idColumn" text="Mã" prefWidth="84" minWidth="68" maxWidth="92"/>
             <TableColumn fx:id="nameColumn" text="Tên danh mục" prefWidth="205" minWidth="145"/>
             <TableColumn fx:id="descriptionColumn" text="Mô tả" prefWidth="300" minWidth="150"/>

@@ -20,7 +20,15 @@ public interface CategoryRepository {
 
     long create(String name, String description) throws SQLException;
 
+    default long create(String name, String description, String imagePath) throws SQLException {
+        return create(name, description);
+    }
+
     boolean update(long id, String name, String description) throws SQLException;
+
+    default boolean update(long id, String name, String description, String imagePath) throws SQLException {
+        return update(id, name, description);
+    }
 
     boolean setActive(long id, boolean active) throws SQLException;
 
